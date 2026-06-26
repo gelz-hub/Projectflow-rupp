@@ -1,0 +1,180 @@
+// Prisma schema for University Collaboration Platform
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String
+  avatar        String?
+  role          String   @default("STUDENT") // STUDENT | FACULTY | SUPERVISOR | ADMIN
+  departmentId  String?
+  title         String?
+  bio           String?
+  coverImage    String?
+  location      String?
+  github        String?
+  linkedin      String?
+  portfolio     String?
+  skills        String?  // JSON string of skills
+  languages     String?  // JSON string of programming languages
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Department {
+  id              String   @id @default(cuid())
+  name            String
+  slug            String   @unique
+  coverImage      String
+  description     String
+  mission         String
+  headId          String?
+  studentCount    Int      @default(0)
+  projectCount    Int      @default(0)
+  publicationCount Int     @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model Content {
+  id            String   @id @default(cuid())
+  type          String   // NEWS | ANNOUNCEMENT | EVENT | RESEARCH | SCHOLARSHIP | SEMINAR | WORKSHOP | ACADEMIC_CALENDAR | COMPETITION
+  title         String
+  slug          String   @unique
+  excerpt       String
+  body          String
+  coverImage    String
+  gallery       String?  // JSON string of image URLs
+  category      String?
+  tags          String?  // JSON string of tags
+  authorId      String?
+  authorName    String
+  authorAvatar  String?
+  readTime      Int      @default(5)
+  likes         Int      @default(0)
+  bookmarks     Int      @default(0)
+  eventDate     DateTime?
+  eventLocation String?
+  status        String   @default("PUBLISHED")
+  featured      Boolean  @default(false)
+  departmentId  String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Project {
+  id            String   @id @default(cuid())
+  title         String
+  description   String
+  coverImage    String
+  status        String   @default("IN_PROGRESS") // IN_PROGRESS | UNDER_REVIEW | COMPLETED | OVERDUE
+  progress      Int      @default(0)
+  deadline      DateTime
+  supervisorId  String?
+  supervisorName String
+  supervisorAvatar String?
+  departmentId  String?
+  teamMembers   String?  // JSON string
+  tags          String?  // JSON string
+  featured      Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model GalleryImage {
+  id          String   @id @default(cuid())
+  title       String
+  url         String
+  thumbnail   String
+  category    String   // CAMPUS | EVENTS | GRADUATION | LABORATORIES | HACKATHONS | CLASSROOMS | WORKSHOPS | RESEARCH_LABS
+  description String?
+  author      String?
+  width       Int      @default(800)
+  height      Int      @default(600)
+  createdAt   DateTime @default(now())
+}
+
+model Notification {
+  id         String   @id @default(cuid())
+  recipientId String?
+  actorId    String?
+  actorName  String
+  actorAvatar String?
+  message    String
+  type       String   // MENTION | ASSIGNMENT | COMMENT | APPROVAL | DEADLINE | SYSTEM
+  priority   String   @default("NORMAL") // URGENT | IMPORTANT | NORMAL
+  read       Boolean  @default(false)
+  link       String?
+  imageUrl   String?
+  createdAt  DateTime @default(now())
+}
+
+model Activity {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actorName  String
+  actorAvatar String?
+  verb       String   // SUBMITTED | UPLOADED | APPROVED | COMMENTED | REJECTED | SCHEDULED | COMPLETED
+  objectName String
+  objectLink String?
+  context    String?
+  iconType   String   @default("ACTIVITY")
+  createdAt  DateTime @default(now())
+}
+
+model Meeting {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  coverImage  String?
+  date        DateTime
+  duration    Int      @default(60)
+  location    String
+  isOnline    Boolean  @default(false)
+  meetingLink String?
+  participants String? // JSON string of participants
+  agenda      String?  // JSON string of agenda items
+  notes       String?
+  attachments String?  // JSON string
+  actionItems String?  // JSON string
+  recordingLink String?
+  status      String   @default("SCHEDULED")
+  createdAt   DateTime @default(now())
+}
+
+model CalendarEvent {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  type        String   // SUPERVISOR_MEETING | PROJECT_DEADLINE | DEFENSE | SEMINAR | WORKSHOP | SUBMISSION_DEADLINE | UNIVERSITY_EVENT | ACADEMIC_HOLIDAY
+  start       DateTime
+  end         DateTime
+  location    String?
+  color       String   @default("emerald")
+  createdAt   DateTime @default(now())
+}
+
+model Comment {
+  id         String   @id @default(cuid())
+  contentId  String
+  authorName String
+  authorAvatar String?
+  body       String
+  parentId   String?
+  createdAt  DateTime @default(now())
+}
+
+model Testimonial {
+  id      String @id @default(cuid())
+  quote   String
+  author  String
+  role    String
+  avatar  String
+}
