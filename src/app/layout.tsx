@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "UniCollab — University Collaboration Platform",
+  title: "RUPP Connect — Royal University of Phnom Penh",
   description:
     "A premium, image-rich university collaboration platform — news, research, projects, events, and analytics in one beautifully designed workspace.",
   keywords: [
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     "projects",
     "SaaS",
   ],
-  authors: [{ name: "UniCollab" }],
+  authors: [{ name: "RUPP Connect" }],
 };
 
 export default function RootLayout({

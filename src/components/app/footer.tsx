@@ -55,10 +55,10 @@ export function Footer() {
               <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-primary to-accent text-primary-foreground">
                 <Sparkles className="h-5 w-5" />
               </div>
-              <span className="font-bold text-lg">UniCollab</span>
+              <span className="font-bold text-lg">RUPP Connect</span>
             </button>
             <p className="text-sm text-muted-foreground max-w-xs">
-              The premium collaboration platform built for modern universities — where students, faculty, and research meet.
+              The collaboration platform built exclusively for the Royal University of Phnom Penh — connecting all 8 faculties, institutes, students, and researchers.
             </p>
             <div className="flex gap-2 mt-4">
               {[Github, Twitter, Linkedin, Youtube].map((Icon, i) => (
@@ -92,7 +92,7 @@ export function Footer() {
         </div>
 
         <div className="mt-10 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} UniCollab. Crafted with care for academia.</p>
+          <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} Royal University of Phnom Penh · RUPP Connect. Built for the RUPP community.</p>
           <div className="flex items-center gap-4 text-xs text-muted-foreground">
             <span>All systems operational</span>
             <span className="inline-flex items-center gap-1.5">

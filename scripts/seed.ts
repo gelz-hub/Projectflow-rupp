@@ -10,12 +10,14 @@ const avatar = (seed: string) =>
 const cover = (q: string) => img(q, 1600, 900)
 
 const departments = [
-  { name: 'Computer Science', slug: 'computer-science', coverImage: cover('1517694712202-14dd9538aa97'), description: 'Pioneering research in AI, systems, and human-computer interaction.', mission: 'To advance computing knowledge and educate the next generation of innovators.', studentCount: 1240, projectCount: 86, publicationCount: 312 },
-  { name: 'Electrical Engineering', slug: 'electrical-engineering', coverImage: cover('1581092160562-40aa08e78837'), description: 'Power systems, electronics, signals and embedded intelligence.', mission: 'Empowering engineers to build resilient and sustainable technology.', studentCount: 980, projectCount: 64, publicationCount: 245 },
-  { name: 'Mechanical Engineering', slug: 'mechanical-engineering', coverImage: cover('1581092918056-0c4c3acd3789'), description: 'From advanced robotics to thermal-fluid sciences.', mission: 'Designing the machines and systems of tomorrow.', studentCount: 1120, projectCount: 72, publicationCount: 198 },
-  { name: 'Biotechnology', slug: 'biotechnology', coverImage: cover('1532187863486-abf9dbbb1b0f'), description: 'Genomics, bioinformatics, and translational medicine.', mission: 'Improving lives through biological innovation.', studentCount: 640, projectCount: 48, publicationCount: 167 },
-  { name: 'Architecture', slug: 'architecture', coverImage: cover('1564013799919-ab600027ffc6'), description: 'Sustainable design, urban planning, and digital fabrication.', mission: 'Shaping environments that elevate human experience.', studentCount: 520, projectCount: 38, publicationCount: 89 },
-  { name: 'Business', slug: 'business', coverImage: cover('1454165804606-c3d57bc86b40'), description: 'Strategy, finance, entrepreneurship, and analytics.', mission: 'Developing leaders who create economic and social value.', studentCount: 1480, projectCount: 54, publicationCount: 142 },
+  { name: 'IT Engineering', slug: 'ite', coverImage: cover('1517694712202-14dd9538aa97'), description: 'Department of IT Engineering (ITE) — software engineering, networks, AI, and cybersecurity for Cambodia\'s digital future.', mission: 'To cultivate highly-qualified IT engineers who drive innovation and digital transformation in Cambodia and beyond.', studentCount: 1240, projectCount: 86, publicationCount: 312 },
+  { name: 'Institute for International Studies and Public Policy', slug: 'iispp', coverImage: cover('1454165804606-c3d57bc86b40'), description: 'IISPP — international relations, public policy, diplomacy, and global affairs research.', mission: 'To advance knowledge and policy solutions for Cambodia\'s engagement with the international community.', studentCount: 680, projectCount: 42, publicationCount: 156 },
+  { name: 'Institute of Foreign Languages', slug: 'ifl', coverImage: cover('1503676260728-1c00da094a0b'), description: 'IFL — language education, linguistics, translation studies, and cross-cultural communication.', mission: 'To foster multilingual competence and intercultural understanding across the region.', studentCount: 1520, projectCount: 38, publicationCount: 124 },
+  { name: 'Faculty of Science', slug: 'fos', coverImage: cover('1532187863486-abf9dbbb1b0f'), description: 'FOS — mathematics, physics, chemistry, biology, and environmental science.', mission: 'To advance scientific knowledge and discovery for the benefit of society.', studentCount: 980, projectCount: 64, publicationCount: 245 },
+  { name: 'Faculty of Engineering', slug: 'foe', coverImage: cover('1581092160562-40aa08e78837'), description: 'FOE — civil, mechanical, electrical, and industrial engineering disciplines.', mission: 'To produce engineers who build resilient, sustainable infrastructure for Cambodia.', studentCount: 1120, projectCount: 72, publicationCount: 198 },
+  { name: 'Faculty of Development Studies', slug: 'fds', coverImage: cover('1497486751825-1233686d5d80'), description: 'FDS — development economics, rural development, and social policy research.', mission: 'To generate knowledge that supports equitable and sustainable development.', studentCount: 540, projectCount: 36, publicationCount: 112 },
+  { name: 'Faculty of Education', slug: 'foed', coverImage: cover('1503676260728-1c00da094a0b'), description: 'Teacher training, educational leadership, curriculum studies, and pedagogy.', mission: 'To shape the next generation of educators and education leaders in Cambodia.', studentCount: 720, projectCount: 28, publicationCount: 89 },
+  { name: 'Faculty of Social Science and Humanities', slug: 'fssh', coverImage: cover('1521587760476-6c12a4b040da'), description: 'FSSH — history, philosophy, sociology, psychology, and cultural studies.', mission: 'To deepen understanding of human society, culture, and thought in Cambodia and Southeast Asia.', studentCount: 880, projectCount: 44, publicationCount: 167 },
 ]
 
 const facultyNames = ['Dr. Sarah Chen', 'Prof. Marcus Lin', 'Dr. Elena Rodriguez', 'Prof. James Okoro', 'Dr. Yuki Tanaka', 'Prof. Amira Hassan', 'Dr. Liam Bennett', 'Prof. Sofia Conti']
@@ -77,21 +79,21 @@ const contentCovers = [
   '1551434678-e076c223a692',
 ]
 const contentTitles: [string, string, string][] = [
-  ['University Launches New AI Research Lab', 'NEWS', 'A state-of-the-art facility dedicated to foundational AI research opened its doors today.'],
-  ['Spring 2025 Scholarship Applications Now Open', 'ANNOUNCEMENT', 'Applications for merit and need-based scholarships are now being accepted.'],
-  ['Annual TechFest 2025 — Three Days of Innovation', 'EVENT', 'Join us for talks, hackathons, and demos from leading industry pioneers.'],
-  ['Breakthrough in Quantum Error Correction Published', 'RESEARCH', 'Our quantum computing group demonstrates a new approach to fault tolerance.'],
-  ['Fulbright Scholarship — Eligibility & Application Workshop', 'SCHOLARSHIP', 'Learn how to craft a competitive Fulbright application.'],
-  ['Distinguished Lecture: The Future of Distributed Systems', 'SEMINAR', 'Prof. Marcus Lin explores the next decade of cloud-native architectures.'],
-  ['Hands-on Workshop: Building LLM-powered Applications', 'WORKSHOP', 'A practical session on RAG, fine-tuning, and production deployment.'],
-  ['Academic Calendar 2025–2026 Released', 'ACADEMIC_CALENDAR', 'Plan ahead — key dates for registration, exams, and breaks are now available.'],
-  ['National Hackathon: Code for Climate', 'COMPETITION', 'A 48-hour hackathon challenging students to build climate-tech solutions.'],
-  ['New Cybersecurity Center Partners with Industry Leaders', 'NEWS', 'The center will host joint research and a new master track starting fall.'],
-  ['Library Extended Hours During Finals Week', 'ANNOUNCEMENT', 'All campus libraries will operate 24/7 from December 9 through December 20.'],
-  ['Career Fair — Spring 2025', 'EVENT', 'Connect with 120+ employers across tech, finance, biotech, and engineering.'],
-  ['Novel Battery Chemistry Developed in MechE Lab', 'RESEARCH', 'A safer, cheaper alternative to lithium-ion moves closer to commercialization.'],
-  ['Gates Millennium Scholarship Information Session', 'SCHOLARSHIP', 'Discover pathways to fully-funded graduate study for underrepresented students.'],
-  ['Bioinformatics Seminar: Single-cell Genomics', 'SEMINAR', 'Dr. Elena Rodriguez shares methods for analyzing large-scale single-cell data.'],
+  ['RUPP Launches New AI Research Lab at ITE', 'NEWS', 'A state-of-the-art facility dedicated to AI research opened its doors at the Department of IT Engineering today.'],
+  ['Spring 2025 Scholarship Applications Now Open', 'ANNOUNCEMENT', 'Applications for merit and need-based scholarships for RUPP students are now being accepted.'],
+  ['RUPP Annual TechFest 2025 — Three Days of Innovation', 'EVENT', 'Join us for talks, hackathons, and demos from students across all RUPP faculties.'],
+  ['Breakthrough in Khmer NLP Published by ITE Researchers', 'RESEARCH', 'Our IT Engineering team demonstrates a new approach to Khmer language processing.'],
+  ['Fulbright Scholarship — Eligibility & Application Workshop', 'SCHOLARSHIP', 'Learn how RUPP students can craft a competitive Fulbright application.'],
+  ['Distinguished Lecture: The Future of Smart Cities in Cambodia', 'SEMINAR', 'Prof. Marcus Lin explores the next decade of urban technology in Phnom Penh.'],
+  ['Hands-on Workshop: Building LLM-powered Applications in Khmer', 'WORKSHOP', 'A practical session on RAG, fine-tuning, and production deployment for Khmer-language apps.'],
+  ['RUPP Academic Calendar 2025–2026 Released', 'ACADEMIC_CALENDAR', 'Plan ahead — key dates for registration, exams, and Khmer New Year break are now available.'],
+  ['Cambodian National Hackathon: Code for the Mekong', 'COMPETITION', 'A 48-hour hackathon challenging RUPP students to build solutions for the Mekong region.'],
+  ['New Cybersecurity Center Partners with Ministry of Posts', 'NEWS', 'The center at ITE will host joint research and a new master track starting fall.'],
+  ['RUPP Library Extended Hours During Finals Week', 'ANNOUNCEMENT', 'All campus libraries will operate 24/7 from December 9 through December 20.'],
+  ['RUPP Career Fair — Spring 2025', 'EVENT', 'Connect with 80+ employers across tech, finance, NGOs, and engineering in Phnom Penh.'],
+  ['Novel Water Purification Tech Developed in FOS Lab', 'RESEARCH', 'A cheaper, scalable approach to rural water treatment moves closer to field trials.'],
+  ['Japan MEXT Scholarship Information Session at IISPP', 'SCHOLARSHIP', 'Discover pathways to fully-funded graduate study in Japan for RUPP students.'],
+  ['Bioinformatics Seminar: Rice Genome Analysis', 'SEMINAR', 'Dr. Elena Rodriguez shares methods for analyzing the rice genome at FOS.'],
 ]
 
 const contents: any[] = contentTitles.map(([title, type, excerpt], i) => {
@@ -287,10 +289,10 @@ for (let i = 0; i < 18; i++) {
 }
 
 const testimonials = [
-  { quote: 'UniCollab completely transformed how our department collaborates. It feels like a product from a top-tier SaaS company.', author: 'Dr. Sarah Chen', role: 'Associate Professor, CS', avatar: avatar('Dr. Sarah Chen') },
-  { quote: 'I finally have one place for my projects, deadlines, and research. The dashboard is gorgeous.', author: 'Alex Morgan', role: 'Senior, Computer Science', avatar: avatar('Alex Morgan') },
-  { quote: 'Adoption across 8 departments took less than a month. The team workspace is exceptional.', author: 'Prof. James Okoro', role: 'Dean of Engineering', avatar: avatar('Prof. James Okoro') },
-  { quote: 'Best university platform I have used in 20 years of teaching.', author: 'Dr. Elena Rodriguez', role: 'Professor, Biotechnology', avatar: avatar('Dr. Elena Rodriguez') },
+  { quote: 'RUPP Connect has completely transformed how our faculty collaborates. It feels like a product from a top-tier SaaS company.', author: 'Dr. Sarah Chen', role: 'Associate Professor, ITE', avatar: avatar('Dr. Sarah Chen') },
+  { quote: 'I finally have one place for my projects, deadlines, and research across RUPP. The dashboard is gorgeous.', author: 'Sophea Chhay', role: 'Senior, IT Engineering', avatar: avatar('Sophea Chhay') },
+  { quote: 'Adoption across all 8 RUPP faculties took less than a month. The team workspace is exceptional.', author: 'Prof. James Okoro', role: 'Dean, Faculty of Engineering', avatar: avatar('Prof. James Okoro') },
+  { quote: 'The best university platform I have used in 20 years of teaching at RUPP.', author: 'Dr. Elena Rodriguez', role: 'Professor, Faculty of Science', avatar: avatar('Dr. Elena Rodriguez') },
 ]
 
 async function main() {

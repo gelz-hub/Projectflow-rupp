@@ -47,7 +47,7 @@ export function DepartmentDetailView() {
         <div className="absolute inset-0 flex flex-col justify-end">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-8 w-full">
             <Button variant="ghost" size="sm" onClick={() => navigate('departments')} className="text-white/80 hover:text-white hover:bg-white/10 mb-3">
-              <ArrowLeft className="h-4 w-4 mr-1" /> All departments
+              <ArrowLeft className="h-4 w-4 mr-1" /> All faculties
             </Button>
             <h1 className="text-3xl sm:text-5xl font-bold text-white tracking-tight">{d.name}</h1>
             <p className="mt-2 text-white/80 max-w-2xl">{d.description}</p>
@@ -88,7 +88,7 @@ export function DepartmentDetailView() {
         <div className="grid lg:grid-cols-3 gap-6">
           <Card className="lg:col-span-2">
             <CardContent className="p-6">
-              <h2 className="text-xl font-semibold mb-3">About the department</h2>
+              <h2 className="text-xl font-semibold mb-3">About this faculty</h2>
               <p className="text-muted-foreground leading-relaxed">{d.description}</p>
               <p className="mt-3 text-muted-foreground leading-relaxed">
                 Our faculty and students work at the intersection of theory and practice, producing research with real-world impact and educating the next generation of leaders.
@@ -180,7 +180,7 @@ export function DepartmentDetailView() {
         {/* Latest News */}
         {data?.news && data.news.length > 0 && (
           <section>
-            <SectionHeading eyebrow="Stay informed" title="Latest from this department" />
+            <SectionHeading eyebrow="Stay informed" title="Latest from this faculty" />
             <div className="mt-6 grid md:grid-cols-2 gap-5">
               {data.news.slice(0, 4).map((n, i) => (
                 <motion.div

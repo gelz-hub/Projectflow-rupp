@@ -165,6 +165,119 @@
   -webkit-backdrop-filter: blur(10px) saturate(160%);
 }
 
+/* ====== Liquid Glass (Apple-inspired) ======
+   Frosted, translucent surface with specular highlight on top edge,
+   soft inner glow, and subtle outer glow. Use on nav, cards, dialogs,
+   floating panels, and CTAs over imagery. */
+.liquid-glass {
+  position: relative;
+  background:
+    linear-gradient(135deg,
+      color-mix(in oklch, var(--card) 55%, transparent) 0%,
+      color-mix(in oklch, var(--card) 30%, transparent) 100%);
+  backdrop-filter: blur(20px) saturate(180%) brightness(1.08);
+  -webkit-backdrop-filter: blur(20px) saturate(180%) brightness(1.08);
+  border: 1px solid color-mix(in oklch, var(--foreground) 12%, transparent);
+  box-shadow:
+    inset 0 1px 1px 0 color-mix(in oklch, white 35%, transparent),
+    inset 0 -1px 1px 0 color-mix(in oklch, var(--foreground) 6%, transparent),
+    0 8px 32px -8px color-mix(in oklch, var(--foreground) 18%, transparent);
+}
+.liquid-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg,
+    color-mix(in oklch, white 40%, transparent) 0%,
+    transparent 35%,
+    transparent 65%,
+    color-mix(in oklch, white 15%, transparent) 100%);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+/* Stronger liquid glass — for hero panels, CTAs, modals */
+.liquid-glass-strong {
+  position: relative;
+  background:
+    linear-gradient(135deg,
+      color-mix(in oklch, var(--card) 65%, transparent) 0%,
+      color-mix(in oklch, var(--card) 40%, transparent) 100%);
+  backdrop-filter: blur(28px) saturate(200%) brightness(1.1);
+  -webkit-backdrop-filter: blur(28px) saturate(200%) brightness(1.1);
+  border: 1px solid color-mix(in oklch, var(--foreground) 14%, transparent);
+  box-shadow:
+    inset 0 1.5px 1.5px 0 color-mix(in oklch, white 45%, transparent),
+    inset 0 -1px 1.5px 0 color-mix(in oklch, var(--foreground) 8%, transparent),
+    0 20px 60px -15px color-mix(in oklch, var(--foreground) 25%, transparent);
+}
+.liquid-glass-strong::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg,
+    color-mix(in oklch, white 55%, transparent) 0%,
+    transparent 40%,
+    transparent 60%,
+    color-mix(in oklch, white 25%, transparent) 100%);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* Tinted liquid glass — colored variant (primary or accent) */
+.liquid-glass-primary {
+  position: relative;
+  background:
+    linear-gradient(135deg,
+      color-mix(in oklch, var(--primary) 22%, transparent) 0%,
+      color-mix(in oklch, var(--primary) 8%, transparent) 100%);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid color-mix(in oklch, var(--primary) 30%, transparent);
+  box-shadow:
+    inset 0 1px 1px 0 color-mix(in oklch, white 30%, transparent),
+    0 8px 32px -10px color-mix(in oklch, var(--primary) 35%, transparent);
+}
+
+/* Floating glass orb — for hero accent */
+.glass-orb {
+  background: radial-gradient(circle at 30% 30%,
+    color-mix(in oklch, white 50%, transparent) 0%,
+    color-mix(in oklch, var(--primary) 30%, transparent) 40%,
+    color-mix(in oklch, var(--primary) 10%, transparent) 100%);
+  backdrop-filter: blur(40px) saturate(200%);
+  -webkit-backdrop-filter: blur(40px) saturate(200%);
+  box-shadow:
+    inset 0 4px 8px 0 color-mix(in oklch, white 40%, transparent),
+    inset 0 -4px 8px 0 color-mix(in oklch, var(--foreground) 10%, transparent),
+    0 20px 60px -10px color-mix(in oklch, var(--primary) 40%, transparent);
+}
+
+/* Hover lift for liquid glass cards */
+.liquid-glass-hover {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.liquid-glass-hover:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 1px 0 color-mix(in oklch, white 40%, transparent),
+    inset 0 -1px 1px 0 color-mix(in oklch, var(--foreground) 6%, transparent),
+    0 16px 40px -8px color-mix(in oklch, var(--foreground) 25%, transparent);
+}
+
 /* ====== Gradient text utility ====== */
 .text-gradient {
   background: linear-gradient(135deg, var(--primary), var(--accent));

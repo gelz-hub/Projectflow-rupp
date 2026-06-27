@@ -374,7 +374,7 @@ export function NewsView() {
         <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/10 via-transparent to-amber-500/10" />
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
           <SectionHeading
-            eyebrow="UniCollab Hub"
+            eyebrow="RUPP News Hub"
             title={<span className="text-gradient">News & University Updates</span>}
             description="Stories, announcements, events and research from across campus — curated daily for students, faculty, and partners."
           />

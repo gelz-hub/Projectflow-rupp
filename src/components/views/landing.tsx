@@ -5,7 +5,7 @@ import { motion } from 'framer-motion'
 import {
   Sparkles, ArrowRight, Newspaper, FolderKanban, BarChart3, CalendarDays,
   Bell, Building2, Check, ChevronRight, Star, Quote, Github, Twitter, Linkedin, Youtube,
-  Sun, Moon, Monitor, Zap, Users, FileText, Award,
+  Sun, Moon, Monitor, Zap, Users, FileText, Award, Search, Menu, X,
 } from 'lucide-react'
 import { useAppStore, type ViewId } from '@/lib/store'
 import { useTheme } from 'next-themes'
@@ -36,26 +36,24 @@ const FEATURES = [
   { icon: BarChart3, title: 'Beautiful Analytics', desc: 'GitHub-style contribution heatmaps, submission trends, and interactive charts.' },
   { icon: CalendarDays, title: 'Modern Calendar', desc: 'Month, week, day, and agenda views with conflict detection and .ics export.' },
   { icon: Bell, title: 'Real-time Notifications', desc: 'A polished notification center with priority chips, filters, and live updates.' },
-  { icon: Building2, title: 'Department Profiles', desc: 'Each department gets a rich profile page with faculty, projects, and news.' },
+  { icon: Building2, title: 'Faculty Profiles', desc: 'Each RUPP faculty and institute gets a rich profile page with faculty, projects, and news.' },
 ]
 
 const STATS = [
   { label: 'Active Students', value: 12400, suffix: '+', spark: [40, 55, 48, 62, 70, 68, 82, 90, 95] },
   { label: 'Research Projects', value: 860, suffix: '+', spark: [20, 35, 40, 38, 55, 60, 75, 80, 88] },
-  { label: 'Departments', value: 24, suffix: '', spark: [12, 14, 14, 16, 18, 20, 22, 23, 24] },
+  { label: 'Faculties & Institutes', value: 8, suffix: '', spark: [6, 6, 7, 7, 7, 8, 8, 8, 8] },
   { label: 'Publications', value: 1200, suffix: '+', spark: [80, 110, 140, 180, 220, 280, 340, 420, 500] },
 ]
 
 const FAQS = [
-  { q: 'Is UniCollab suitable for our university size?', a: 'Yes. UniCollab scales from small colleges to large multi-campus universities. The platform handles thousands of students, faculty, and projects with ease.' },
-  { q: 'Can we integrate with our existing SIS or LMS?', a: 'UniCollab provides REST APIs and webhook integrations. We support common SIS/LMS platforms including Banner, Workday, Canvas, and Moodle.' },
-  { q: 'How long does deployment take?', a: 'Most universities are live within 4–6 weeks. Our team handles data migration, SSO setup, and onboarding for staff and students.' },
-  { q: 'Is student data secure and FERPA-compliant?', a: 'Absolutely. UniCollab is FERPA-compliant, SOC 2 Type II certified, and offers EU GDPR alignment. All data is encrypted at rest and in transit.' },
-  { q: 'Do you offer training for faculty and students?', a: 'Yes. We provide live training sessions, recorded tutorials, an in-product onboarding flow, and a dedicated success manager for each institution.' },
-  { q: 'What does pricing look like?', a: 'Pricing is per active student per year, with volume discounts. Faculty and staff accounts are included at no additional cost. Request a custom quote.' },
+  { q: 'Who can use RUPP Connect?', a: 'RUPP Connect is built exclusively for the Royal University of Phnom Penh. All current RUPP students, faculty, and staff across the 8 faculties and institutes can sign in with their @rupp.edu.kh account at no cost.' },
+  { q: 'Which faculties and institutes are included?', a: 'All eight: IT Engineering (ITE), Institute for International Studies and Public Policy (IISPP), Institute of Foreign Languages (IFL), Faculty of Science (FOS), Faculty of Engineering (FOE), Faculty of Development Studies (FDS), Faculty of Education, and Faculty of Social Science and Humanities (FSSH).' },
+  { q: 'Does it support Khmer language?', a: 'Yes. The interface, content, and search support both Khmer and English. You can post news, projects, and comments in either language, and the platform handles Khmer Unicode throughout.' },
+  { q: 'Is my data secure?', a: 'Absolutely. All data is encrypted in transit and at rest. Access is restricted to the RUPP community through university single sign-on. We follow Cambodian data protection guidelines and RUPP IT policies.' },
+  { q: 'How do I get my faculty or project on the platform?', a: 'Contact your department office or the RUPP IT office. Most faculty members are pre-loaded; you can claim your profile by signing in. New projects and news can be submitted from the dashboard.' },
+  { q: 'Can I access RUPP Connect from my phone?', a: 'Yes. The entire platform is mobile-responsive and works in any modern browser on iOS, Android, Windows, and macOS. There is no app to install — just visit the URL and sign in.' },
 ]
-
-const PARTNERS = ['MIT', 'Stanford', 'ETH Zürich', 'Oxford', 'NUS', 'Tsinghua', 'Toronto', 'Tokyo']
 
 function ThemeToggle() {
   const { theme, setTheme } = useTheme()
@@ -81,44 +79,95 @@ function ThemeToggle() {
 function Nav() {
   const { navigate, setCommandOpen } = useAppStore()
   const [scrolled, setScrolled] = React.useState(false)
+  const [mobileOpen, setMobileOpen] = React.useState(false)
   React.useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12)
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
+
+  // Nav links scroll to the relevant landing section (smooth), or jump to a view
+  const navLinks: { label: string; action: () => void }[] = [
+    { label: 'Features', action: () => scrollTo('features') },
+    { label: 'News', action: () => scrollTo('news') },
+    { label: 'Events', action: () => scrollTo('events') },
+    { label: 'Faculties', action: () => scrollTo('faculties') },
+    { label: 'FAQ', action: () => scrollTo('faq') },
+  ]
+
+  const scrollTo = (id: string) => {
+    setMobileOpen(false)
+    const el = document.getElementById(id)
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   return (
-    <header className={cn(
-      'sticky top-0 z-40 transition-all',
-      scrolled ? 'glass border-b border-border/60 shadow-sm' : 'bg-transparent'
-    )}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-3">
-        <button onClick={() => navigate('landing')} className="flex items-center gap-2">
-          <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-primary to-accent text-primary-foreground shadow-sm">
-            <Sparkles className="h-5 w-5" />
-          </div>
-          <span className="font-bold text-lg tracking-tight">UniCollab</span>
-        </button>
-        <nav className="hidden md:flex items-center gap-1 ml-4">
-          {['Product', 'Content', 'Resources', 'Pricing'].map((l) => (
-            <button key={l} className="px-3 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
-              {l}
-            </button>
-          ))}
-        </nav>
-        <div className="ml-auto flex items-center gap-2">
-          <button
-            onClick={() => setCommandOpen(true)}
-            className="hidden sm:flex items-center gap-2 h-9 px-3 rounded-lg border border-border bg-background/60 hover:bg-muted text-sm text-muted-foreground transition-colors"
-          >
-            <span>Search…</span>
-            <kbd className="text-[10px] font-mono border rounded px-1">⌘K</kbd>
+    <header className="sticky top-0 z-40 px-3 sm:px-4 pt-3">
+      <div
+        className={
+          'max-w-7xl mx-auto rounded-2xl transition-all duration-300 ' +
+          (scrolled
+            ? 'liquid-glass shadow-lg'
+            : 'liquid-glass border-transparent')
+        }
+      >
+        <div className="h-14 flex items-center gap-3 px-3 sm:px-4">
+          <button onClick={() => navigate('landing')} className="flex items-center gap-2">
+            <div className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-primary to-accent text-primary-foreground shadow-sm">
+              <Sparkles className="h-4 w-4" />
+            </div>
+            <div className="leading-none">
+              <div className="font-bold text-sm tracking-tight">RUPP Connect</div>
+              <div className="text-[9px] text-muted-foreground uppercase tracking-wider">Royal University of Phnom Penh</div>
+            </div>
           </button>
-          <ThemeToggle />
-          <Button variant="ghost" size="sm" className="hidden sm:inline-flex">Sign in</Button>
-          <Button size="sm" onClick={() => navigate('dashboard')} className="bg-primary text-primary-foreground">
-            Open dashboard <ArrowRight className="h-3.5 w-3.5 ml-1" />
-          </Button>
+          <nav className="hidden md:flex items-center gap-0.5 ml-3">
+            {navLinks.map((l) => (
+              <button
+                key={l.label}
+                onClick={l.action}
+                className="px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground hover:bg-foreground/5 rounded-lg transition-colors"
+              >
+                {l.label}
+              </button>
+            ))}
+          </nav>
+          <div className="ml-auto flex items-center gap-1.5">
+            <button
+              onClick={() => setCommandOpen(true)}
+              className="hidden sm:flex items-center gap-2 h-9 px-3 rounded-lg border border-border bg-background/40 hover:bg-muted text-sm text-muted-foreground transition-colors"
+            >
+              <Search className="h-3.5 w-3.5" />
+              <span>Search…</span>
+              <kbd className="text-[10px] font-mono border rounded px-1">⌘K</kbd>
+            </button>
+            <ThemeToggle />
+            <Button size="sm" onClick={() => navigate('dashboard')} className="bg-primary text-primary-foreground h-9">
+              Dashboard <ArrowRight className="h-3.5 w-3.5 ml-1" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="md:hidden h-9 w-9"
+              onClick={() => setMobileOpen(!mobileOpen)}
+            >
+              {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </Button>
+          </div>
         </div>
+        {mobileOpen && (
+          <div className="md:hidden border-t border-border/40 px-3 py-2 space-y-1">
+            {navLinks.map((l) => (
+              <button
+                key={l.label}
+                onClick={l.action}
+                className="block w-full text-left px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-foreground/5 rounded-lg transition-colors"
+              >
+                {l.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </header>
   )
@@ -131,16 +180,16 @@ function Hero() {
       <div className="absolute inset-0 bg-grid opacity-50 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
       <div className="absolute top-1/4 -left-32 h-72 w-72 rounded-full bg-primary/20 blur-3xl animate-float" />
       <div className="absolute top-1/3 -right-32 h-80 w-80 rounded-full bg-accent/20 blur-3xl animate-float" style={{ animationDelay: '1s' }} />
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 pt-16 pb-20 lg:pt-24 lg:pb-32">
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 pt-12 pb-20 lg:pt-16 lg:pb-32">
         <div className="max-w-3xl">
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
-            className="inline-flex items-center gap-2 rounded-full border border-border bg-background/60 backdrop-blur px-3 py-1 text-xs font-medium text-muted-foreground mb-6"
+            className="inline-flex items-center gap-2 rounded-full liquid-glass px-3 py-1 text-xs font-medium text-muted-foreground mb-6"
           >
             <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
-            New: AI-assisted project insights · <span className="text-primary">Learn more</span>
+            RUPP Connect · Cambodia's flagship university platform
           </motion.div>
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
@@ -148,8 +197,8 @@ function Hero() {
             transition={{ duration: 0.6, delay: 0.05 }}
             className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.05]"
           >
-            Where academia meets <br className="hidden sm:block" />
-            <span className="text-gradient">modern collaboration.</span>
+            Royal University of <br className="hidden sm:block" />
+            <span className="text-gradient">Phnom Penh, connected.</span>
           </motion.h1>
           <motion.p
             initial={{ opacity: 0, y: 20 }}
@@ -157,7 +206,7 @@ function Hero() {
             transition={{ duration: 0.6, delay: 0.15 }}
             className="mt-6 text-lg sm:text-xl text-muted-foreground max-w-2xl leading-relaxed"
           >
-            A premium, image-rich platform built for universities. News, research, projects, events, and analytics — beautifully designed, lightning fast, and loved by students and faculty alike.
+            One beautiful platform for every RUPP faculty, institute, student, and researcher. News, projects, events, and analytics — designed to bring our campus closer together.
           </motion.p>
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -166,34 +215,55 @@ function Hero() {
             className="mt-8 flex flex-col sm:flex-row gap-3"
           >
             <Button size="lg" onClick={() => navigate('dashboard')} className="h-12 px-6 text-base bg-primary text-primary-foreground">
-              Explore dashboard <ArrowRight className="h-4 w-4 ml-2" />
+              Open dashboard <ArrowRight className="h-4 w-4 ml-2" />
             </Button>
             <Button size="lg" variant="outline" onClick={() => navigate('news')} className="h-12 px-6 text-base">
-              Read the news
+              Read campus news
             </Button>
           </motion.div>
-          <div className="mt-8 flex items-center gap-6 text-sm text-muted-foreground">
-            <div className="flex items-center gap-2"><Check className="h-4 w-4 text-success" /> Free for students</div>
-            <div className="flex items-center gap-2"><Check className="h-4 w-4 text-success" /> No credit card</div>
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
+            <div className="flex items-center gap-2"><Check className="h-4 w-4 text-success" /> Free for all RUPP students</div>
+            <div className="flex items-center gap-2"><Check className="h-4 w-4 text-success" /> 8 faculties & institutes</div>
+            <div className="flex items-center gap-2"><Check className="h-4 w-4 text-success" /> Khmer & English</div>
           </div>
         </div>
 
-        {/* Image collage */}
+        {/* Image collage with liquid glass overlay card */}
         <motion.div
           initial={{ opacity: 0, y: 30, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.8, delay: 0.4 }}
-          className="mt-16 grid grid-cols-12 gap-3 sm:gap-4 max-w-5xl"
+          className="mt-16 relative"
         >
-          <div className="col-span-7 row-span-2 rounded-2xl overflow-hidden border border-border shadow-xl">
-            <SmartImage src={img('1517694712202-14dd9538aa97', 1200, 700)} alt="Campus" className="aspect-[16/9]" />
+          <div className="grid grid-cols-12 gap-3 sm:gap-4 max-w-5xl">
+            <div className="col-span-7 row-span-2 rounded-2xl overflow-hidden border border-border shadow-xl">
+              <SmartImage src={img('1517694712202-14dd9538aa97', 1200, 700)} alt="RUPP Campus" className="aspect-[16/9]" />
+            </div>
+            <div className="col-span-5 rounded-2xl overflow-hidden border border-border shadow-lg">
+              <SmartImage src={img('1523050854058-8df90110c9f1', 600, 400)} alt="RUPP Library" className="aspect-[3/2]" />
+            </div>
+            <div className="col-span-5 rounded-2xl overflow-hidden border border-border shadow-lg">
+              <SmartImage src={img('1540575467063-178a50c2df87', 600, 400)} alt="RUPP Event" className="aspect-[3/2]" />
+            </div>
           </div>
-          <div className="col-span-5 rounded-2xl overflow-hidden border border-border shadow-lg">
-            <SmartImage src={img('1523050854058-8df90110c9f1', 600, 400)} alt="Library" className="aspect-[3/2]" />
-          </div>
-          <div className="col-span-5 rounded-2xl overflow-hidden border border-border shadow-lg">
-            <SmartImage src={img('1540575467063-178a50c2df87', 600, 400)} alt="Event" className="aspect-[3/2]" />
-          </div>
+          {/* Floating glass stat card */}
+          <motion.div
+            initial={{ opacity: 0, y: 20, x: 20 }}
+            animate={{ opacity: 1, y: 0, x: 0 }}
+            transition={{ duration: 0.6, delay: 0.7 }}
+            className="hidden md:block absolute -bottom-6 -right-2 lg:right-6 liquid-glass rounded-2xl p-4 w-60"
+          >
+            <div className="flex items-center gap-2 mb-2">
+              <div className="h-8 w-8 rounded-lg glass-orb grid place-items-center">
+                <Users className="h-4 w-4 text-primary-foreground" />
+              </div>
+              <div>
+                <div className="text-xs text-muted-foreground">Active RUPP students</div>
+                <div className="text-lg font-bold leading-none">12,400+</div>
+              </div>
+            </div>
+            <div className="text-[11px] text-muted-foreground">across 8 faculties & institutes</div>
+          </motion.div>
         </motion.div>
       </div>
     </section>
@@ -202,14 +272,14 @@ function Hero() {
 
 function TrustedBy() {
   return (
-    <section className="border-y border-border bg-muted/20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+    <section className="py-10 bg-muted/20 border-y border-border">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-5">
-          Trusted by leading universities worldwide
+          8 RUPP Faculties & Institutes on one platform
         </div>
-        <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-4 opacity-60">
-          {PARTNERS.map((p) => (
-            <span key={p} className="text-lg font-bold tracking-tight grayscale">{p}</span>
+        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 opacity-70">
+          {['ITE', 'IISPP', 'IFL', 'FOS', 'FOE', 'FDS', 'Education', 'FSSH'].map((p) => (
+            <span key={p} className="text-base sm:text-lg font-bold tracking-tight">{p}</span>
           ))}
         </div>
       </div>
@@ -219,32 +289,29 @@ function TrustedBy() {
 
 function Features() {
   return (
-    <section className="py-20 lg:py-28">
+    <section id="features" className="py-20 lg:py-28 scroll-mt-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <SectionHeading
           align="center"
           eyebrow="Everything you need"
           title="One platform for the entire campus"
-          description="From research projects to campus news, UniCollab brings every academic workflow into a single, beautifully designed workspace."
+          description="From research projects to campus news, RUPP Connect brings every academic workflow into a single, beautifully designed workspace."
         />
         <div className="mt-12 grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {FEATURES.map((f, i) => (
             <motion.div
               key={f.title}
               initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: i * 0.05 }}
             >
-              <Card className="group h-full hover:shadow-lg hover:-translate-y-1 transition-all duration-300 border-border/60">
-                <CardContent className="p-6">
-                  <div className="h-11 w-11 rounded-xl bg-primary/10 text-primary grid place-items-center mb-4 group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-                    <f.icon className="h-5 w-5" />
-                  </div>
-                  <h3 className="font-semibold text-lg mb-1.5">{f.title}</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">{f.desc}</p>
-                </CardContent>
-              </Card>
+              <div className="liquid-glass liquid-glass-hover rounded-xl p-6 h-full">
+                <div className="h-11 w-11 rounded-xl bg-primary/10 text-primary grid place-items-center mb-4">
+                  <f.icon className="h-5 w-5" />
+                </div>
+                <h3 className="font-semibold text-lg mb-1.5">{f.title}</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">{f.desc}</p>
+              </div>
             </motion.div>
           ))}
         </div>
@@ -262,8 +329,7 @@ function Stats() {
             <motion.div
               key={s.label}
               initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: i * 0.08 }}
               className="text-center sm:text-left"
             >
@@ -291,13 +357,13 @@ function NewsSection() {
   const { data } = useFetch<{ items: ContentItem[] }>('/api/contents?type=NEWS&limit=3')
   const items = data?.items ?? []
   return (
-    <section className="py-20 lg:py-28">
+    <section id="news" className="py-20 lg:py-28 scroll-mt-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="flex items-end justify-between gap-4 mb-10">
           <SectionHeading
             eyebrow="Latest news"
-            title="What's happening on campus"
-            description="Stay informed with the latest news, breakthroughs, and stories from across the university."
+            title="What's happening at RUPP"
+            description="Stay informed with the latest news, breakthroughs, and stories from across campus."
           />
           <Button variant="ghost" onClick={() => navigate('news')} className="hidden sm:inline-flex shrink-0">
             View all <ChevronRight className="h-4 w-4 ml-1" />
@@ -343,13 +409,13 @@ function EventsSection() {
   const { data } = useFetch<{ items: ContentItem[] }>('/api/contents?type=EVENT&limit=4')
   const items = data?.items ?? []
   return (
-    <section className="py-20 lg:py-28 bg-muted/30 border-y border-border">
+    <section id="events" className="py-20 lg:py-28 bg-muted/30 border-y border-border scroll-mt-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <SectionHeading
           align="center"
           eyebrow="Upcoming events"
           title="Mark your calendar"
-          description="Talks, workshops, hackathons, and conferences happening soon across campus."
+          description="Talks, workshops, hackathons, and conferences happening soon across RUPP."
         />
         <div className="mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {items.map((e, i) => (
@@ -399,7 +465,7 @@ function ProjectsSection() {
         <SectionHeading
           eyebrow="Project showcase"
           title="Research that pushes boundaries"
-          description="A glimpse of the groundbreaking work happening across our departments."
+          description="A glimpse of the groundbreaking work happening across RUPP faculties and institutes."
         />
         <div className="mt-12 grid md:grid-cols-3 gap-6">
           {items.map((p, i) => (
@@ -438,17 +504,17 @@ interface DeptItem { id: string; name: string; coverImage: string; description: 
 function DepartmentsSection() {
   const { navigate } = useAppStore()
   const { data } = useFetch<{ items: DeptItem[] }>('/api/departments')
-  const items = (data?.items ?? []).slice(0, 6)
+  const items = (data?.items ?? []).slice(0, 8)
   return (
-    <section className="py-20 lg:py-28 bg-muted/30 border-y border-border">
+    <section id="faculties" className="py-20 lg:py-28 bg-muted/30 border-y border-border scroll-mt-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <SectionHeading
           align="center"
-          eyebrow="Departments"
+          eyebrow="Faculties & Institutes"
           title="A home for every discipline"
-          description="Each department gets a rich profile with faculty, projects, news, and research highlights."
+          description="Each RUPP faculty and institute gets a rich profile with faculty, projects, news, and research highlights."
         />
-        <div className="mt-12 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div className="mt-12 grid grid-cols-2 md:grid-cols-4 gap-4">
           {items.map((d, i) => (
             <motion.button
               key={d.id}
@@ -521,13 +587,13 @@ function Testimonials() {
 
 function FAQ() {
   return (
-    <section className="py-20 lg:py-28 bg-muted/30 border-y border-border">
+    <section id="faq" className="py-20 lg:py-28 bg-muted/30 border-y border-border scroll-mt-24">
       <div className="max-w-3xl mx-auto px-4 sm:px-6">
         <SectionHeading
           align="center"
           eyebrow="FAQ"
           title="Frequently asked questions"
-          description="Everything you need to know about the platform. Can't find an answer? Talk to our team."
+          description="Everything you need to know about RUPP Connect. Can't find an answer? Talk to our team."
         />
         <Accordion type="single" collapsible className="mt-10">
           {FAQS.map((f, i) => (
@@ -547,11 +613,11 @@ function Partners() {
     <section className="py-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-6">
-          Partners & industry collaborators
+          RUPP students go on to internships & careers at
         </div>
         <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-8 gap-6 items-center">
-          {PARTNERS.concat(['Princeton', 'Caltech', 'Imperial', 'McGill', 'KAIST', 'Heidelberg', 'Melbourne', 'Bocconi']).map((p) => (
-            <div key={p} className="text-center text-sm font-bold tracking-tight opacity-50 grayscale hover:opacity-100 hover:grayscale-0 transition-all">
+          {['Ministry of Education', 'ACLEDDA', 'ABA Bank', 'Smart Axiata', 'UNDP', 'WHO', 'USAID', 'JICA'].map((p) => (
+            <div key={p} className="text-center text-xs sm:text-sm font-bold tracking-tight opacity-50 grayscale hover:opacity-100 hover:grayscale-0 transition-all">
               {p}
             </div>
           ))}
@@ -566,22 +632,22 @@ function FinalCTA() {
   return (
     <section className="py-20 lg:py-28">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-primary to-accent p-10 sm:p-16 text-primary-foreground">
+        <div className="relative overflow-hidden rounded-3xl liquid-glass-primary p-10 sm:p-16">
           <div className="absolute inset-0 bg-dots opacity-20" />
-          <div className="absolute -top-20 -right-20 h-64 w-64 rounded-full bg-white/10 blur-3xl animate-float" />
+          <div className="absolute -top-20 -right-20 h-64 w-64 rounded-full glass-orb blur-2xl opacity-60 animate-float" />
           <div className="relative max-w-2xl">
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight">
-              Ready to transform your campus?
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground">
+              Ready to bring RUPP together?
             </h2>
-            <p className="mt-4 text-base sm:text-lg text-primary-foreground/80">
-              Join thousands of students and faculty already collaborating on UniCollab. Get started in minutes — no setup, no cost for students.
+            <p className="mt-4 text-base sm:text-lg text-muted-foreground">
+              Join thousands of RUPP students and faculty already collaborating on RUPP Connect. Sign in with your @rupp.edu.kh account — free for all current members of the RUPP community.
             </p>
             <div className="mt-8 flex flex-col sm:flex-row gap-3">
-              <Button size="lg" onClick={() => navigate('dashboard')} className="h-12 px-6 text-base bg-background text-foreground hover:bg-background/90">
-                Get started free <ArrowRight className="h-4 w-4 ml-2" />
+              <Button size="lg" onClick={() => navigate('dashboard')} className="h-12 px-6 text-base bg-primary text-primary-foreground">
+                Open dashboard <ArrowRight className="h-4 w-4 ml-2" />
               </Button>
-              <Button size="lg" variant="outline" className="h-12 px-6 text-base border-primary-foreground/30 text-primary-foreground bg-transparent hover:bg-primary-foreground/10 hover:text-primary-foreground">
-                Talk to us
+              <Button size="lg" variant="outline" onClick={() => navigate('news')} className="h-12 px-6 text-base">
+                Browse campus news
               </Button>
             </div>
           </div>

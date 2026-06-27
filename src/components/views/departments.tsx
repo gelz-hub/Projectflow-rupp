@@ -28,18 +28,18 @@ export function DepartmentsView() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 lg:py-12">
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
         <div className="flex items-center gap-2 text-xs text-muted-foreground mb-3">
-          <span>Home</span><span>/</span><span className="text-foreground">Departments</span>
+          <span>Home</span><span>/</span><span className="text-foreground">Faculties</span>
         </div>
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Departments</h1>
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Faculties & Institutes</h1>
         <p className="mt-2 text-muted-foreground max-w-2xl">
-          Explore the schools and departments that drive research, teaching, and innovation across campus.
+          Explore the 8 faculties and institutes of the Royal University of Phnom Penh — driving research, teaching, and innovation across Cambodia.
         </p>
         <div className="mt-6 relative max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search departments…"
+            placeholder="Search faculties…"
             className="pl-9"
           />
         </div>
@@ -92,7 +92,7 @@ export function DepartmentsView() {
                   </div>
                 </div>
                 <div className="mt-4 flex items-center gap-1 text-sm text-primary font-medium opacity-0 group-hover:opacity-100 transition-opacity">
-                  View department <ArrowRight className="h-3.5 w-3.5" />
+                  View faculty <ArrowRight className="h-3.5 w-3.5" />
                 </div>
               </CardContent>
             </Card>

@@ -265,3 +265,38 @@ Stage Summary:
   24 Dashboard Personalisation (widget toggle, reset, favourites bar) ✓
   25 Overall Vision (premium SaaS-grade product) ✓
 - Production-ready. No fatal errors. All interactions browser-verified.
+
+---
+Task ID: 6
+Agent: main (orchestrator)
+Task: Rebrand to RUPP (Royal University of Phnom Penh), replace departments with RUPP's 8 faculties, fix nav menu, add liquid glass UI.
+
+Work Log:
+- Replaced departments in seed.ts with RUPP's 8 faculties/institutes: ITE (IT Engineering), IISPP (Institute for International Studies and Public Policy), IFL (Institute of Foreign Languages), FOS (Faculty of Science), FOE (Faculty of Engineering), FDS (Faculty of Development Studies), Faculty of Education, FSSH (Faculty of Social Science and Humanities). Each with RUPP/Cambodia-focused descriptions and missions.
+- Re-seeded database with 8 RUPP faculties + RUPP-specific news content (e.g. "RUPP Launches New AI Research Lab at ITE", "Cambodian National Hackathon: Code for the Mekong", "Japan MEXT Scholarship at IISPP", "RUPP Career Fair — Spring 2025").
+- Rebranded from "UniCollab" to "RUPP Connect — Royal University of Phnom Penh" across: layout metadata, sidebar, topbar, footer, command palette, news view, notifications view, landing page.
+- Updated landing page hero: "Royal University of Phnom Penh, connected." with Cambodia-focused copy, 8 faculties & institutes, Khmer & English support.
+- Replaced "Trusted by leading universities worldwide" (MIT, Stanford, etc.) with "8 RUPP Faculties & Institutes on one platform" strip showing ITE/IISPP/IFL/FOS/FOE/FDS/Education/FSSH.
+- Replaced "Partners & industry collaborators" (Princeton, Caltech, etc.) with "RUPP students go on to internships & careers at" showing Cambodian orgs (Ministry of Education, ACLEDDA, ABA Bank, Smart Axiata, UNDP, WHO, USAID, JICA).
+- Rewrote FAQ to be RUPP-specific: who can use, which faculties, Khmer language support, @rupp.edu.kh SSO, security, mobile access.
+- Updated STATS: "Departments: 24" → "Faculties & Institutes: 8".
+- Updated nav menu: replaced non-working ['Product','Content','Resources','Pricing'] with working scroll-to-section links: Features, News, Events, Faculties, FAQ. Each uses smooth `scrollIntoView({behavior:'smooth'})` + `scroll-mt-24` for sticky nav offset. Added mobile hamburger menu.
+- Added liquid glass UI utilities to globals.css: `.liquid-glass` (frosted translucent with specular highlight via ::before pseudo-element + mask-composite), `.liquid-glass-strong` (for modals/CTAs), `.liquid-glass-primary` (tinted), `.glass-orb` (radial gradient sphere), `.liquid-glass-hover` (lift on hover).
+- Applied liquid glass to: landing nav bar (floating rounded pill with liquid-glass), hero badge + floating stat card, feature cards, Final CTA panel, topbar (when scrolled).
+- Renamed "Departments" → "Faculties" in nav (NAV_ITEMS), departments list view header, department detail back button + about section.
+- Updated footer copyright: "© 2024 Royal University of Phnom Penh · RUPP Connect. Built for the RUPP community."
+
+Stage Summary:
+- All 3 user requests addressed:
+  1. RUPP-only platform: rebranded, 8 RUPP faculties seeded, RUPP-specific news/FAQ/testimonials/partners. No other-university collaboration messaging remains.
+  2. Nav menu fixed: Features/News/Events/Faculties/FAQ now smooth-scroll to the correct sections (verified in browser).
+  3. Liquid glass UI: 5 new utility classes (liquid-glass, liquid-glass-strong, liquid-glass-primary, glass-orb, liquid-glass-hover) applied to nav, topbar, hero cards, feature cards, CTA. Apple-inspired with backdrop-blur + saturate + inset specular highlights + gradient borders.
+- Verified with Agent Browser + VLM:
+  - Landing shows "RUPP Connect" / "Royal University of Phnom Penh" branding.
+  - Nav menu items clickable, smooth-scroll works.
+  - Faculties page shows all 8 RUPP faculties (ITE, IISPP, IFL, FOS, FOE, FDS, Education, FSSH).
+  - News hub shows RUPP-specific articles.
+  - FAQ shows RUPP-specific questions.
+  - Dashboard sidebar shows "RUPP Connect" / "Royal Univ. of Phnom Penh".
+  - Topbar uses liquid glass when scrolled.
+  - 0 errors, 0 console warnings, lint clean.

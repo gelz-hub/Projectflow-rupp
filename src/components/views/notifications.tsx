@@ -178,7 +178,7 @@ const CATEGORY_DEFS: { id: string; label: string; icon: LucideIcon }[] = [
 const CHANNEL_DEFS: { id: keyof Pick<Prefs, 'email' | 'push' | 'inApp'>; label: string; desc: string; icon: LucideIcon }[] = [
   { id: 'email', label: 'Email notifications', desc: 'Daily digest delivered to your inbox', icon: Mail },
   { id: 'push', label: 'Push notifications', desc: 'Real-time alerts on your devices', icon: Smartphone },
-  { id: 'inApp', label: 'In-app notifications', desc: 'Show notifications inside UniCollab', icon: Monitor },
+  { id: 'inApp', label: 'In-app notifications', desc: 'Show notifications inside RUPP Connect', icon: Monitor },
 ]
 
 function PreferencesSheet({

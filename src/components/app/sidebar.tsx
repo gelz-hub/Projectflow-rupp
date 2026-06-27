@@ -57,8 +57,8 @@ export function Sidebar() {
             </div>
             {!collapsed && (
               <div className="min-w-0">
-                <div className="font-bold text-sm tracking-tight truncate">UniCollab</div>
-                <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Platform</div>
+                <div className="font-bold text-sm tracking-tight truncate">RUPP Connect</div>
+                <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Royal Univ. of Phnom Penh</div>
               </div>
             )}
           </button>
@@ -232,10 +232,8 @@ export function Topbar() {
   return (
     <header
       className={cn(
-        'sticky top-0 z-30 h-16 flex items-center gap-3 px-4 border-b transition-all',
-        scrolled
-          ? 'bg-background/80 backdrop-blur-xl border-border shadow-sm'
-          : 'bg-background/40 border-transparent'
+        'sticky top-0 z-30 h-16 flex items-center gap-3 px-4 transition-all',
+        scrolled ? 'liquid-glass border-b border-border/40' : 'bg-transparent border-transparent'
       )}
     >
       <Button

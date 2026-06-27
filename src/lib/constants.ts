@@ -9,11 +9,11 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { id: 'landing', label: 'Home', icon: 'Home', description: 'Marketing landing page', group: 'overview' },
+  { id: 'landing', label: 'Home', icon: 'Home', description: 'RUPP home page', group: 'overview' },
   { id: 'dashboard', label: 'Dashboard', icon: 'LayoutDashboard', description: 'Personal image-rich dashboard', group: 'overview' },
   { id: 'news', label: 'News & Updates', icon: 'Newspaper', description: 'News, announcements, events hub', group: 'content' },
-  { id: 'gallery', label: 'Gallery', icon: 'Images', description: 'University photo gallery', group: 'content' },
-  { id: 'departments', label: 'Departments', icon: 'Building2', description: 'Department profiles', group: 'workspace' },
+  { id: 'gallery', label: 'Gallery', icon: 'Images', description: 'RUPP photo gallery', group: 'content' },
+  { id: 'departments', label: 'Faculties', icon: 'Building2', description: 'RUPP faculties & institutes', group: 'workspace' },
   { id: 'students', label: 'Students', icon: 'GraduationCap', description: 'Student directory & profiles', group: 'workspace' },
   { id: 'projects', label: 'Projects', icon: 'FolderKanban', description: 'Research project showcase', group: 'workspace' },
   { id: 'analytics', label: 'Analytics', icon: 'BarChart3', description: 'Contribution graphs & insights', group: 'insights' },
