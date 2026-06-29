@@ -300,3 +300,33 @@ Stage Summary:
   - Dashboard sidebar shows "RUPP Connect" / "Royal Univ. of Phnom Penh".
   - Topbar uses liquid glass when scrolled.
   - 0 errors, 0 console warnings, lint clean.
+
+---
+Task ID: 7
+Agent: main (orchestrator)
+Task: Merge user's "RUPP ProjectFlow" update with the existing liquid glass + 8 RUPP faculties + Faculties labeling.
+
+Work Log:
+- Renamed "RUPP Connect" → "RUPP ProjectFlow" across 7 files: layout.tsx, sidebar.tsx, footer.tsx, command-palette.tsx, notifications.tsx, landing.tsx, seed.ts.
+- Updated layout.tsx metadata: title "RUPP ProjectFlow — Royal University of Phnom Penh", description "The Royal University of Phnom Penh's internal project and academic hub...", keywords [RUPP, Royal University of Phnom Penh, Cambodia, research, students, projects], authors [{ name: "RUPP ProjectFlow" }].
+- Updated store.ts persistence key from 'uni-collab-store' → 'rupp-projectflow-store'.
+- Replaced FAQ content in landing.tsx with user's improved version (7 questions): Who can use RUPP ProjectFlow / Which faculties / Does it work with Moodle + SIS / How rolled out / Data safe / Training for lecturers and students / Free for all RUPP community.
+- Updated hero copy: "Royal University of Phnom Penh, in one place." (user's version), subheadline "The Royal University of Phnom Penh's project and academic hub... built for every RUPP student, lecturer, and staff member.", CTA buttons "Explore dashboard" + "Read the news", trust badges "Free for students / One RUPP login / 8 faculties & institutes".
+- Updated TrustedBy strip copy: "8 RUPP Faculties & Institutes on one platform" → "Used across every faculty at RUPP".
+- Updated Final CTA copy: "Join thousands of RUPP students, lecturers, and staff already using RUPP ProjectFlow. Free for the entire university community — sign in with your RUPP account."
+- Updated news.tsx hub description: "curated daily for students, lecturers, and staff" (user's version, replacing "faculty and partners").
+- Updated seed.ts testimonials with user's improved voice ("software company" instead of "SaaS", "department works" instead of "faculty collaborates", "8 faculties" instead of "8 RUPP faculties"). Re-seeded database.
+- Preserved from previous work (NOT reverted):
+  • 8 RUPP faculties in seed (ITE, IISPP, IFL, FOS, FOE, FDS, Faculty of Education, FSSH) — verified all 8 slugs present.
+  • Liquid glass CSS utilities in globals.css (7 rules: .liquid-glass, .liquid-glass-strong, .liquid-glass-primary, .glass-orb, .liquid-glass-hover + ::before pseudo-elements).
+  • Liquid glass applied to: landing nav bar (floating rounded pill), hero badge, floating stat card, feature cards, Final CTA panel, topbar (when scrolled).
+  • "Faculties" labeling in NAV_ITEMS, departments.tsx, department-detail.tsx (NOT reverted to "Departments").
+  • Mobile hamburger menu in landing nav.
+  • RUPP-specific news titles in seed.
+
+Stage Summary:
+- Merge complete. Best of both versions now live:
+  • From user: "RUPP ProjectFlow" name, improved FAQ (Moodle/SIS/training/free), hero copy "in one place", "One RUPP login" badge, news description voice, testimonials voice.
+  • From previous: 8 RUPP faculties, liquid glass UI, "Faculties" labeling, mobile menu, RUPP-specific news.
+- 0 lint errors, 0 console errors, clean dev log.
+- Browser-verified: landing shows RUPP ProjectFlow branding + liquid glass nav + floating stat card + correct hero copy + trust badges; FAQ shows 7 RUPP-specific questions; Faculties page shows all 8 RUPP faculties; Dashboard sidebar shows RUPP ProjectFlow + Royal Univ. of Phnom Penh with liquid glass topbar.

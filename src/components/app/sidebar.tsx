@@ -57,7 +57,7 @@ export function Sidebar() {
             </div>
             {!collapsed && (
               <div className="min-w-0">
-                <div className="font-bold text-sm tracking-tight truncate">RUPP Connect</div>
+                <div className="font-bold text-sm tracking-tight truncate">RUPP ProjectFlow</div>
                 <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Royal Univ. of Phnom Penh</div>
               </div>
             )}

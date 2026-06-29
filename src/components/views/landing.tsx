@@ -47,12 +47,13 @@ const STATS = [
 ]
 
 const FAQS = [
-  { q: 'Who can use RUPP Connect?', a: 'RUPP Connect is built exclusively for the Royal University of Phnom Penh. All current RUPP students, faculty, and staff across the 8 faculties and institutes can sign in with their @rupp.edu.kh account at no cost.' },
+  { q: 'Who can use RUPP ProjectFlow?', a: 'Every student, lecturer, and staff member at the Royal University of Phnom Penh. One account gives you access to news, projects, departments, events, and analytics across all faculties.' },
   { q: 'Which faculties and institutes are included?', a: 'All eight: IT Engineering (ITE), Institute for International Studies and Public Policy (IISPP), Institute of Foreign Languages (IFL), Faculty of Science (FOS), Faculty of Engineering (FOE), Faculty of Development Studies (FDS), Faculty of Education, and Faculty of Social Science and Humanities (FSSH).' },
-  { q: 'Does it support Khmer language?', a: 'Yes. The interface, content, and search support both Khmer and English. You can post news, projects, and comments in either language, and the platform handles Khmer Unicode throughout.' },
-  { q: 'Is my data secure?', a: 'Absolutely. All data is encrypted in transit and at rest. Access is restricted to the RUPP community through university single sign-on. We follow Cambodian data protection guidelines and RUPP IT policies.' },
-  { q: 'How do I get my faculty or project on the platform?', a: 'Contact your department office or the RUPP IT office. Most faculty members are pre-loaded; you can claim your profile by signing in. New projects and news can be submitted from the dashboard.' },
-  { q: 'Can I access RUPP Connect from my phone?', a: 'Yes. The entire platform is mobile-responsive and works in any modern browser on iOS, Android, Windows, and macOS. There is no app to install — just visit the URL and sign in.' },
+  { q: 'Does it work with the systems RUPP already uses?', a: 'Yes. RUPP ProjectFlow connects to the university\u2019s existing Moodle and student information systems, so news, projects, and records stay in sync without double entry.' },
+  { q: 'How is it rolled out across faculties?', a: 'Faculties are onboarded one at a time, with the campus IT team handling accounts, single sign-on, and short training sessions for staff and students.' },
+  { q: 'Is my data safe?', a: 'All data stays within RUPP\u2019s control, with role-based access and encryption in transit and at rest, following the university\u2019s IT and data-protection policies.' },
+  { q: 'Is there training for lecturers and students?', a: 'Yes \u2014 live sessions, short video tutorials, an in-product onboarding flow, and a dedicated contact in the campus IT team.' },
+  { q: 'How much does it cost to use?', a: 'Nothing. RUPP ProjectFlow is free for all RUPP students, lecturers, and staff \u2014 it is an internal university platform, not a paid subscription.' },
 ]
 
 function ThemeToggle() {
@@ -117,7 +118,7 @@ function Nav() {
               <Sparkles className="h-4 w-4" />
             </div>
             <div className="leading-none">
-              <div className="font-bold text-sm tracking-tight">RUPP Connect</div>
+              <div className="font-bold text-sm tracking-tight">RUPP ProjectFlow</div>
               <div className="text-[9px] text-muted-foreground uppercase tracking-wider">Royal University of Phnom Penh</div>
             </div>
           </button>
@@ -189,7 +190,7 @@ function Hero() {
             className="inline-flex items-center gap-2 rounded-full liquid-glass px-3 py-1 text-xs font-medium text-muted-foreground mb-6"
           >
             <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
-            RUPP Connect · Cambodia's flagship university platform
+            RUPP ProjectFlow · Cambodia's flagship university platform
           </motion.div>
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
@@ -198,7 +199,7 @@ function Hero() {
             className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.05]"
           >
             Royal University of <br className="hidden sm:block" />
-            <span className="text-gradient">Phnom Penh, connected.</span>
+            <span className="text-gradient">Phnom Penh, in one place.</span>
           </motion.h1>
           <motion.p
             initial={{ opacity: 0, y: 20 }}
@@ -206,7 +207,7 @@ function Hero() {
             transition={{ duration: 0.6, delay: 0.15 }}
             className="mt-6 text-lg sm:text-xl text-muted-foreground max-w-2xl leading-relaxed"
           >
-            One beautiful platform for every RUPP faculty, institute, student, and researcher. News, projects, events, and analytics — designed to bring our campus closer together.
+            The Royal University of Phnom Penh’s project and academic hub. News, research, projects, events, and analytics — beautifully designed, fast, and built for every RUPP student, lecturer, and staff member.
           </motion.p>
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -215,16 +216,16 @@ function Hero() {
             className="mt-8 flex flex-col sm:flex-row gap-3"
           >
             <Button size="lg" onClick={() => navigate('dashboard')} className="h-12 px-6 text-base bg-primary text-primary-foreground">
-              Open dashboard <ArrowRight className="h-4 w-4 ml-2" />
+              Explore dashboard <ArrowRight className="h-4 w-4 ml-2" />
             </Button>
             <Button size="lg" variant="outline" onClick={() => navigate('news')} className="h-12 px-6 text-base">
-              Read campus news
+              Read the news
             </Button>
           </motion.div>
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
-            <div className="flex items-center gap-2"><Check className="h-4 w-4 text-success" /> Free for all RUPP students</div>
+            <div className="flex items-center gap-2"><Check className="h-4 w-4 text-success" /> Free for students</div>
+            <div className="flex items-center gap-2"><Check className="h-4 w-4 text-success" /> One RUPP login</div>
             <div className="flex items-center gap-2"><Check className="h-4 w-4 text-success" /> 8 faculties & institutes</div>
-            <div className="flex items-center gap-2"><Check className="h-4 w-4 text-success" /> Khmer & English</div>
           </div>
         </div>
 
@@ -275,7 +276,7 @@ function TrustedBy() {
     <section className="py-10 bg-muted/20 border-y border-border">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-5">
-          8 RUPP Faculties & Institutes on one platform
+          Used across every faculty at RUPP
         </div>
         <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 opacity-70">
           {['ITE', 'IISPP', 'IFL', 'FOS', 'FOE', 'FDS', 'Education', 'FSSH'].map((p) => (
@@ -295,7 +296,7 @@ function Features() {
           align="center"
           eyebrow="Everything you need"
           title="One platform for the entire campus"
-          description="From research projects to campus news, RUPP Connect brings every academic workflow into a single, beautifully designed workspace."
+          description="From research projects to campus news, RUPP ProjectFlow brings every academic workflow into a single, beautifully designed workspace."
         />
         <div className="mt-12 grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {FEATURES.map((f, i) => (
@@ -593,7 +594,7 @@ function FAQ() {
           align="center"
           eyebrow="FAQ"
           title="Frequently asked questions"
-          description="Everything you need to know about RUPP Connect. Can't find an answer? Talk to our team."
+          description="Everything you need to know about RUPP ProjectFlow. Can't find an answer? Talk to our team."
         />
         <Accordion type="single" collapsible className="mt-10">
           {FAQS.map((f, i) => (
@@ -640,7 +641,7 @@ function FinalCTA() {
               Ready to bring RUPP together?
             </h2>
             <p className="mt-4 text-base sm:text-lg text-muted-foreground">
-              Join thousands of RUPP students and faculty already collaborating on RUPP Connect. Sign in with your @rupp.edu.kh account — free for all current members of the RUPP community.
+              Join thousands of RUPP students, lecturers, and staff already using RUPP ProjectFlow. Free for the entire university community — sign in with your RUPP account.
             </p>
             <div className="mt-8 flex flex-col sm:flex-row gap-3">
               <Button size="lg" onClick={() => navigate('dashboard')} className="h-12 px-6 text-base bg-primary text-primary-foreground">

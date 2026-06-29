@@ -160,7 +160,7 @@ export function CommandPalette() {
               <span className="flex items-center gap-1"><kbd className="border rounded px-1">↑↓</kbd> navigate</span>
               <span className="flex items-center gap-1"><CornerDownLeft className="h-3 w-3" /> select</span>
             </div>
-            <span>Powered by RUPP Connect</span>
+            <span>Powered by RUPP ProjectFlow</span>
           </div>
         </Command>
       </DialogContent>

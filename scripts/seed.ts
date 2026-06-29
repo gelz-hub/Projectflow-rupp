@@ -289,10 +289,10 @@ for (let i = 0; i < 18; i++) {
 }
 
 const testimonials = [
-  { quote: 'RUPP Connect has completely transformed how our faculty collaborates. It feels like a product from a top-tier SaaS company.', author: 'Dr. Sarah Chen', role: 'Associate Professor, ITE', avatar: avatar('Dr. Sarah Chen') },
-  { quote: 'I finally have one place for my projects, deadlines, and research across RUPP. The dashboard is gorgeous.', author: 'Sophea Chhay', role: 'Senior, IT Engineering', avatar: avatar('Sophea Chhay') },
-  { quote: 'Adoption across all 8 RUPP faculties took less than a month. The team workspace is exceptional.', author: 'Prof. James Okoro', role: 'Dean, Faculty of Engineering', avatar: avatar('Prof. James Okoro') },
-  { quote: 'The best university platform I have used in 20 years of teaching at RUPP.', author: 'Dr. Elena Rodriguez', role: 'Professor, Faculty of Science', avatar: avatar('Dr. Elena Rodriguez') },
+  { quote: 'RUPP ProjectFlow completely transformed how our department works. It feels like a product from a top-tier software company.', author: 'Dr. Sarah Chen', role: 'Associate Professor, ITE', avatar: avatar('Dr. Sarah Chen') },
+  { quote: 'I finally have one place for my projects, deadlines, and research. The dashboard is gorgeous.', author: 'Sophea Chhay', role: 'Senior, IT Engineering', avatar: avatar('Sophea Chhay') },
+  { quote: 'Adoption across all 8 faculties took less than a month. The team workspace is exceptional.', author: 'Prof. James Okoro', role: 'Dean, Faculty of Engineering', avatar: avatar('Prof. James Okoro') },
+  { quote: 'Best university platform I have used in 20 years of teaching at RUPP.', author: 'Dr. Elena Rodriguez', role: 'Professor, Faculty of Science', avatar: avatar('Dr. Elena Rodriguez') },
 ]
 
 async function main() {

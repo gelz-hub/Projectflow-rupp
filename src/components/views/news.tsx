@@ -376,7 +376,7 @@ export function NewsView() {
           <SectionHeading
             eyebrow="RUPP News Hub"
             title={<span className="text-gradient">News & University Updates</span>}
-            description="Stories, announcements, events and research from across campus — curated daily for students, faculty, and partners."
+            description="Stories, announcements, events and research from across campus — curated daily for students, lecturers, and staff."
           />
 
           {/* Stats row */}

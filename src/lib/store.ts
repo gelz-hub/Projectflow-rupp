@@ -110,7 +110,7 @@ export const useAppStore = create<AppState>()(
       },
     }),
     {
-      name: 'uni-collab-store',
+      name: 'rupp-projectflow-store',
       partialize: (s) => ({
         theme: s.theme,
         widgets: s.widgets,

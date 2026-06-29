@@ -16,18 +16,18 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "RUPP Connect — Royal University of Phnom Penh",
+  title: "RUPP ProjectFlow — Royal University of Phnom Penh",
   description:
-    "A premium, image-rich university collaboration platform — news, research, projects, events, and analytics in one beautifully designed workspace.",
+    "The Royal University of Phnom Penh's internal project and academic hub — news, research, projects, events, and analytics in one beautifully designed workspace.",
   keywords: [
-    "university",
-    "collaboration",
+    "RUPP",
+    "Royal University of Phnom Penh",
+    "Cambodia",
     "research",
     "students",
     "projects",
-    "SaaS",
   ],
-  authors: [{ name: "RUPP Connect" }],
+  authors: [{ name: "RUPP ProjectFlow" }],
 };
 
 export default function RootLayout({

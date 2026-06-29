@@ -55,7 +55,7 @@ export function Footer() {
               <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-primary to-accent text-primary-foreground">
                 <Sparkles className="h-5 w-5" />
               </div>
-              <span className="font-bold text-lg">RUPP Connect</span>
+              <span className="font-bold text-lg">RUPP ProjectFlow</span>
             </button>
             <p className="text-sm text-muted-foreground max-w-xs">
               The collaboration platform built exclusively for the Royal University of Phnom Penh — connecting all 8 faculties, institutes, students, and researchers.
@@ -92,7 +92,7 @@ export function Footer() {
         </div>
 
         <div className="mt-10 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} Royal University of Phnom Penh · RUPP Connect. Built for the RUPP community.</p>
+          <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} Royal University of Phnom Penh · RUPP ProjectFlow. Built for the RUPP community.</p>
           <div className="flex items-center gap-4 text-xs text-muted-foreground">
             <span>All systems operational</span>
             <span className="inline-flex items-center gap-1.5">
