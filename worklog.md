@@ -330,3 +330,52 @@ Stage Summary:
   • From previous: 8 RUPP faculties, liquid glass UI, "Faculties" labeling, mobile menu, RUPP-specific news.
 - 0 lint errors, 0 console errors, clean dev log.
 - Browser-verified: landing shows RUPP ProjectFlow branding + liquid glass nav + floating stat card + correct hero copy + trust badges; FAQ shows 7 RUPP-specific questions; Faculties page shows all 8 RUPP faculties; Dashboard sidebar shows RUPP ProjectFlow + Royal Univ. of Phnom Penh with liquid glass topbar.
+
+---
+Task ID: 8
+Agent: main (orchestrator)
+Task: Split landing nav sections into dedicated pages (Features, News, Events, Faculties, FAQ).
+
+Work Log:
+- Added new view IDs to store.ts: 'features', 'events', 'faq' (News and Faculties already existed as 'news' and 'departments').
+- Created `src/components/app/marketing-shell.tsx` — shared MarketingNav + MarketingShell component:
+  - Liquid glass nav bar (floating rounded pill) with: RUPP ProjectFlow logo, nav links (Features, News, Events, Faculties, FAQ), search button (⌘K), theme toggle, Dashboard button, mobile hamburger menu.
+  - Active nav item highlighting based on current view.
+  - MarketingShell wraps content with nav + Footer.
+- Updated `src/app/page.tsx` — split views into MARKETING_VIEWS (landing, features, events, faq → rendered standalone with their own nav+footer) and APP_VIEWS (dashboard, news, departments, etc. → rendered inside app shell with sidebar+topbar+footer).
+- Updated `src/components/views/landing.tsx` — removed inline Nav/ThemeToggle/Footer (now uses shared MarketingShell), removed scroll-to-section logic.
+- Created `src/components/views/features.tsx` — dedicated Features page:
+  - Hero "Every feature built for how RUPP works."
+  - 6 feature groups (Content & Communication, Projects & Research, Analytics & Insights, Calendar & Meetings, People & Departments, Notifications & Search) each with icon, title, description, 5-6 bullet points, and cover image in liquid glass frame.
+  - Alternating left/right layout.
+  - Additional features grid (6 cards: Dashboard, Gallery, Meetings, Personalization, Activity Feed, Empty States).
+  - CTA panel with liquid-glass-primary.
+- Created `src/components/views/events.tsx` — dedicated Events page:
+  - Hero "Talks, workshops & hackathons at RUPP."
+  - Filter tabs: Upcoming / Past / All (with counts).
+  - Event cards with cover image, date block (liquid glass), category badge, "Upcoming" badge, location, time.
+  - Pulls from /api/contents?type=EVENT.
+  - Empty state when no events.
+  - CTA to open calendar.
+- Created `src/components/views/faq.tsx` — dedicated FAQ page:
+  - Hero "Questions, answered."
+  - 3 FAQ groups (Getting started, Integration & rollout, Data security & cost) with 4 questions each = 12 total.
+  - Expandable accordions in liquid glass cards.
+  - Contact options (Email IT team, Visit IT office, Open dashboard).
+  - CTA panel.
+- Fixed bug: removed `cn` import from landing.tsx during refactor — re-added it (used by testimonials dot indicator).
+- Navigation mapping: Features → navigate('features'), News → navigate('news'), Events → navigate('events'), Faculties → navigate('departments'), FAQ → navigate('faq'). Home → navigate('landing') via logo click.
+
+Stage Summary:
+- All 5 nav items now open dedicated pages instead of scrolling to sections:
+  - Home → landing page (marketing layout)
+  - Features → dedicated Features page (marketing layout)
+  - News → existing News hub (app shell with sidebar)
+  - Events → dedicated Events page (marketing layout)
+  - Faculties → existing Faculties & Institutes list (app shell with sidebar)
+  - FAQ → dedicated FAQ page (marketing layout)
+- Marketing pages (landing, features, events, faq) share the same liquid glass nav + footer for consistent UX.
+- Active nav item highlighted on each page.
+- Mobile hamburger menu works on all marketing pages.
+- 0 lint errors, 0 console errors (after cn fix), clean dev log.
+- Browser-verified: each nav item navigates to its own page with correct content, nav bar, and footer.

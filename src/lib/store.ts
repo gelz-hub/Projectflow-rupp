@@ -6,6 +6,9 @@ import { persist } from 'zustand/middleware'
 /** The set of "pages" the SPA can render. Driven by client-side state. */
 export type ViewId =
   | 'landing'
+  | 'features'
+  | 'events'
+  | 'faq'
   | 'dashboard'
   | 'news'
   | 'news-detail'

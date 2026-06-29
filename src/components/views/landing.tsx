@@ -4,11 +4,10 @@ import * as React from 'react'
 import { motion } from 'framer-motion'
 import {
   Sparkles, ArrowRight, Newspaper, FolderKanban, BarChart3, CalendarDays,
-  Bell, Building2, Check, ChevronRight, Star, Quote, Github, Twitter, Linkedin, Youtube,
-  Sun, Moon, Monitor, Zap, Users, FileText, Award, Search, Menu, X,
+  Bell, Building2, Check, ChevronRight, Star, Quote,
+  Zap, Users, FileText, Award,
 } from 'lucide-react'
-import { useAppStore, type ViewId } from '@/lib/store'
-import { useTheme } from 'next-themes'
+import { useAppStore } from '@/lib/store'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -17,13 +16,10 @@ import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger,
 } from '@/components/ui/accordion'
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import {
   AnimatedCounter, ProgressRing, Sparkline, SmartImage, SectionHeading,
 } from '@/components/ui-shared'
 import { useFetch } from '@/hooks/use-fetch'
-import { Footer } from '@/components/app/footer'
+import { MarketingShell } from '@/components/app/marketing-shell'
 import { cn } from '@/lib/utils'
 import { format } from 'date-fns'
 
@@ -55,124 +51,6 @@ const FAQS = [
   { q: 'Is there training for lecturers and students?', a: 'Yes \u2014 live sessions, short video tutorials, an in-product onboarding flow, and a dedicated contact in the campus IT team.' },
   { q: 'How much does it cost to use?', a: 'Nothing. RUPP ProjectFlow is free for all RUPP students, lecturers, and staff \u2014 it is an internal university platform, not a paid subscription.' },
 ]
-
-function ThemeToggle() {
-  const { theme, setTheme } = useTheme()
-  const [mounted, setMounted] = React.useState(false)
-  React.useEffect(() => setMounted(true), [])
-  if (!mounted) return <div className="h-9 w-9" />
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-lg">
-          {theme === 'dark' ? <Moon className="h-4 w-4" /> : theme === 'system' ? <Monitor className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={() => setTheme('light')}><Sun className="h-4 w-4 mr-2" /> Light</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setTheme('dark')}><Moon className="h-4 w-4 mr-2" /> Dark</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setTheme('system')}><Monitor className="h-4 w-4 mr-2" /> System</DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
-function Nav() {
-  const { navigate, setCommandOpen } = useAppStore()
-  const [scrolled, setScrolled] = React.useState(false)
-  const [mobileOpen, setMobileOpen] = React.useState(false)
-  React.useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12)
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
-
-  // Nav links scroll to the relevant landing section (smooth), or jump to a view
-  const navLinks: { label: string; action: () => void }[] = [
-    { label: 'Features', action: () => scrollTo('features') },
-    { label: 'News', action: () => scrollTo('news') },
-    { label: 'Events', action: () => scrollTo('events') },
-    { label: 'Faculties', action: () => scrollTo('faculties') },
-    { label: 'FAQ', action: () => scrollTo('faq') },
-  ]
-
-  const scrollTo = (id: string) => {
-    setMobileOpen(false)
-    const el = document.getElementById(id)
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-
-  return (
-    <header className="sticky top-0 z-40 px-3 sm:px-4 pt-3">
-      <div
-        className={
-          'max-w-7xl mx-auto rounded-2xl transition-all duration-300 ' +
-          (scrolled
-            ? 'liquid-glass shadow-lg'
-            : 'liquid-glass border-transparent')
-        }
-      >
-        <div className="h-14 flex items-center gap-3 px-3 sm:px-4">
-          <button onClick={() => navigate('landing')} className="flex items-center gap-2">
-            <div className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-primary to-accent text-primary-foreground shadow-sm">
-              <Sparkles className="h-4 w-4" />
-            </div>
-            <div className="leading-none">
-              <div className="font-bold text-sm tracking-tight">RUPP ProjectFlow</div>
-              <div className="text-[9px] text-muted-foreground uppercase tracking-wider">Royal University of Phnom Penh</div>
-            </div>
-          </button>
-          <nav className="hidden md:flex items-center gap-0.5 ml-3">
-            {navLinks.map((l) => (
-              <button
-                key={l.label}
-                onClick={l.action}
-                className="px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground hover:bg-foreground/5 rounded-lg transition-colors"
-              >
-                {l.label}
-              </button>
-            ))}
-          </nav>
-          <div className="ml-auto flex items-center gap-1.5">
-            <button
-              onClick={() => setCommandOpen(true)}
-              className="hidden sm:flex items-center gap-2 h-9 px-3 rounded-lg border border-border bg-background/40 hover:bg-muted text-sm text-muted-foreground transition-colors"
-            >
-              <Search className="h-3.5 w-3.5" />
-              <span>Search…</span>
-              <kbd className="text-[10px] font-mono border rounded px-1">⌘K</kbd>
-            </button>
-            <ThemeToggle />
-            <Button size="sm" onClick={() => navigate('dashboard')} className="bg-primary text-primary-foreground h-9">
-              Dashboard <ArrowRight className="h-3.5 w-3.5 ml-1" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="md:hidden h-9 w-9"
-              onClick={() => setMobileOpen(!mobileOpen)}
-            >
-              {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-            </Button>
-          </div>
-        </div>
-        {mobileOpen && (
-          <div className="md:hidden border-t border-border/40 px-3 py-2 space-y-1">
-            {navLinks.map((l) => (
-              <button
-                key={l.label}
-                onClick={l.action}
-                className="block w-full text-left px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-foreground/5 rounded-lg transition-colors"
-              >
-                {l.label}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-    </header>
-  )
-}
 
 function Hero() {
   const { navigate } = useAppStore()
@@ -660,23 +538,19 @@ function FinalCTA() {
 
 export function LandingView() {
   return (
-    <div className="min-h-screen flex flex-col">
-      <Nav />
-      <main className="flex-1">
-        <Hero />
-        <TrustedBy />
-        <Features />
-        <Stats />
-        <NewsSection />
-        <EventsSection />
-        <ProjectsSection />
-        <DepartmentsSection />
-        <Testimonials />
-        <FAQ />
-        <Partners />
-        <FinalCTA />
-      </main>
-      <Footer />
-    </div>
+    <MarketingShell>
+      <Hero />
+      <TrustedBy />
+      <Features />
+      <Stats />
+      <NewsSection />
+      <EventsSection />
+      <ProjectsSection />
+      <DepartmentsSection />
+      <Testimonials />
+      <FAQ />
+      <Partners />
+      <FinalCTA />
+    </MarketingShell>
   )
 }

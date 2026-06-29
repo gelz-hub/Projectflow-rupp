@@ -6,10 +6,14 @@ import { Sidebar, Topbar } from '@/components/app/sidebar'
 import { Footer } from '@/components/app/footer'
 import { NotificationPanel } from '@/components/app/notification-panel'
 import { CommandPalette } from '@/components/app/command-palette'
-import { cn } from '@/lib/utils'
 
-// View components — lazy-loaded for code-splitting
+// Marketing views (rendered outside the app shell — they bring their own nav + footer)
 import { LandingView } from '@/components/views/landing'
+import { FeaturesView } from '@/components/views/features'
+import { EventsView } from '@/components/views/events'
+import { FaqView } from '@/components/views/faq'
+
+// App views (rendered inside the app shell — sidebar + topbar + footer)
 import { DashboardView } from '@/components/views/dashboard'
 import { NewsView } from '@/components/views/news'
 import { NewsDetailView } from '@/components/views/news-detail'
@@ -26,8 +30,14 @@ import { MeetingsView } from '@/components/views/meetings'
 import { MeetingDetailView } from '@/components/views/meeting-detail'
 import { NotificationsView } from '@/components/views/notifications'
 
-const VIEW_COMPONENTS: Record<string, React.ComponentType> = {
+const MARKETING_VIEWS: Record<string, React.ComponentType> = {
   landing: LandingView,
+  features: FeaturesView,
+  events: EventsView,
+  faq: FaqView,
+}
+
+const APP_VIEWS: Record<string, React.ComponentType> = {
   dashboard: DashboardView,
   news: NewsView,
   'news-detail': NewsDetailView,
@@ -47,19 +57,21 @@ const VIEW_COMPONENTS: Record<string, React.ComponentType> = {
 
 export default function Page() {
   const { view } = useAppStore()
-  const isLanding = view === 'landing'
-  const ViewComponent = VIEW_COMPONENTS[view] ?? LandingView
 
-  if (isLanding) {
+  // Marketing pages render standalone (their own nav + footer, no sidebar)
+  if (MARKETING_VIEWS[view]) {
+    const MarketingView = MARKETING_VIEWS[view]
     return (
       <>
-        <LandingView />
+        <MarketingView />
         <NotificationPanel />
         <CommandPalette />
       </>
     )
   }
 
+  // App pages render inside the app shell
+  const ViewComponent = APP_VIEWS[view] ?? LandingView
   return (
     <div className="min-h-screen flex bg-background">
       <Sidebar />
