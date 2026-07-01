@@ -443,3 +443,45 @@ Stage Summary:
 - Logout flow: sidebar user menu → "Sign out" → returns to landing.
 - Browser-verified all 3 roles: student greeting "Good afternoon, Sophea", supervisor greeting "Good afternoon, Dr.", admin greeting "Good afternoon, RUPP" with admin panel access.
 - 0 lint errors, 0 console errors, clean dev log.
+
+---
+Task ID: 10
+Agent: main (orchestrator)
+Task: Build meaningful role-based differences — Student/Supervisor/Admin now have genuinely different features.
+
+Work Log:
+- Added 3 new view IDs to store.ts: 'my-projects' (Student), 'review-queue' (Supervisor), 'my-students' (Supervisor).
+- Updated ROLE_VIEWS so each role has genuinely different access:
+  - STUDENT: + 'my-projects' (but NOT review-queue, my-students, admin)
+  - SUPERVISOR: + 'review-queue', 'my-students' (but NOT my-projects, admin)
+  - ADMIN: + 'admin' (but NOT my-projects, review-queue, my-students)
+- Added role-specific nav items to constants.ts: My Projects (student), Review Queue + My Students (supervisor), Admin Panel (admin) — each filtered by role via canAccess().
+- Added new icons to sidebar ICONS map: ClipboardCheck, ShieldCheck, Users.
+- Created `src/components/views/my-projects.tsx` (Student-only):
+  - Stats: total/in-progress/completed/overdue project counts.
+  - Project cards with cover image, supervisor, progress bar, deadline, days left.
+  - Student-only action buttons: "Submit weekly report" (toast confirmation), "View details", "Request meeting".
+- Created `src/components/views/review-queue.tsx` (Supervisor-only):
+  - Stats: pending/urgent/important/submitted-today counts.
+  - Pending submission items (weekly reports, proposals, defense requests) with student avatar, type badge, priority chip.
+  - Supervisor-only action buttons: "Approve" (green) + "Request changes" (red) with toast feedback.
+  - Supervisor responsibilities tip card.
+- Created `src/components/views/my-students.tsx` (Supervisor-only):
+  - Stats: students/active-projects/reports-due/completed counts.
+  - Student cards with avatar, title, project name, progress ring, last-active time, reports-due badge.
+  - Supervisor-only action buttons: "View profile", "Review", "Meet".
+- Added RolePanel component to dashboard.tsx — renders a different card at the top of the dashboard for each role:
+  - Student: "Your student workspace" with buttons → My Projects, My deadlines, My meetings.
+  - Supervisor: "Supervisor dashboard" with "4 items need review" badge + buttons → Open review queue, My students (6), Schedule meeting.
+  - Admin: "Campus administration" with "All systems operational" badge + buttons → Open admin panel, All users, Faculties.
+- Registered 3 new views in page.tsx APP_VIEWS map.
+- Updated dashboard imports: added ClipboardCheck, ShieldCheck, Building2 icons.
+
+Stage Summary:
+- Each role now has genuinely different features:
+  - **Student ONLY**: "My Projects" page (submit weekly reports, request meetings), student role panel on dashboard.
+  - **Supervisor ONLY**: "Review Queue" (approve/reject submissions), "My Students" (track supervised students), supervisor role panel.
+  - **Admin ONLY**: "Admin Panel" (user/faculty/content/system management), admin role panel, settings gear in topbar.
+- Sidebar dynamically filters nav items by role — each role sees only their permitted views.
+- Browser-verified all 3 roles: student sees My Projects + student panel; supervisor sees Review Queue + My Students + supervisor panel; admin sees Admin Panel + admin panel. Cross-role items are hidden.
+- 0 lint errors, 0 console errors.

@@ -39,6 +39,9 @@ import {
   Sparkles,
   Wind,
   Droplets,
+  ClipboardCheck,
+  ShieldCheck,
+  Building2,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -1236,6 +1239,113 @@ function CustomizeSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (
 /* ------------------------------------------------------------------ */
 /* DashboardView                                                      */
 /* ------------------------------------------------------------------ */
+/* RolePanel — shows different content for Student / Supervisor / Admin */
+/* ------------------------------------------------------------------ */
+
+function RolePanel() {
+  const { user, navigate } = useAppStore()
+  if (!user) return null
+
+  if (user.role === 'STUDENT') {
+    return (
+      <Card className="liquid-glass overflow-hidden">
+        <CardContent className="p-5">
+          <div className="flex items-start gap-4 flex-wrap">
+            <div className="h-11 w-11 rounded-xl bg-info/10 text-info grid place-items-center shrink-0">
+              <GraduationCap className="h-5 w-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h3 className="font-semibold mb-1">Your student workspace</h3>
+              <p className="text-sm text-muted-foreground mb-3">
+                Track your projects, submit weekly reports, and prepare for your defense.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" onClick={() => navigate('my-projects')}>
+                  <FolderKanban className="h-3.5 w-3.5 mr-1" /> My Projects
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => navigate('calendar')}>
+                  <CalendarIcon className="h-3.5 w-3.5 mr-1" /> My deadlines
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => navigate('meetings')}>
+                  <Video className="h-3.5 w-3.5 mr-1" /> My meetings
+                </Button>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  if (user.role === 'SUPERVISOR') {
+    return (
+      <Card className="liquid-glass overflow-hidden border-accent/20">
+        <CardContent className="p-5">
+          <div className="flex items-start gap-4 flex-wrap">
+            <div className="h-11 w-11 rounded-xl bg-accent/10 text-accent grid place-items-center shrink-0">
+              <ClipboardCheck className="h-5 w-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 mb-1">
+                <h3 className="font-semibold">Supervisor dashboard</h3>
+                <Badge className="bg-warning/15 text-warning text-[10px]">4 items need review</Badge>
+              </div>
+              <p className="text-sm text-muted-foreground mb-3">
+                You have pending submissions to review and students to support this week.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" onClick={() => navigate('review-queue')} className="bg-accent text-accent-foreground">
+                  <ClipboardCheck className="h-3.5 w-3.5 mr-1" /> Open review queue
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => navigate('my-students')}>
+                  <Users className="h-3.5 w-3.5 mr-1" /> My students (6)
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => navigate('meetings')}>
+                  <Video className="h-3.5 w-3.5 mr-1" /> Schedule meeting
+                </Button>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  // ADMIN
+  return (
+    <Card className="liquid-glass overflow-hidden border-destructive/20">
+      <CardContent className="p-5">
+        <div className="flex items-start gap-4 flex-wrap">
+          <div className="h-11 w-11 rounded-xl bg-destructive/10 text-destructive grid place-items-center shrink-0">
+            <ShieldCheck className="h-5 w-5" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 mb-1">
+              <h3 className="font-semibold">Campus administration</h3>
+              <Badge className="bg-success/15 text-success text-[10px]">All systems operational</Badge>
+            </div>
+            <p className="text-sm text-muted-foreground mb-3">
+              Manage users, faculties, content moderation, and platform settings across all of RUPP.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" onClick={() => navigate('admin')} className="bg-destructive text-destructive-foreground">
+                <ShieldCheck className="h-3.5 w-3.5 mr-1" /> Open admin panel
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => navigate('students')}>
+                <Users className="h-3.5 w-3.5 mr-1" /> All users
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => navigate('departments')}>
+                <Building2 className="h-3.5 w-3.5 mr-1" /> Faculties
+              </Button>
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+/* ------------------------------------------------------------------ */
 
 export function DashboardView() {
   const { widgets, hiddenWidgets, user } = useAppStore()
@@ -1280,6 +1390,11 @@ export function DashboardView() {
         {/* Favourites bar */}
         <motion.div variants={fadeItem}>
           <FavouritesBar />
+        </motion.div>
+
+        {/* Role-specific panel */}
+        <motion.div variants={fadeItem}>
+          <RolePanel />
         </motion.div>
 
         {/* Metric cards */}

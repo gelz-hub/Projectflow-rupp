@@ -13,6 +13,14 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'dashboard', label: 'Dashboard', icon: 'LayoutDashboard', description: 'Personal image-rich dashboard', group: 'overview' },
   { id: 'news', label: 'News & Updates', icon: 'Newspaper', description: 'News, announcements, events hub', group: 'content' },
   { id: 'gallery', label: 'Gallery', icon: 'Images', description: 'RUPP photo gallery', group: 'content' },
+  // Student-only
+  { id: 'my-projects', label: 'My Projects', icon: 'FolderKanban', description: 'Projects you are working on', group: 'workspace' },
+  // Supervisor-only
+  { id: 'review-queue', label: 'Review Queue', icon: 'ClipboardCheck', description: 'Pending approvals', group: 'workspace' },
+  { id: 'my-students', label: 'My Students', icon: 'Users', description: 'Students you supervise', group: 'workspace' },
+  // Admin-only
+  { id: 'admin', label: 'Admin Panel', icon: 'ShieldCheck', description: 'Campus administration', group: 'overview' },
+  // Shared
   { id: 'departments', label: 'Faculties', icon: 'Building2', description: 'RUPP faculties & institutes', group: 'workspace' },
   { id: 'students', label: 'Students', icon: 'GraduationCap', description: 'Student directory & profiles', group: 'workspace' },
   { id: 'projects', label: 'Projects', icon: 'FolderKanban', description: 'Research project showcase', group: 'workspace' },

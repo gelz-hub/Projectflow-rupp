@@ -5,7 +5,7 @@ import {
   Home, LayoutDashboard, Newspaper, Images, Building2, GraduationCap,
   FolderKanban, BarChart3, CalendarDays, Video, Bell, Search, Settings,
   ChevronLeft, ChevronRight, Sparkles, Star, Menu, Moon, Sun, Monitor,
-  LogOut, User as UserIcon, ShieldCheck, KeyRound,
+  LogOut, User as UserIcon, ShieldCheck, KeyRound, ClipboardCheck, Users,
 } from 'lucide-react'
 import { useAppStore, canAccess, ROLE_LABELS, type ViewId } from '@/lib/store'
 import { NAV_ITEMS, NAV_GROUPS } from '@/lib/constants'
@@ -24,6 +24,7 @@ import { toast } from 'sonner'
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   Home, LayoutDashboard, Newspaper, Images, Building2, GraduationCap,
   FolderKanban, BarChart3, CalendarDays, Video, Bell,
+  ClipboardCheck, ShieldCheck, Users,
 }
 
 export function Sidebar() {
