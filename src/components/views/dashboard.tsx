@@ -1238,7 +1238,7 @@ function CustomizeSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (
 /* ------------------------------------------------------------------ */
 
 export function DashboardView() {
-  const { widgets, hiddenWidgets } = useAppStore()
+  const { widgets, hiddenWidgets, user } = useAppStore()
   const [customizeOpen, setCustomizeOpen] = React.useState(false)
 
   const visibleWidgets = widgets.filter((w) => !hiddenWidgets.includes(w))
@@ -1246,6 +1246,8 @@ export function DashboardView() {
   const today = new Date().toLocaleDateString(undefined, {
     weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
   })
+
+  const firstName = user?.name?.split(' ')[0] || 'there'
 
   return (
     <TooltipProvider>
@@ -1263,7 +1265,7 @@ export function DashboardView() {
               {today}
             </div>
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              {getGreeting()}, <span className="text-gradient">Alex</span>
+              {getGreeting()}, <span className="text-gradient">{firstName}</span>
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
               Here&apos;s what&apos;s happening across your workspace today.

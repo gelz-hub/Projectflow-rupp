@@ -7,6 +7,7 @@ import {
 import { useAppStore, type ViewId } from '@/lib/store'
 import { useTheme } from 'next-themes'
 import { Button } from '@/components/ui/button'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
@@ -42,7 +43,7 @@ const NAV_LINKS: { label: string; view: ViewId }[] = [
 ]
 
 export function MarketingNav() {
-  const { navigate, setCommandOpen, view } = useAppStore()
+  const { navigate, setCommandOpen, view, user } = useAppStore()
   const [scrolled, setScrolled] = React.useState(false)
   const [mobileOpen, setMobileOpen] = React.useState(false)
 
@@ -101,9 +102,26 @@ export function MarketingNav() {
               <kbd className="text-[10px] font-mono border rounded px-1">⌘K</kbd>
             </button>
             <ThemeToggle />
-            <Button size="sm" onClick={() => go('dashboard')} className="bg-primary text-primary-foreground h-9">
-              Dashboard <ArrowRight className="h-3.5 w-3.5 ml-1" />
-            </Button>
+            {user ? (
+              <>
+                <Avatar className="h-9 w-9 ring-2 ring-background cursor-pointer" onClick={() => go('dashboard')}>
+                  <AvatarImage src={user.avatar} />
+                  <AvatarFallback>{user.name[0]}</AvatarFallback>
+                </Avatar>
+                <Button size="sm" onClick={() => go('dashboard')} className="bg-primary text-primary-foreground h-9 hidden sm:inline-flex">
+                  Dashboard <ArrowRight className="h-3.5 w-3.5 ml-1" />
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button size="sm" variant="ghost" onClick={() => go('login')} className="hidden sm:inline-flex">
+                  Sign in
+                </Button>
+                <Button size="sm" onClick={() => go('login')} className="bg-primary text-primary-foreground h-9">
+                  Get started <ArrowRight className="h-3.5 w-3.5 ml-1" />
+                </Button>
+              </>
+            )}
             <Button
               variant="ghost"
               size="icon"

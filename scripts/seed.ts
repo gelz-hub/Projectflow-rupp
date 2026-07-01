@@ -23,7 +23,74 @@ const departments = [
 const facultyNames = ['Dr. Sarah Chen', 'Prof. Marcus Lin', 'Dr. Elena Rodriguez', 'Prof. James Okoro', 'Dr. Yuki Tanaka', 'Prof. Amira Hassan', 'Dr. Liam Bennett', 'Prof. Sofia Conti']
 const studentNames = ['Alex Morgan', 'Priya Sharma', 'Diego Ramirez', 'Mei Lin', 'Omar Khalil', 'Emma Wilson', 'Hiroshi Sato', 'Aisha Mohamed', 'Lucas Müller', 'Sofia Petrova', 'Noah Cohen', 'Isabella Rossi', 'Kenji Watanabe', 'Fatima Al-Zahra', 'Ethan Park']
 
-const users: any[] = []
+// 3 demo login accounts — one per role
+// student@rupp.edu.kh / student123  → Sophea Chhay (Student, ITE)
+// supervisor@rupp.edu.kh / supervisor123  → Dr. Sarah Chen (Supervisor, ITE)
+// admin@rupp.edu.kh / admin123  → RUPP Admin (Administrator)
+const demoAccounts: any[] = [
+  {
+    id: 'demo-student',
+    name: 'Sophea Chhay',
+    email: 'student@rupp.edu.kh',
+    password: 'student123',
+    avatar: avatar('Sophea Chhay'),
+    role: 'STUDENT',
+    title: 'Senior',
+    bio: 'Senior IT Engineering student at ITE. Interested in AI/ML, Khmer NLP, and full-stack web development.',
+    coverImage: cover('1522202176988-66273c2fd55f'),
+    departmentId: 'ite',
+    github: 'https://github.com',
+    linkedin: 'https://linkedin.com',
+    portfolio: 'https://example.com',
+    location: 'Phnom Penh, Cambodia',
+    skills: JSON.stringify([
+      { name: 'React', level: 88 },
+      { name: 'TypeScript', level: 82 },
+      { name: 'Python', level: 75 },
+      { name: 'Machine Learning', level: 68 },
+      { name: 'Khmer NLP', level: 70 },
+    ]),
+    languages: JSON.stringify(['JavaScript', 'TypeScript', 'Python', 'Khmer']),
+  },
+  {
+    id: 'demo-supervisor',
+    name: 'Dr. Sarah Chen',
+    email: 'supervisor@rupp.edu.kh',
+    password: 'supervisor123',
+    avatar: avatar('Dr. Sarah Chen'),
+    role: 'SUPERVISOR',
+    title: 'Associate Professor',
+    bio: 'Associate Professor at ITE. Supervises 6 undergraduate research projects in AI, NLP, and computer vision.',
+    coverImage: cover('1517245386807-bb43f82c33c4'),
+    departmentId: 'ite',
+    github: 'https://github.com',
+    linkedin: 'https://linkedin.com',
+    portfolio: 'https://example.com',
+    location: 'Phnom Penh, Cambodia',
+    skills: JSON.stringify(['Research', 'Mentoring', 'AI/ML', 'Khmer NLP', 'Curriculum Design']),
+    languages: JSON.stringify(['Python', 'R', 'MATLAB']),
+  },
+  {
+    id: 'demo-admin',
+    name: 'RUPP Administrator',
+    email: 'admin@rupp.edu.kh',
+    password: 'admin123',
+    avatar: avatar('RUPP Administrator'),
+    role: 'ADMIN',
+    title: 'System Administrator',
+    bio: 'RUPP IT office administrator. Manages accounts, departments, content moderation, and platform settings across all faculties.',
+    coverImage: cover('1454165804606-c3d57bc86b40'),
+    departmentId: 'ite',
+    github: 'https://github.com',
+    linkedin: 'https://linkedin.com',
+    portfolio: 'https://example.com',
+    location: 'Phnom Penh, Cambodia',
+    skills: JSON.stringify(['Administration', 'User Management', 'Policy', 'IT Operations']),
+    languages: JSON.stringify(['Shell', 'Python']),
+  },
+]
+
+const users: any[] = [...demoAccounts]
 facultyNames.forEach((name, i) => {
   users.push({
     id: `fac-${i}`,

@@ -9,6 +9,7 @@ export type ViewId =
   | 'features'
   | 'events'
   | 'faq'
+  | 'login'
   | 'dashboard'
   | 'news'
   | 'news-detail'
@@ -26,6 +27,18 @@ export type ViewId =
   | 'notifications'
   | 'admin'
 
+export type Role = 'STUDENT' | 'SUPERVISOR' | 'ADMIN'
+
+export interface AuthUser {
+  id: string
+  name: string
+  email: string
+  avatar: string
+  role: Role
+  title: string
+  departmentId: string
+}
+
 export interface NavParams {
   id?: string
   slug?: string
@@ -37,6 +50,10 @@ interface AppState {
   view: ViewId
   params: NavParams
   navigate: (view: ViewId, params?: NavParams) => void
+  // auth
+  user: AuthUser | null
+  login: (user: AuthUser) => void
+  logout: () => void
   // command palette
   commandOpen: boolean
   setCommandOpen: (open: boolean) => void
@@ -82,6 +99,9 @@ export const useAppStore = create<AppState>()(
           window.scrollTo({ top: 0, behavior: 'instant' })
         }
       },
+      user: null,
+      login: (user) => set({ user, view: 'dashboard' }),
+      logout: () => set({ user: null, view: 'landing' }),
       commandOpen: false,
       setCommandOpen: (open) => set({ commandOpen: open }),
       notifPanelOpen: false,
@@ -119,7 +139,48 @@ export const useAppStore = create<AppState>()(
         widgets: s.widgets,
         hiddenWidgets: s.hiddenWidgets,
         favourites: s.favourites,
+        user: s.user,
       }),
     }
   )
 )
+
+/** Role-based access control — which views each role can access */
+export const ROLE_VIEWS: Record<Role, ViewId[]> = {
+  STUDENT: [
+    'dashboard', 'news', 'news-detail', 'gallery', 'departments',
+    'department-detail', 'students', 'student-profile', 'projects',
+    'project-detail', 'analytics', 'calendar', 'meetings',
+    'meeting-detail', 'notifications',
+  ],
+  SUPERVISOR: [
+    'dashboard', 'news', 'news-detail', 'gallery', 'departments',
+    'department-detail', 'students', 'student-profile', 'projects',
+    'project-detail', 'analytics', 'calendar', 'meetings',
+    'meeting-detail', 'notifications',
+  ],
+  ADMIN: [
+    'dashboard', 'news', 'news-detail', 'gallery', 'departments',
+    'department-detail', 'students', 'student-profile', 'projects',
+    'project-detail', 'analytics', 'calendar', 'meetings',
+    'meeting-detail', 'notifications', 'admin',
+  ],
+}
+
+export const ROLE_LABELS: Record<Role, string> = {
+  STUDENT: 'Student',
+  SUPERVISOR: 'Supervisor',
+  ADMIN: 'Administrator',
+}
+
+export const ROLE_COLORS: Record<Role, string> = {
+  STUDENT: 'bg-info/15 text-info',
+  SUPERVISOR: 'bg-accent/15 text-accent-foreground',
+  ADMIN: 'bg-destructive/15 text-destructive',
+}
+
+export function canAccess(role: Role | null, view: ViewId): boolean {
+  if (!role) return false
+  if (view === 'landing' || view === 'features' || view === 'events' || view === 'faq' || view === 'login') return true
+  return ROLE_VIEWS[role].includes(view)
+}

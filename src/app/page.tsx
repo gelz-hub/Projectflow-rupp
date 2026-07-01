@@ -1,19 +1,20 @@
 'use client'
 
 import * as React from 'react'
-import { useAppStore } from '@/lib/store'
+import { useAppStore, canAccess } from '@/lib/store'
 import { Sidebar, Topbar } from '@/components/app/sidebar'
 import { Footer } from '@/components/app/footer'
 import { NotificationPanel } from '@/components/app/notification-panel'
 import { CommandPalette } from '@/components/app/command-palette'
 
-// Marketing views (rendered outside the app shell — they bring their own nav + footer)
+// Marketing views (public — no auth required)
 import { LandingView } from '@/components/views/landing'
 import { FeaturesView } from '@/components/views/features'
 import { EventsView } from '@/components/views/events'
 import { FaqView } from '@/components/views/faq'
+import { LoginView } from '@/components/views/login'
 
-// App views (rendered inside the app shell — sidebar + topbar + footer)
+// App views (auth required — rendered inside the app shell)
 import { DashboardView } from '@/components/views/dashboard'
 import { NewsView } from '@/components/views/news'
 import { NewsDetailView } from '@/components/views/news-detail'
@@ -29,12 +30,14 @@ import { CalendarView } from '@/components/views/calendar'
 import { MeetingsView } from '@/components/views/meetings'
 import { MeetingDetailView } from '@/components/views/meeting-detail'
 import { NotificationsView } from '@/components/views/notifications'
+import { AdminView } from '@/components/views/admin'
 
-const MARKETING_VIEWS: Record<string, React.ComponentType> = {
+const PUBLIC_VIEWS: Record<string, React.ComponentType> = {
   landing: LandingView,
   features: FeaturesView,
   events: EventsView,
   faq: FaqView,
+  login: LoginView,
 }
 
 const APP_VIEWS: Record<string, React.ComponentType> = {
@@ -53,25 +56,45 @@ const APP_VIEWS: Record<string, React.ComponentType> = {
   meetings: MeetingsView,
   'meeting-detail': MeetingDetailView,
   notifications: NotificationsView,
+  admin: AdminView,
 }
 
 export default function Page() {
-  const { view } = useAppStore()
+  const { view, user, navigate } = useAppStore()
 
-  // Marketing pages render standalone (their own nav + footer, no sidebar)
-  if (MARKETING_VIEWS[view]) {
-    const MarketingView = MARKETING_VIEWS[view]
+  // Redirect to login if trying to access an app view without auth (after render)
+  React.useEffect(() => {
+    if (!user && !PUBLIC_VIEWS[view] && view !== 'login') {
+      navigate('login')
+    }
+  }, [user, view, navigate])
+
+  // Redirect to dashboard if authenticated but lacks permission for current view
+  React.useEffect(() => {
+    if (user && !PUBLIC_VIEWS[view] && view !== 'login' && !canAccess(user.role, view)) {
+      navigate('dashboard')
+    }
+  }, [user, view, navigate])
+
+  // Public views (landing, features, events, faq, login) — no auth required
+  if (PUBLIC_VIEWS[view]) {
+    const PublicView = PUBLIC_VIEWS[view]
     return (
       <>
-        <MarketingView />
+        <PublicView />
         <NotificationPanel />
         <CommandPalette />
       </>
     )
   }
 
-  // App pages render inside the app shell
-  const ViewComponent = APP_VIEWS[view] ?? LandingView
+  // Not authenticated and trying to access app view — render nothing (redirect effect will fire)
+  if (!user) return null
+
+  // Authenticated but lacks permission — render nothing (redirect effect will fire)
+  if (!canAccess(user.role, view)) return null
+
+  const ViewComponent = APP_VIEWS[view] ?? DashboardView
   return (
     <div className="min-h-screen flex bg-background">
       <Sidebar />

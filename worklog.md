@@ -379,3 +379,67 @@ Stage Summary:
 - Mobile hamburger menu works on all marketing pages.
 - 0 lint errors, 0 console errors (after cn fix), clean dev log.
 - Browser-verified: each nav item navigates to its own page with correct content, nav bar, and footer.
+
+---
+Task ID: 9
+Agent: main (orchestrator)
+Task: Add role-based authentication with 3 roles (Student, Supervisor, Admin) — each with different views and permissions.
+
+Work Log:
+- Updated prisma schema User model: added `password String?` field. Ran `bun run db:push` + `bun run db:generate`.
+- Updated `scripts/seed.ts`: added 3 demo accounts with credentials:
+  - student@rupp.edu.kh / student123 → Sophea Chhay (STUDENT, ITE)
+  - supervisor@rupp.edu.kh / supervisor123 → Dr. Sarah Chen (SUPERVISOR, ITE)
+  - admin@rupp.edu.kh / admin123 → RUPP Administrator (ADMIN)
+  - Re-seeded database.
+- Created `/api/auth/login` POST endpoint: validates email+password against DB, returns user object without password, rejects non-STUDENT/SUPERVISOR/ADMIN roles.
+- Created `/api/auth/me` GET endpoint: returns current user by id header.
+- Updated `src/lib/store.ts`:
+  - Added `Role = 'STUDENT' | 'SUPERVISOR' | 'ADMIN'` type.
+  - Added `AuthUser` interface (id, name, email, avatar, role, title, departmentId).
+  - Added `user: AuthUser | null`, `login(user)`, `logout()` to store.
+  - Added `ROLE_VIEWS` map (which views each role can access — ADMIN gets 'admin' view, others don't).
+  - Added `ROLE_LABELS`, `ROLE_COLORS`, `canAccess(role, view)` helper.
+  - Added 'login' to ViewId.
+  - Persisted `user` in localStorage (so refresh keeps you logged in).
+- Created `src/components/views/login.tsx` — premium login page:
+  - 2-column layout: left hero image with RUPP stats (12,400+ students, 860+ projects, 8 faculties), right login form.
+  - 3 role picker cards (Student, Supervisor, Administrator) with icons, descriptions, and feature lists.
+  - Email + password form with show/hide password toggle.
+  - Demo accounts helper (click to fill credentials).
+  - Error display, loading state, toast on success.
+  - Liquid glass nav bar with "Back to home" + theme toggle.
+- Created `src/components/views/admin.tsx` — Admin-only panel:
+  - 4 tabs: Users, Faculties, Content, System.
+  - Users tab: list of all users (3 demo accounts + faculty + students) with role badges, department, view buttons.
+  - Faculties tab: all 8 RUPP faculties with stats.
+  - Content tab: moderation stats (published, pending, flagged).
+  - System tab: system health metrics (API response, DB load, storage, sessions), notifications, platform settings (language, SSO, academic year, semester, maintenance window, backup schedule).
+- Updated `src/app/page.tsx`:
+  - Split views into PUBLIC_VIEWS (landing, features, events, faq, login — no auth) and APP_VIEWS (dashboard, news, etc. — auth required).
+  - Added useEffect-based redirect: if not logged in and trying to access app view → redirect to login.
+  - Added permission check: if logged in but role can't access view → redirect to dashboard.
+- Updated `src/components/app/sidebar.tsx`:
+  - Sidebar now filters nav items by role using `canAccess()` — only ADMIN sees the admin-related items.
+  - User info section at bottom now shows actual logged-in user (avatar, name, role + department) instead of hardcoded "Alex Morgan".
+  - Added user dropdown menu (click avatar): My profile, Admin panel (admin only), Dashboard, Switch account, Sign out.
+  - Added `handleLogout()` with toast notification.
+  - Topbar now shows: role badge (student/supervisor/admin with semantic colors), user avatar, settings gear (admin only). When not logged in: "Sign in" button.
+- Updated `src/components/app/marketing-shell.tsx`:
+  - MarketingNav now shows different buttons based on auth state:
+    - Logged in: avatar + "Dashboard" button
+    - Logged out: "Sign in" + "Get started" buttons
+- Updated `src/components/views/dashboard.tsx`:
+  - Dashboard greeting now uses logged-in user's first name (e.g. "Good afternoon, Sophea") instead of hardcoded "Alex".
+
+Stage Summary:
+- 3 role-based logins fully working:
+  - **Student** (student@rupp.edu.kh / student123): sees standard dashboard, all content views, NO admin panel access, NO settings gear in topbar.
+  - **Supervisor** (supervisor@rupp.edu.kh / supervisor123): same as student + supervisor badge in topbar.
+  - **Admin** (admin@rupp.edu.kh / admin123): same as supervisor + admin badge (red) + settings gear in topbar → opens Admin panel with 4 tabs (Users, Faculties, Content, System).
+- Permission enforcement: `canAccess(role, view)` checks role against ROLE_VIEWS map. Admin-only 'admin' view is hidden from students/supervisors.
+- Auth state persisted in localStorage — survives page refresh.
+- Login flow: landing → "Get started" → login page → pick role → enter credentials → dashboard.
+- Logout flow: sidebar user menu → "Sign out" → returns to landing.
+- Browser-verified all 3 roles: student greeting "Good afternoon, Sophea", supervisor greeting "Good afternoon, Dr.", admin greeting "Good afternoon, RUPP" with admin panel access.
+- 0 lint errors, 0 console errors, clean dev log.

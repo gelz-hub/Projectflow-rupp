@@ -5,17 +5,21 @@ import {
   Home, LayoutDashboard, Newspaper, Images, Building2, GraduationCap,
   FolderKanban, BarChart3, CalendarDays, Video, Bell, Search, Settings,
   ChevronLeft, ChevronRight, Sparkles, Star, Menu, Moon, Sun, Monitor,
+  LogOut, User as UserIcon, ShieldCheck, KeyRound,
 } from 'lucide-react'
-import { useAppStore, type ViewId } from '@/lib/store'
+import { useAppStore, canAccess, ROLE_LABELS, type ViewId } from '@/lib/store'
 import { NAV_ITEMS, NAV_GROUPS } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
 import { useTheme } from 'next-themes'
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuLabel, DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu'
+import { toast } from 'sonner'
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   Home, LayoutDashboard, Newspaper, Images, Building2, GraduationCap,
@@ -23,13 +27,25 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
 }
 
 export function Sidebar() {
-  const { view, navigate, sidebarOpen, setSidebarOpen, favourites, toggleFavourite } = useAppStore()
+  const { view, navigate, sidebarOpen, setSidebarOpen, favourites, toggleFavourite, user, logout } = useAppStore()
   const [collapsed, setCollapsed] = React.useState(false)
 
   const go = (id: ViewId) => {
     navigate(id)
     setSidebarOpen(false)
   }
+
+  const handleLogout = () => {
+    logout()
+    toast.success('Signed out successfully')
+    navigate('landing')
+  }
+
+  // Filter nav items by role
+  const role = user?.role ?? null
+  const visibleNavItems = NAV_ITEMS.filter((item) =>
+    item.id === 'landing' || item.id === 'dashboard' || canAccess(role, item.id)
+  )
 
   return (
     <>
@@ -71,7 +87,7 @@ export function Sidebar() {
                 <div className="px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
                   <Star className="h-3 w-3" /> Favourites
                 </div>
-                {favourites.map((fid) => {
+                {favourites.filter((fid) => visibleNavItems.some((n) => n.id === fid)).map((fid) => {
                   const item = NAV_ITEMS.find((n) => n.id === fid)
                   if (!item) return null
                   const Icon = ICONS[item.icon] ?? Home
@@ -96,7 +112,7 @@ export function Sidebar() {
             )}
 
             {NAV_GROUPS.map((group) => {
-              const items = NAV_ITEMS.filter((n) => n.group === group.id)
+              const items = visibleNavItems.filter((n) => n.group === group.id)
               if (!items.length) return null
               return (
                 <div key={group.id} className="space-y-1">
@@ -148,15 +164,61 @@ export function Sidebar() {
         <div className="absolute bottom-0 left-0 right-0 p-3 border-t border-sidebar-border bg-sidebar/80 backdrop-blur h-16">
           <div className="flex items-center justify-between h-full">
             {!collapsed ? (
-              <div className="flex items-center gap-2 text-xs text-muted-foreground min-w-0">
-                <div className="h-7 w-7 rounded-full bg-gradient-to-br from-primary to-accent shrink-0" />
-                <div className="min-w-0">
-                  <div className="font-medium text-foreground truncate">Alex Morgan</div>
-                  <div className="truncate">Senior · CS</div>
-                </div>
-              </div>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="flex items-center gap-2 text-xs min-w-0 flex-1 text-left hover:opacity-80 transition-opacity">
+                    <Avatar className="h-7 w-7 shrink-0">
+                      {user?.avatar && <AvatarImage src={user.avatar} />}
+                      <AvatarFallback>{user?.name?.[0] ?? '?'}</AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0">
+                      <div className="font-medium text-foreground truncate">{user?.name ?? 'Guest'}</div>
+                      <div className="truncate text-muted-foreground">{user ? `${ROLE_LABELS[user.role]} · ${user.departmentId || ''}` : 'Not signed in'}</div>
+                    </div>
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" side="top" className="w-56">
+                  <DropdownMenuLabel className="flex items-center gap-2">
+                    <Avatar className="h-8 w-8"><AvatarImage src={user?.avatar} /><AvatarFallback>{user?.name?.[0]}</AvatarFallback></Avatar>
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium truncate">{user?.name}</div>
+                      <div className="text-xs text-muted-foreground truncate">{user?.email}</div>
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => go('student-profile')}>
+                    <UserIcon className="h-4 w-4 mr-2" /> My profile
+                  </DropdownMenuItem>
+                  {user?.role === 'ADMIN' && (
+                    <DropdownMenuItem onClick={() => go('admin')}>
+                      <ShieldCheck className="h-4 w-4 mr-2" /> Admin panel
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem onClick={() => go('dashboard')}>
+                    <LayoutDashboard className="h-4 w-4 mr-2" /> Dashboard
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => navigate('login')} className="text-muted-foreground">
+                    <KeyRound className="h-4 w-4 mr-2" /> Switch account
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleLogout} className="text-destructive">
+                    <LogOut className="h-4 w-4 mr-2" /> Sign out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             ) : (
-              <div className="h-7 w-7 rounded-full bg-gradient-to-br from-primary to-accent mx-auto" />
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="mx-auto">
+                    <Avatar className="h-7 w-7"><AvatarImage src={user?.avatar} /><AvatarFallback>{user?.name?.[0] ?? '?'}</AvatarFallback></Avatar>
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" side="top" className="w-48">
+                  <DropdownMenuItem onClick={handleLogout} className="text-destructive">
+                    <LogOut className="h-4 w-4 mr-2" /> Sign out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             )}
             <Button
               variant="ghost"
@@ -221,13 +283,19 @@ function NotificationBell() {
 }
 
 export function Topbar() {
-  const { setCommandOpen, setSidebarOpen, view } = useAppStore()
+  const { setCommandOpen, setSidebarOpen, view, user, navigate, logout } = useAppStore()
   const [scrolled, setScrolled] = React.useState(false)
   React.useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8)
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
+
+  const roleColors: Record<string, string> = {
+    STUDENT: 'bg-info/15 text-info',
+    SUPERVISOR: 'bg-accent/15 text-accent-foreground',
+    ADMIN: 'bg-destructive/15 text-destructive',
+  }
 
   return (
     <header
@@ -254,12 +322,29 @@ export function Topbar() {
         <kbd className="hidden sm:inline-flex items-center gap-0.5 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-mono">⌘K</kbd>
       </button>
 
-      <div className="ml-auto flex items-center gap-1">
+      <div className="ml-auto flex items-center gap-1.5">
+        {user ? (
+          <>
+            <Badge className={'hidden sm:inline-flex ' + (roleColors[user.role] || 'bg-muted')}>
+              {user.role.toLowerCase()}
+            </Badge>
+            <Avatar className="h-9 w-9 ring-2 ring-background cursor-pointer" onClick={() => navigate('student-profile', { id: user.id })}>
+              <AvatarImage src={user.avatar} />
+              <AvatarFallback>{user.name[0]}</AvatarFallback>
+            </Avatar>
+          </>
+        ) : (
+          <Button size="sm" variant="outline" onClick={() => navigate('login')}>
+            <LogOut className="h-3.5 w-3.5 mr-1 rotate-180" /> Sign in
+          </Button>
+        )}
         <ThemeToggle />
         <NotificationBell />
-        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-lg">
-          <Settings className="h-4 w-4" />
-        </Button>
+        {user?.role === 'ADMIN' && (
+          <Button variant="ghost" size="icon" className="h-9 w-9 rounded-lg" onClick={() => navigate('admin')}>
+            <Settings className="h-4 w-4" />
+          </Button>
+        )}
       </div>
     </header>
   )
