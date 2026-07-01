@@ -33,6 +33,7 @@ import { NotificationsView } from '@/components/views/notifications'
 import { MyProjectsView } from '@/components/views/my-projects'
 import { ReviewQueueView } from '@/components/views/review-queue'
 import { MyStudentsView } from '@/components/views/my-students'
+import { MessagesView } from '@/components/views/messages'
 import { AdminView } from '@/components/views/admin'
 
 const PUBLIC_VIEWS: Record<string, React.ComponentType> = {
@@ -62,6 +63,7 @@ const APP_VIEWS: Record<string, React.ComponentType> = {
   'my-projects': MyProjectsView,
   'review-queue': ReviewQueueView,
   'my-students': MyStudentsView,
+  messages: MessagesView,
   admin: AdminView,
 }
 

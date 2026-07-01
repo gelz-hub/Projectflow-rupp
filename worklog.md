@@ -485,3 +485,50 @@ Stage Summary:
 - Sidebar dynamically filters nav items by role — each role sees only their permitted views.
 - Browser-verified all 3 roles: student sees My Projects + student panel; supervisor sees Review Queue + My Students + supervisor panel; admin sees Admin Panel + admin panel. Cross-role items are hidden.
 - 0 lint errors, 0 console errors.
+
+---
+Task ID: 11
+Agent: main (orchestrator)
+Task: Real-time messaging (Student ↔ Supervisor ↔ Admin chat) via socket.io.
+
+Work Log:
+- Added Prisma models: Conversation (id, type, participants JSON, lastMessage, lastMessageAt, lastSenderId) and Message (id, conversationId, senderId, senderName, senderAvatar, body, read, createdAt). Ran db:push + db:generate.
+- Updated seed.ts with 3 sample conversations + 11 messages:
+  - conv-1: Sophea Chhay (student) ↔ Dr. Sarah Chen (supervisor) — 6 messages about Khmer NLP preprocessing
+  - conv-2: Sophea Chhay ↔ RUPP Administrator — 3 messages about account setup
+  - conv-3: Dr. Sarah Chen ↔ RUPP Administrator — 2 messages about AI lab open house
+- Created socket.io mini-service at `mini-services/chat-service/` (port 3001):
+  - HTTP health check endpoint
+  - Socket.io server with events: user:join, message:send, typing, message:read, user:online, user:offline
+  - Persists messages to DB via Prisma (imports from main project's node_modules)
+  - Broadcasts messages to all conversation participants in real time
+  - Tracks online users, typing indicators, read receipts
+- Created API routes:
+  - GET /api/conversations?userId=X — returns conversations for a user
+  - POST /api/conversations — create new conversation (checks for existing DIRECT conv)
+  - GET /api/conversations/[id] — returns conversation + all messages
+  - POST /api/messages — REST fallback for sending messages (used when socket not connected)
+- Created `src/lib/socket.ts` — socket.io client helper (connects directly to port 3001, with polling+websocket transports, auto-reconnect).
+- Installed socket.io-client in main project.
+- Created `src/components/views/messages.tsx` — full chat interface:
+  - Left panel: conversation list with avatars, online status dots, last message preview, unread badges, search.
+  - Right panel: chat thread with message bubbles (right-aligned for me, left for others), avatars, timestamps, read receipts (double check).
+  - Chat header: avatar, online/offline status, role, call/video buttons.
+  - Composer: textarea (Enter to send, Shift+Enter for newline), send button, attachment/smile buttons.
+  - Real-time features: typing indicator (animated dots), online/offline status, instant message delivery via socket.io.
+  - REST fallback: if socket not connected, messages sent via POST /api/messages.
+  - Auto-scroll to bottom on new messages.
+  - Mark as read when opening a conversation.
+- Added 'messages' view ID to store + ROLE_VIEWS (all 3 roles can access).
+- Added 'Messages' nav item to constants + sidebar (with MessageSquare icon).
+- Registered MessagesView in page.tsx.
+
+Stage Summary:
+- Real-time messaging fully working:
+  - Student ↔ Supervisor: Sophea Chhay can chat with Dr. Sarah Chen
+  - Student ↔ Admin: Sophea Chhay can message RUPP Administrator
+  - Supervisor ↔ Admin: Dr. Sarah Chen can message RUPP Administrator
+- Features: conversation list, chat thread, typing indicators, online status, read receipts, message persistence, REST fallback.
+- Browser-verified: logged in as student, opened conversation with Dr. Sarah Chen, sent "Hello! Testing real-time chat." — message appeared instantly on the right side, persisted to DB (7 messages total in conv-1).
+- Socket.io mini-service running on port 3001, connects successfully from browser.
+- 0 lint errors, 0 console errors (after socket connection established).

@@ -21,6 +21,7 @@ export const NAV_ITEMS: NavItem[] = [
   // Admin-only
   { id: 'admin', label: 'Admin Panel', icon: 'ShieldCheck', description: 'Campus administration', group: 'overview' },
   // Shared
+  { id: 'messages', label: 'Messages', icon: 'MessageSquare', description: 'Direct messages with students, supervisors, and staff', group: 'overview' },
   { id: 'departments', label: 'Faculties', icon: 'Building2', description: 'RUPP faculties & institutes', group: 'workspace' },
   { id: 'students', label: 'Students', icon: 'GraduationCap', description: 'Student directory & profiles', group: 'workspace' },
   { id: 'projects', label: 'Projects', icon: 'FolderKanban', description: 'Research project showcase', group: 'workspace' },

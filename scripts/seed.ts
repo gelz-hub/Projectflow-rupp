@@ -362,6 +362,60 @@ const testimonials = [
   { quote: 'Best university platform I have used in 20 years of teaching at RUPP.', author: 'Dr. Elena Rodriguez', role: 'Professor, Faculty of Science', avatar: avatar('Dr. Elena Rodriguez') },
 ]
 
+// Sample conversations + messages for the chat feature
+const conversations: any[] = [
+  {
+    id: 'conv-1',
+    type: 'DIRECT',
+    participants: JSON.stringify([
+      { id: 'demo-student', name: 'Sophea Chhay', avatar: avatar('Sophea Chhay'), role: 'STUDENT' },
+      { id: 'demo-supervisor', name: 'Dr. Sarah Chen', avatar: avatar('Dr. Sarah Chen'), role: 'SUPERVISOR' },
+    ]),
+    lastMessage: "Sure, let's schedule a meeting for Friday.",
+    lastMessageAt: new Date(Date.now() - 30 * 60000),
+    lastSenderId: 'demo-supervisor',
+  },
+  {
+    id: 'conv-2',
+    type: 'DIRECT',
+    participants: JSON.stringify([
+      { id: 'demo-student', name: 'Sophea Chhay', avatar: avatar('Sophea Chhay'), role: 'STUDENT' },
+      { id: 'demo-admin', name: 'RUPP Administrator', avatar: avatar('RUPP Administrator'), role: 'ADMIN' },
+    ]),
+    lastMessage: 'Your account has been verified. Welcome to RUPP ProjectFlow!',
+    lastMessageAt: new Date(Date.now() - 3 * 3600000),
+    lastSenderId: 'demo-admin',
+  },
+  {
+    id: 'conv-3',
+    type: 'DIRECT',
+    participants: JSON.stringify([
+      { id: 'demo-supervisor', name: 'Dr. Sarah Chen', avatar: avatar('Dr. Sarah Chen'), role: 'SUPERVISOR' },
+      { id: 'demo-admin', name: 'RUPP Administrator', avatar: avatar('RUPP Administrator'), role: 'ADMIN' },
+    ]),
+    lastMessage: 'The new AI lab is ready for the open house next week.',
+    lastMessageAt: new Date(Date.now() - 26 * 3600000),
+    lastSenderId: 'demo-admin',
+  },
+]
+
+const messages: any[] = [
+  // conv-1: student ↔ supervisor
+  { id: 'msg-1', conversationId: 'conv-1', senderId: 'demo-student', senderName: 'Sophea Chhay', senderAvatar: avatar('Sophea Chhay'), body: 'Hi Dr. Chen, I wanted to discuss my weekly report — I am stuck on the data preprocessing step.', createdAt: new Date(Date.now() - 120 * 60000), read: true },
+  { id: 'msg-2', conversationId: 'conv-1', senderId: 'demo-supervisor', senderName: 'Dr. Sarah Chen', senderAvatar: avatar('Dr. Sarah Chen'), body: 'Hi Sophea, no problem. Can you share the specific error you are seeing?', createdAt: new Date(Date.now() - 110 * 60000), read: true },
+  { id: 'msg-3', conversationId: 'conv-1', senderId: 'demo-student', senderName: 'Sophea Chhay', senderAvatar: avatar('Sophea Chhay'), body: 'The tokenizer fails on Khmer Unicode characters with multi-byte sequences. I tried the standard BPE approach but it splits incorrectly.', createdAt: new Date(Date.now() - 100 * 60000), read: true },
+  { id: 'msg-4', conversationId: 'conv-1', senderId: 'demo-supervisor', senderName: 'Dr. Sarah Chen', senderAvatar: avatar('Dr. Sarah Chen'), body: 'Good catch. For Khmer, you should use a syllable-based segmentation first, then apply BPE. I will send you a reference paper.', createdAt: new Date(Date.now() - 90 * 60000), read: true },
+  { id: 'msg-5', conversationId: 'conv-1', senderId: 'demo-student', senderName: 'Sophea Chhay', senderAvatar: avatar('Sophea Chhay'), body: 'That would be amazing, thank you! Should I prepare anything for our next meeting?', createdAt: new Date(Date.now() - 60 * 60000), read: true },
+  { id: 'msg-6', conversationId: 'conv-1', senderId: 'demo-supervisor', senderName: 'Dr. Sarah Chen', senderAvatar: avatar('Dr. Sarah Chen'), body: "Sure, let's schedule a meeting for Friday.", createdAt: new Date(Date.now() - 30 * 60000), read: false },
+  // conv-2: student ↔ admin
+  { id: 'msg-7', conversationId: 'conv-2', senderId: 'demo-student', senderName: 'Sophea Chhay', senderAvatar: avatar('Sophea Chhay'), body: 'Hello, I cannot log in with my student account. It says email not found.', createdAt: new Date(Date.now() - 5 * 3600000), read: true },
+  { id: 'msg-8', conversationId: 'conv-2', senderId: 'demo-admin', senderName: 'RUPP Administrator', senderAvatar: avatar('RUPP Administrator'), body: 'Hi Sophea, I have checked — your account was using the old email format. I have updated it to student@rupp.edu.kh.', createdAt: new Date(Date.now() - 4 * 3600000), read: true },
+  { id: 'msg-9', conversationId: 'conv-2', senderId: 'demo-admin', senderName: 'RUPP Administrator', senderAvatar: avatar('RUPP Administrator'), body: 'Your account has been verified. Welcome to RUPP ProjectFlow!', createdAt: new Date(Date.now() - 3 * 3600000), read: false },
+  // conv-3: supervisor ↔ admin
+  { id: 'msg-10', conversationId: 'conv-3', senderId: 'demo-supervisor', senderName: 'Dr. Sarah Chen', senderAvatar: avatar('Dr. Sarah Chen'), body: 'The AI lab equipment has arrived. When can we schedule the open house?', createdAt: new Date(Date.now() - 28 * 3600000), read: true },
+  { id: 'msg-11', conversationId: 'conv-3', senderId: 'demo-admin', senderName: 'RUPP Administrator', senderAvatar: avatar('RUPP Administrator'), body: 'The new AI lab is ready for the open house next week.', createdAt: new Date(Date.now() - 26 * 3600000), read: false },
+]
+
 async function main() {
   console.log('Seeding database...')
   await db.user.deleteMany()
@@ -375,6 +429,8 @@ async function main() {
   await db.calendarEvent.deleteMany()
   await db.comment.deleteMany()
   await db.testimonial.deleteMany()
+  await db.conversation.deleteMany()
+  await db.message.deleteMany()
 
   for (const d of departments) await db.department.create({ data: { ...d, id: d.slug } as any })
   for (const u of users) await db.user.create({ data: u })
@@ -386,6 +442,8 @@ async function main() {
   for (const m of meetings) await db.meeting.create({ data: m })
   for (const ce of calendarEvents) await db.calendarEvent.create({ data: ce })
   for (const t of testimonials) await db.testimonial.create({ data: t })
+  for (const c of conversations) await db.conversation.create({ data: c })
+  for (const m of messages) await db.message.create({ data: m })
   for (const c of contents.slice(0, 4)) {
     for (let j = 0; j < 3; j++) {
       const name = studentNames[j % studentNames.length]
