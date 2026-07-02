@@ -148,15 +148,24 @@ model Meeting {
 }
 
 model CalendarEvent {
-  id          String   @id @default(cuid())
-  title       String
-  description String?
-  type        String   // SUPERVISOR_MEETING | PROJECT_DEADLINE | DEFENSE | SEMINAR | WORKSHOP | SUBMISSION_DEADLINE | UNIVERSITY_EVENT | ACADEMIC_HOLIDAY
-  start       DateTime
-  end         DateTime
-  location    String?
-  color       String   @default("emerald")
-  createdAt   DateTime @default(now())
+  id           String   @id @default(cuid())
+  title        String
+  description  String?
+  type         String   // SUPERVISOR_MEETING | PROJECT_DEADLINE | DEFENSE | SEMINAR | WORKSHOP | SUBMISSION_DEADLINE | UNIVERSITY_EVENT | ACADEMIC_HOLIDAY | PERSONAL
+  start        DateTime
+  end          DateTime
+  location     String?
+  color        String   @default("emerald")
+  // Ownership & visibility
+  ownerId      String?  // null for global events
+  visibility   String   @default("PERSONAL") // PERSONAL | GLOBAL | PROJECT | FACULTY
+  createdBy    String?  // admin who created the global event
+  facultyId    String?  // for FACULTY visibility
+  projectId    String?  // for PROJECT visibility
+  isCompleted  Boolean  @default(false)
+  recurrence   String?  // NONE | DAILY | WEEKLY | MONTHLY
+  reminder     Int?     // reminder in minutes before event
+  createdAt    DateTime @default(now())
 }
 
 model Comment {

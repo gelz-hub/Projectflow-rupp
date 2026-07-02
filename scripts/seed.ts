@@ -334,23 +334,83 @@ meetingTitles.forEach((title, i) => {
 })
 
 const calendarEvents: any[] = []
-const calTypes = ['SUPERVISOR_MEETING', 'PROJECT_DEADLINE', 'DEFENSE', 'SEMINAR', 'WORKSHOP', 'SUBMISSION_DEADLINE', 'UNIVERSITY_EVENT', 'ACADEMIC_HOLIDAY']
-const calColors = ['emerald', 'amber', 'rose', 'violet', 'cyan', 'orange', 'pink', 'slate']
-for (let i = 0; i < 18; i++) {
-  const dayOffset = (i % 28) - 7
-  const start = new Date(Date.now() + dayOffset * 86400000 + 32400000)
-  const end = new Date(start.getTime() + 60 * 60 * 1000)
+
+// Global university events (visible to everyone, created by admin)
+const globalEvents = [
+  { title: 'Khmer New Year Holiday', type: 'ACADEMIC_HOLIDAY', color: 'slate', dayOffset: 5, location: 'Campus closed' },
+  { title: 'Semester 2 Final Exams', type: 'UNIVERSITY_EVENT', color: 'rose', dayOffset: 21, location: 'All exam halls' },
+  { title: 'Project Submission Deadline', type: 'SUBMISSION_DEADLINE', color: 'orange', dayOffset: 14, location: 'Online' },
+  { title: 'RUPP Graduation Ceremony', type: 'UNIVERSITY_EVENT', color: 'violet', dayOffset: 35, location: 'Main Auditorium' },
+  { title: 'University Workshop: AI Ethics', type: 'WORKSHOP', color: 'cyan', dayOffset: 8, location: 'Engineering Hall' },
+  { title: 'Royal Ploughing Day (Holiday)', type: 'ACADEMIC_HOLIDAY', color: 'slate', dayOffset: 12, location: 'Campus closed' },
+]
+globalEvents.forEach((e, i) => {
+  const start = new Date(Date.now() + e.dayOffset * 86400000 + 32400000)
   calendarEvents.push({
-    id: `ce-${i}`,
-    title: ['Supervisor Sync', 'Project Deadline', 'Thesis Defense', 'AI Seminar', 'Workshop: Rust', 'Submission: Weekly Report', 'TechFest 2025', 'Reading Week'][i % 8],
-    description: 'Scheduled event on the university calendar.',
-    type: calTypes[i % calTypes.length],
+    id: `ce-global-${i}`,
+    title: e.title,
+    description: 'University-wide event — visible to all RUPP students and staff.',
+    type: e.type,
     start,
-    end,
-    location: ['Engineering Hall', 'Main Auditorium', 'Innovation Lab', 'Online'][i % 4],
-    color: calColors[i % calColors.length],
+    end: new Date(start.getTime() + 2 * 60 * 60 * 1000),
+    location: e.location,
+    color: e.color,
+    ownerId: null,
+    visibility: 'GLOBAL',
+    createdBy: 'demo-admin',
+    isCompleted: false,
   })
-}
+})
+
+// Personal events for the demo student (Sophea Chhay)
+const studentEvents = [
+  { title: 'Meeting with Dr. Chen', type: 'SUPERVISOR_MEETING', color: 'emerald', dayOffset: 1, location: 'Engineering Hall B204' },
+  { title: 'Assignment: ML Project Report', type: 'PROJECT_DEADLINE', color: 'amber', dayOffset: 3, location: 'Submit online' },
+  { title: 'Research: Khmer NLP dataset prep', type: 'PERSONAL', color: 'cyan', dayOffset: 2, location: 'Library' },
+  { title: 'Presentation practice', type: 'PERSONAL', color: 'pink', dayOffset: 4, location: 'Study room' },
+  { title: 'Weekly report due', type: 'SUBMISSION_DEADLINE', color: 'orange', dayOffset: 6, location: 'Online' },
+  { title: 'Thesis Defense Prep', type: 'DEFENSE', color: 'rose', dayOffset: 10, location: 'ITE Lab' },
+]
+studentEvents.forEach((e, i) => {
+  const start = new Date(Date.now() + e.dayOffset * 86400000 + 36000000)
+  calendarEvents.push({
+    id: `ce-student-${i}`,
+    title: e.title,
+    description: 'Personal event.',
+    type: e.type,
+    start,
+    end: new Date(start.getTime() + 60 * 60 * 1000),
+    location: e.location,
+    color: e.color,
+    ownerId: 'demo-student',
+    visibility: 'PERSONAL',
+    isCompleted: false,
+  })
+})
+
+// Personal events for the demo supervisor (Dr. Sarah Chen)
+const supervisorEvents = [
+  { title: 'Supervisor sync with Sophea', type: 'SUPERVISOR_MEETING', color: 'emerald', dayOffset: 1, location: 'Office' },
+  { title: 'Review queue: 4 pending', type: 'PERSONAL', color: 'amber', dayOffset: 0, location: 'Online' },
+  { title: 'AI Lab open house', type: 'UNIVERSITY_EVENT', color: 'violet', dayOffset: 7, location: 'AI Lab' },
+  { title: 'Faculty meeting', type: 'PERSONAL', color: 'cyan', dayOffset: 3, location: 'Faculty lounge' },
+]
+supervisorEvents.forEach((e, i) => {
+  const start = new Date(Date.now() + e.dayOffset * 86400000 + 39600000)
+  calendarEvents.push({
+    id: `ce-supervisor-${i}`,
+    title: e.title,
+    description: 'Personal event.',
+    type: e.type,
+    start,
+    end: new Date(start.getTime() + 60 * 60 * 1000),
+    location: e.location,
+    color: e.color,
+    ownerId: 'demo-supervisor',
+    visibility: 'PERSONAL',
+    isCompleted: false,
+  })
+})
 
 const testimonials = [
   { quote: 'RUPP ProjectFlow completely transformed how our department works. It feels like a product from a top-tier software company.', author: 'Dr. Sarah Chen', role: 'Associate Professor, ITE', avatar: avatar('Dr. Sarah Chen') },
