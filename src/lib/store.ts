@@ -57,6 +57,8 @@ interface AppState {
   navigate: (view: ViewId, params?: NavParams) => void
   back: () => void
   canGoBack: boolean
+  activeConversationId: string | null
+  openConversation: (conversationId: string) => void
   // auth
   user: AuthUser | null
   login: (user: AuthUser) => void
@@ -111,6 +113,7 @@ export const useAppStore = create<AppState>()(
             params,
             _history: [..._history, { view: curView, params: curParams }].slice(-20),
             canGoBack: true,
+            activeConversationId: null,
           })
         } else {
           set({ view, params })
@@ -132,6 +135,14 @@ export const useAppStore = create<AppState>()(
           _history: _history.slice(0, -1),
           canGoBack: _history.length > 1,
         })
+        if (typeof window !== 'undefined') {
+          window.scrollTo({ top: 0, behavior: 'instant' })
+        }
+      },
+      activeConversationId: null,
+      openConversation: (conversationId: string) => {
+        get().navigate('messages')
+        set({ activeConversationId: conversationId })
         if (typeof window !== 'undefined') {
           window.scrollTo({ top: 0, behavior: 'instant' })
         }

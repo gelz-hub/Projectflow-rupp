@@ -101,10 +101,88 @@ function ActivityTab() {
 }
 
 export function StudentProfileView() {
-  const { params, navigate } = useAppStore()
+  const { params, navigate, user: currentUser, openConversation } = useAppStore()
   const id = (params.id as string) || 'stu-0'
   const { data, loading } = useFetch<UserDetail>(`/api/users/${id}`)
   const u = data?.item
+
+  // Follow state
+  const [isFollowing, setIsFollowing] = React.useState(false)
+  const [followerCount, setFollowerCount] = React.useState(0)
+  const [followingCount, setFollowingCount] = React.useState(0)
+  const [followLoading, setFollowLoading] = React.useState(false)
+
+  // Fetch follow status
+  React.useEffect(() => {
+    if (!u || !currentUser) return
+    fetch(`/api/follow/${u.id}?followerId=${currentUser.id}`)
+      .then((r) => r.json())
+      .then((d) => {
+        setIsFollowing(d.isFollowing)
+        setFollowerCount(d.followers)
+        setFollowingCount(d.following)
+      })
+      .catch(() => {})
+  }, [u, currentUser])
+
+  const handleFollow = async () => {
+    if (!currentUser || !u) return
+    setFollowLoading(true)
+    try {
+      const res = await fetch(`/api/follow/${u.id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ followerId: currentUser.id }),
+      })
+      const d = await res.json()
+      setIsFollowing(d.isFollowing)
+      setFollowerCount(d.followers)
+    } catch {
+      // ignore
+    }
+    setFollowLoading(false)
+  }
+
+  const handleUnfollow = async () => {
+    if (!currentUser || !u) return
+    setFollowLoading(true)
+    try {
+      const res = await fetch(`/api/follow/${u.id}/unfollow`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ followerId: currentUser.id }),
+      })
+      const d = await res.json()
+      setIsFollowing(d.isFollowing)
+      setFollowerCount(d.followers)
+    } catch {
+      // ignore
+    }
+    setFollowLoading(false)
+  }
+
+  const handleMessage = async () => {
+    if (!currentUser || !u) return
+    try {
+      const res = await fetch('/api/conversations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'DIRECT',
+          participants: [
+            { id: currentUser.id, name: currentUser.name, avatar: currentUser.avatar, role: currentUser.role },
+            { id: u.id, name: u.name, avatar: u.avatar, role: u.role },
+          ],
+        }),
+      })
+      const d = await res.json()
+      if (d.item) {
+        openConversation(d.item.id)
+      }
+    } catch {
+      // ignore
+    }
+  }
 
   if (loading || !u) {
     return (
@@ -150,8 +228,20 @@ export function StudentProfileView() {
             </div>
           </div>
           <div className="flex flex-wrap gap-2 pb-2">
-            <Button size="sm"><MessageSquare className="h-3.5 w-3.5 mr-1" /> Message</Button>
-            <Button size="sm" variant="outline"><UserPlus className="h-3.5 w-3.5 mr-1" /> Follow</Button>
+            {currentUser?.id !== u.id && (
+              <>
+                <Button size="sm" onClick={handleMessage}><MessageSquare className="h-3.5 w-3.5 mr-1" /> Message</Button>
+                <Button
+                  size="sm"
+                  variant={isFollowing ? 'secondary' : 'outline'}
+                  onClick={isFollowing ? handleUnfollow : handleFollow}
+                  disabled={followLoading}
+                >
+                  <UserPlus className="h-3.5 w-3.5 mr-1" />
+                  {isFollowing ? 'Following' : 'Follow'}
+                </Button>
+              </>
+            )}
             <div className="flex gap-1">
               <Button size="icon" variant="outline" className="h-9 w-9" asChild>
                 <a href={u.github} target="_blank" rel="noreferrer"><Github className="h-4 w-4" /></a>

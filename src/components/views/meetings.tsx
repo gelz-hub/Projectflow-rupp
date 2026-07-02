@@ -57,14 +57,11 @@ interface Meeting {
   date: string
   duration: number
   location: string
-  isOnline: boolean
-  meetingLink?: string | null
   participants?: string | null
   agenda?: string | null
   notes?: string | null
   attachments?: string | null
   actionItems?: string | null
-  recordingLink?: string | null
   status: string
 }
 
@@ -141,15 +138,9 @@ function UpcomingMeetingCard({ m, index }: { m: Meeting; index: number }) {
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
           <div className="absolute top-3 left-3 flex items-center gap-2">
-            {m.isOnline ? (
-              <Badge className="bg-primary/90 text-primary-foreground backdrop-blur">
-                <Video className="size-3" /> Online
-              </Badge>
-            ) : (
-              <Badge variant="secondary" className="backdrop-blur">
-                <MapPin className="size-3" /> In person
-              </Badge>
-            )}
+            <Badge variant="secondary" className="backdrop-blur">
+              <MapPin className="size-3" /> In person
+            </Badge>
             <StatusPill status={m.status} className="backdrop-blur bg-background/90" />
           </div>
           <div className="absolute bottom-3 left-3 right-3">
@@ -177,17 +168,6 @@ function UpcomingMeetingCard({ m, index }: { m: Meeting; index: number }) {
           <div className="flex items-center justify-between gap-2 pt-2 border-t">
             <RsvpAvatarStack participants={participants} />
             <div className="flex items-center gap-2">
-              {m.isOnline && (
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    if (m.meetingLink) window.open(m.meetingLink, '_blank')
-                    toast.success('Joining meeting', { description: m.title })
-                  }}
-                >
-                  <Video className="size-3.5" /> Join
-                </Button>
-              )}
               <Button
                 size="sm"
                 variant="outline"
@@ -217,11 +197,6 @@ function PastMeetingRow({ m }: { m: Meeting }) {
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
             <h4 className="font-medium line-clamp-1">{m.title}</h4>
-            {m.recordingLink && (
-              <Badge variant="secondary" className="text-[10px]">
-                <Video className="size-3" /> Recorded
-              </Badge>
-            )}
           </div>
           <div className="mt-1 flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
             <span className="flex items-center gap-1">
@@ -234,22 +209,13 @@ function PastMeetingRow({ m }: { m: Meeting }) {
             </span>
             <span className="flex items-center gap-1">
               <MapPin className="size-3" />
-              {m.isOnline ? 'Online' : m.location}
+              {m.location}
             </span>
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          {m.recordingLink && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => toast.info('Opening recording', { description: m.recordingLink ?? '' })}
-            >
-              <Video className="size-3.5" /> Watch
-            </Button>
-          )}
-          <Button size="sm" onClick={() => navigate('meeting-detail', { id: m.id })}>
-            <FileText className="size-3.5" /> View notes
+          <Button size="sm" variant="outline" onClick={() => navigate('meeting-detail', { id: m.id })}>
+            <FileText className="size-3.5" /> View details
           </Button>
         </div>
       </div>
@@ -264,7 +230,6 @@ function ScheduleDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
   const [time, setTime] = React.useState('')
   const [duration, setDuration] = React.useState('60')
   const [location, setLocation] = React.useState('')
-  const [isOnline, setIsOnline] = React.useState(true)
   const [agenda, setAgenda] = React.useState('')
 
   function handleSave() {
@@ -281,7 +246,6 @@ function ScheduleDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
     setTime('')
     setDuration('60')
     setLocation('')
-    setIsOnline(true)
     setAgenda('')
   }
 
@@ -323,21 +287,11 @@ function ScheduleDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
               <Label htmlFor="m-loc">Location</Label>
               <Input
                 id="m-loc"
-                placeholder={isOnline ? 'Online (Meet)' : 'Engineering Hall B204'}
+                placeholder="Engineering Hall B204"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
               />
             </div>
-          </div>
-          <div className="flex items-center justify-between rounded-lg border p-3">
-            <div className="flex items-center gap-2">
-              <Globe className="size-4 text-primary" />
-              <div>
-                <div className="text-sm font-medium">Online meeting</div>
-                <div className="text-xs text-muted-foreground">Generate a video link</div>
-              </div>
-            </div>
-            <Switch checked={isOnline} onCheckedChange={setIsOnline} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="m-agenda">Agenda (optional)</Label>
@@ -366,7 +320,7 @@ function ScheduleDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
 /* ---------- Main view ---------- */
 export function MeetingsView() {
   const { navigate } = useAppStore()
-  const [filter, setFilter] = React.useState<'all' | 'upcoming' | 'past' | 'online'>('all')
+  const [filter, setFilter] = React.useState<'all' | 'upcoming' | 'past'>('all')
   const [scheduleOpen, setScheduleOpen] = React.useState(false)
   const { data, loading } = useFetch<{ items: Meeting[] }>('/api/meetings', [])
   const items = data?.items ?? []
@@ -383,13 +337,11 @@ export function MeetingsView() {
 
   const visibleUpcoming = React.useMemo(() => {
     if (filter === 'past') return []
-    if (filter === 'online') return upcoming.filter((m) => m.isOnline)
     return upcoming
   }, [filter, upcoming])
 
   const visiblePast = React.useMemo(() => {
-    if (filter === 'upcoming' || filter === 'online') return []
-    if (filter === 'online') return past.filter((m) => m.isOnline)
+    if (filter === 'upcoming') return []
     return past
   }, [filter, past])
 
@@ -397,7 +349,6 @@ export function MeetingsView() {
     all: items.length,
     upcoming: upcoming.length,
     past: past.length,
-    online: items.filter((m) => m.isOnline).length,
   }
 
   return (
@@ -430,9 +381,6 @@ export function MeetingsView() {
           </TabsTrigger>
           <TabsTrigger value="past" className="text-xs">
             Past <Badge variant="secondary" className="ml-1 text-[10px]">{counts.past}</Badge>
-          </TabsTrigger>
-          <TabsTrigger value="online" className="text-xs">
-            Online <Badge variant="secondary" className="ml-1 text-[10px]">{counts.online}</Badge>
           </TabsTrigger>
         </TabsList>
       </Tabs>

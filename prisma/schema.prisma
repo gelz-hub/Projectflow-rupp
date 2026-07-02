@@ -138,14 +138,11 @@ model Meeting {
   date        DateTime
   duration    Int      @default(60)
   location    String
-  isOnline    Boolean  @default(false)
-  meetingLink String?
   participants String? // JSON string of participants
   agenda      String?  // JSON string of agenda items
   notes       String?
   attachments String?  // JSON string
   actionItems String?  // JSON string
-  recordingLink String?
   status      String   @default("SCHEDULED")
   createdAt   DateTime @default(now())
 }
@@ -202,5 +199,14 @@ model Message {
   body           String
   read           Boolean  @default(false)
   createdAt      DateTime @default(now())
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String   // who is following
+  followingId String   // who is being followed
+  createdAt   DateTime @default(now())
+
+  @@unique([followerId, followingId])
 }
 

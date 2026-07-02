@@ -315,9 +315,7 @@ meetingTitles.forEach((title, i) => {
     coverImage: cover(['1517245386807-bb43f82c33c4', '1497215728101-856f4ea42174', '1524178232363-1fbf6f419005'][i % 3]),
     date: new Date(Date.now() + i * 86400000 + 32400000),
     duration: 60,
-    location: i % 2 ? 'Engineering Hall B204' : 'Online',
-    isOnline: i % 2 === 0,
-    meetingLink: i % 2 === 0 ? 'https://meet.example.com/abc-defg-hij' : null,
+    location: ['Engineering Hall B204', 'Student Center A102', 'Innovation Lab 3', 'Main Auditorium'][i % 4],
     participants: JSON.stringify(participants),
     agenda: JSON.stringify([
       { topic: 'Review last week', minutes: 10 },
@@ -331,7 +329,6 @@ meetingTitles.forEach((title, i) => {
       { task: 'Update dataset documentation', assignee: studentNames[i % studentNames.length], due: new Date(Date.now() + 3 * 86400000).toISOString(), status: 'OPEN' },
       { task: 'Schedule follow-up with industry partner', assignee: facultyNames[i % facultyNames.length], due: new Date(Date.now() + 5 * 86400000).toISOString(), status: 'IN_PROGRESS' },
     ]),
-    recordingLink: i > 2 ? 'https://recordings.example.com/m' + i : null,
     status: 'SCHEDULED',
   })
 })

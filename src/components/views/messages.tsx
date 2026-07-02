@@ -76,7 +76,7 @@ function fullTime(iso: string): string {
 }
 
 export function MessagesView() {
-  const { user } = useAppStore()
+  const { user, activeConversationId } = useAppStore()
   const [activeConvId, setActiveConvId] = React.useState<string | null>(null)
   const [draft, setDraft] = React.useState('')
   const [liveMessages, setLiveMessages] = React.useState<ChatMessage[]>([])
@@ -89,6 +89,14 @@ export function MessagesView() {
   const fileInputRef = React.useRef<HTMLInputElement>(null)
   const [uploadProgress, setUploadProgress] = React.useState<{ name: string; progress: number } | null>(null)
   const [pendingFile, setPendingFile] = React.useState<{ metadata: FileMetadata; previewUrl: string } | null>(null)
+
+  // Sync activeConversationId from store (set by profile Message button)
+  React.useEffect(() => {
+    if (activeConversationId) {
+      setActiveConvId(activeConversationId)
+      useAppStore.setState({ activeConversationId: null })
+    }
+  }, [activeConversationId])
 
   // Fetch conversations for this user
   const { data: convData, refetch: refetchConvs } = useFetch<{ items: Conversation[] }>(
@@ -612,7 +620,14 @@ export function MessagesView() {
                   </AnimatePresence>
                 </div>
 
-                {/* Composer */}
+                {/* Composer — always show unless messaging yourself */}
+                {otherUser?.id === user?.id ? (
+                  <div className="p-4 border-t border-border/40 text-center">
+                    <div className="text-sm text-muted-foreground">
+                      You cannot send a message to yourself.
+                    </div>
+                  </div>
+                ) : (
                 <div className="p-3 border-t border-border/40">
                   {/* Hidden file input */}
                   <input
@@ -717,7 +732,7 @@ export function MessagesView() {
                         <Send className="h-4 w-4" />
                       </Button>
                     </div>
-                  ) : !uploadProgress && !pendingFile ? (
+                  ) : (
                     /* Normal composer */
                     <div className="flex items-end gap-2">
                       <Button
@@ -756,7 +771,7 @@ export function MessagesView() {
                         </Button>
                       )}
                     </div>
-                  ) : null}
+                  )}
                   <div className="text-[10px] text-muted-foreground mt-1.5 text-center">
                     {recorder.isRecording
                       ? 'Tap send to share · Tap trash to cancel'
@@ -767,6 +782,7 @@ export function MessagesView() {
                           : 'Press Enter to send · 📎 for files · 🎤 for voice · Shift+Enter for new line'}
                   </div>
                 </div>
+                )}
               </>
             )}
           </div>
