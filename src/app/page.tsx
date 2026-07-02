@@ -68,7 +68,18 @@ const APP_VIEWS: Record<string, React.ComponentType> = {
 }
 
 export default function Page() {
-  const { view, user, navigate } = useAppStore()
+  const { view, user, navigate, back, canGoBack } = useAppStore()
+
+  // Wire up browser back button to our in-app navigation history
+  React.useEffect(() => {
+    const onPopState = (e: PopStateEvent) => {
+      if (canGoBack) {
+        back()
+      }
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [canGoBack, back])
 
   // Redirect to login if trying to access an app view without auth (after render)
   React.useEffect(() => {

@@ -163,74 +163,117 @@ export function Sidebar() {
           </div>
         </ScrollArea>
 
-        <div className="absolute bottom-0 left-0 right-0 p-3 border-t border-sidebar-border bg-sidebar/80 backdrop-blur h-16">
-          <div className="flex items-center justify-between h-full">
-            {!collapsed ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button className="flex items-center gap-2 text-xs min-w-0 flex-1 text-left hover:opacity-80 transition-opacity">
-                    <Avatar className="h-7 w-7 shrink-0">
-                      {user?.avatar && <AvatarImage src={user.avatar} />}
-                      <AvatarFallback>{user?.name?.[0] ?? '?'}</AvatarFallback>
-                    </Avatar>
-                    <div className="min-w-0">
-                      <div className="font-medium text-foreground truncate">{user?.name ?? 'Guest'}</div>
-                      <div className="truncate text-muted-foreground">{user ? `${ROLE_LABELS[user.role]} · ${user.departmentId || ''}` : 'Not signed in'}</div>
-                    </div>
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" side="top" className="w-56">
-                  <DropdownMenuLabel className="flex items-center gap-2">
-                    <Avatar className="h-8 w-8"><AvatarImage src={user?.avatar} /><AvatarFallback>{user?.name?.[0]}</AvatarFallback></Avatar>
-                    <div className="min-w-0">
-                      <div className="text-sm font-medium truncate">{user?.name}</div>
-                      <div className="text-xs text-muted-foreground truncate">{user?.email}</div>
-                    </div>
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => go('student-profile')}>
-                    <UserIcon className="h-4 w-4 mr-2" /> My profile
-                  </DropdownMenuItem>
-                  {user?.role === 'ADMIN' && (
-                    <DropdownMenuItem onClick={() => go('admin')}>
-                      <ShieldCheck className="h-4 w-4 mr-2" /> Admin panel
+        <div className="absolute bottom-0 left-0 right-0 border-t border-sidebar-border bg-sidebar/80 backdrop-blur">
+          {!collapsed ? (
+            <div className="p-3 space-y-2">
+              {/* User info row */}
+              <button
+                onClick={() => user && go('student-profile')}
+                className="flex items-center gap-2 text-xs min-w-0 w-full text-left hover:opacity-80 transition-opacity p-1"
+              >
+                <Avatar className="h-8 w-8 shrink-0">
+                  {user?.avatar && <AvatarImage src={user.avatar} />}
+                  <AvatarFallback>{user?.name?.[0] ?? '?'}</AvatarFallback>
+                </Avatar>
+                <div className="min-w-0 flex-1">
+                  <div className="font-medium text-foreground truncate">{user?.name ?? 'Guest'}</div>
+                  <div className="truncate text-muted-foreground">{user ? `${ROLE_LABELS[user.role]} · ${user.departmentId || ''}` : 'Not signed in'}</div>
+                </div>
+              </button>
+              {/* Action row: profile menu + logout + collapse */}
+              <div className="flex items-center gap-1">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="sm" className="h-8 flex-1 text-xs justify-start">
+                      <UserIcon className="h-3.5 w-3.5 mr-1.5" /> Account
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" side="top" className="w-56">
+                    <DropdownMenuLabel className="flex items-center gap-2">
+                      <Avatar className="h-8 w-8"><AvatarImage src={user?.avatar} /><AvatarFallback>{user?.name?.[0]}</AvatarFallback></Avatar>
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium truncate">{user?.name}</div>
+                        <div className="text-xs text-muted-foreground truncate">{user?.email}</div>
+                      </div>
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => go('student-profile')}>
+                      <UserIcon className="h-4 w-4 mr-2" /> My profile
                     </DropdownMenuItem>
-                  )}
-                  <DropdownMenuItem onClick={() => go('dashboard')}>
-                    <LayoutDashboard className="h-4 w-4 mr-2" /> Dashboard
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => navigate('login')} className="text-muted-foreground">
-                    <KeyRound className="h-4 w-4 mr-2" /> Switch account
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={handleLogout} className="text-destructive">
-                    <LogOut className="h-4 w-4 mr-2" /> Sign out
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : (
+                    {user?.role === 'ADMIN' && (
+                      <DropdownMenuItem onClick={() => go('admin')}>
+                        <ShieldCheck className="h-4 w-4 mr-2" /> Admin panel
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem onClick={() => go('dashboard')}>
+                      <LayoutDashboard className="h-4 w-4 mr-2" /> Dashboard
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => navigate('login')} className="text-muted-foreground">
+                      <KeyRound className="h-4 w-4 mr-2" /> Switch account
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  onClick={handleLogout}
+                  title="Sign out"
+                >
+                  <LogOut className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="hidden md:flex h-8 w-8 shrink-0"
+                  onClick={() => setCollapsed(!collapsed)}
+                >
+                  {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            /* Collapsed mode (desktop only) */
+            <div className="p-2 flex flex-col items-center gap-1">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button className="mx-auto">
+                  <button className="p-1">
                     <Avatar className="h-7 w-7"><AvatarImage src={user?.avatar} /><AvatarFallback>{user?.name?.[0] ?? '?'}</AvatarFallback></Avatar>
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" side="top" className="w-48">
+                  <DropdownMenuItem onClick={() => go('student-profile')}>
+                    <UserIcon className="h-4 w-4 mr-2" /> My profile
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('login')}>
+                    <KeyRound className="h-4 w-4 mr-2" /> Switch account
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout} className="text-destructive">
                     <LogOut className="h-4 w-4 mr-2" /> Sign out
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-            )}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="hidden md:flex h-8 w-8 shrink-0"
-              onClick={() => setCollapsed(!collapsed)}
-            >
-              {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
-            </Button>
-          </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                onClick={handleLogout}
+                title="Sign out"
+              >
+                <LogOut className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="hidden md:flex h-8 w-8 shrink-0"
+                onClick={() => setCollapsed(!collapsed)}
+              >
+                {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+              </Button>
+            </div>
+          )}
         </div>
       </aside>
     </>
@@ -285,7 +328,7 @@ function NotificationBell() {
 }
 
 export function Topbar() {
-  const { setCommandOpen, setSidebarOpen, view, user, navigate, logout } = useAppStore()
+  const { setCommandOpen, setSidebarOpen, view, user, navigate, logout, back, canGoBack } = useAppStore()
   const [scrolled, setScrolled] = React.useState(false)
   React.useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8)
@@ -299,38 +342,54 @@ export function Topbar() {
     ADMIN: 'bg-destructive/15 text-destructive',
   }
 
+  // Views that should show a back button (sub-pages, not top-level)
+  const subViews = ['news-detail', 'project-detail', 'department-detail', 'student-profile', 'meeting-detail']
+  const showBack = canGoBack && (subViews.includes(view) || true) // show back on all app views when history exists
+
   return (
     <header
       className={cn(
-        'sticky top-0 z-30 h-16 flex items-center gap-3 px-4 transition-all',
+        'sticky top-0 z-30 h-16 flex items-center gap-2 px-3 sm:px-4 transition-all',
         scrolled ? 'liquid-glass border-b border-border/40' : 'bg-transparent border-transparent'
       )}
     >
       <Button
         variant="ghost"
         size="icon"
-        className="md:hidden h-9 w-9"
+        className="md:hidden h-9 w-9 shrink-0"
         onClick={() => setSidebarOpen(true)}
       >
         <Menu className="h-5 w-5" />
       </Button>
 
+      {showBack && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-9 w-9 shrink-0"
+          onClick={() => back()}
+          title="Back"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </Button>
+      )}
+
       <button
         onClick={() => setCommandOpen(true)}
-        className="group flex items-center gap-2 h-9 px-3 rounded-lg border border-border bg-muted/40 hover:bg-muted text-sm text-muted-foreground transition-colors min-w-[180px] flex-1 max-w-md"
+        className="group flex items-center gap-2 h-9 px-3 rounded-lg border border-border bg-muted/40 hover:bg-muted text-sm text-muted-foreground transition-colors flex-1 max-w-md min-w-0"
       >
-        <Search className="h-4 w-4" />
-        <span className="flex-1 text-left">Search anything…</span>
-        <kbd className="hidden sm:inline-flex items-center gap-0.5 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-mono">⌘K</kbd>
+        <Search className="h-4 w-4 shrink-0" />
+        <span className="flex-1 text-left truncate">Search…</span>
+        <kbd className="hidden lg:inline-flex items-center gap-0.5 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-mono shrink-0">⌘K</kbd>
       </button>
 
-      <div className="ml-auto flex items-center gap-1.5">
+      <div className="ml-auto flex items-center gap-1.5 shrink-0">
         {user ? (
           <>
             <Badge className={'hidden sm:inline-flex ' + (roleColors[user.role] || 'bg-muted')}>
               {user.role.toLowerCase()}
             </Badge>
-            <Avatar className="h-9 w-9 ring-2 ring-background cursor-pointer" onClick={() => navigate('student-profile', { id: user.id })}>
+            <Avatar className="h-9 w-9 ring-2 ring-background cursor-pointer shrink-0" onClick={() => navigate('student-profile', { id: user.id })}>
               <AvatarImage src={user.avatar} />
               <AvatarFallback>{user.name[0]}</AvatarFallback>
             </Avatar>
@@ -343,7 +402,7 @@ export function Topbar() {
         <ThemeToggle />
         <NotificationBell />
         {user?.role === 'ADMIN' && (
-          <Button variant="ghost" size="icon" className="h-9 w-9 rounded-lg" onClick={() => navigate('admin')}>
+          <Button variant="ghost" size="icon" className="h-9 w-9 rounded-lg hidden sm:inline-flex" onClick={() => navigate('admin')}>
             <Settings className="h-4 w-4" />
           </Button>
         )}

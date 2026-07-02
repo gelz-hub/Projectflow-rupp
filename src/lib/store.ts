@@ -53,7 +53,10 @@ export interface NavParams {
 interface AppState {
   view: ViewId
   params: NavParams
+  _history: { view: ViewId; params: NavParams }[]
   navigate: (view: ViewId, params?: NavParams) => void
+  back: () => void
+  canGoBack: boolean
   // auth
   user: AuthUser | null
   login: (user: AuthUser) => void
@@ -97,15 +100,45 @@ export const useAppStore = create<AppState>()(
     (set, get) => ({
       view: 'landing',
       params: {},
+      _history: [] as { view: ViewId; params: NavParams }[],
+      canGoBack: false,
       navigate: (view, params = {}) => {
-        set({ view, params })
+        const { view: curView, params: curParams, _history } = get()
+        // Don't push duplicate consecutive views
+        if (curView !== view) {
+          set({
+            view,
+            params,
+            _history: [..._history, { view: curView, params: curParams }].slice(-20),
+            canGoBack: true,
+          })
+        } else {
+          set({ view, params })
+        }
+        if (typeof window !== 'undefined') {
+          window.scrollTo({ top: 0, behavior: 'instant' })
+        }
+      },
+      back: () => {
+        const { _history } = get()
+        if (_history.length === 0) {
+          set({ view: 'dashboard', params: {}, canGoBack: false })
+          return
+        }
+        const prev = _history[_history.length - 1]
+        set({
+          view: prev.view,
+          params: prev.params,
+          _history: _history.slice(0, -1),
+          canGoBack: _history.length > 1,
+        })
         if (typeof window !== 'undefined') {
           window.scrollTo({ top: 0, behavior: 'instant' })
         }
       },
       user: null,
-      login: (user) => set({ user, view: 'dashboard' }),
-      logout: () => set({ user: null, view: 'landing' }),
+      login: (user) => set({ user, view: 'dashboard', _history: [], canGoBack: false }),
+      logout: () => set({ user: null, view: 'landing', _history: [], canGoBack: false }),
       commandOpen: false,
       setCommandOpen: (open) => set({ commandOpen: open }),
       notifPanelOpen: false,

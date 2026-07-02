@@ -532,3 +532,43 @@ Stage Summary:
 - Browser-verified: logged in as student, opened conversation with Dr. Sarah Chen, sent "Hello! Testing real-time chat." — message appeared instantly on the right side, persisted to DB (7 messages total in conv-1).
 - Socket.io mini-service running on port 3001, connects successfully from browser.
 - 0 lint errors, 0 console errors (after socket connection established).
+
+---
+Task ID: 12
+Agent: main (orchestrator)
+Task: Mobile UI improvements — back navigation, voice messages, remove call buttons, prominent logout.
+
+Work Log:
+- Added navigation history to Zustand store: `_history` array, `back()` method, `canGoBack` flag. `navigate()` now pushes to history; `back()` pops. History is not persisted (runtime only).
+- Wired up browser back button (popstate event) to the store's `back()` method in page.tsx.
+- Added Back button (chevron-left) to Topbar — shows on all app views when history exists, positioned next to the hamburger menu. Works on both mobile and desktop.
+- Improved sidebar user section — redesigned the bottom panel:
+  - User info row (avatar + name + role) is always visible.
+  - "Account" dropdown button (My profile, Admin panel, Dashboard, Switch account).
+  - **Prominent red Logout button** — always visible, not hidden in a dropdown. Easy to tap on mobile.
+  - Collapse/expand button (desktop only).
+  - Collapsed mode also has a dedicated red logout icon.
+- Created `src/hooks/use-audio-recorder.ts` — MediaRecorder API hook:
+  - `startRecording()`, `stopRecording()`, `cancelRecording()`, `reset()`.
+  - Returns `isRecording`, `duration`, `audioBlob`, `audioUrl`, `error`.
+  - `blobToBase64()` helper for sending audio via socket/API.
+  - `formatDuration()` helper (M:SS format).
+- Updated `src/components/views/messages.tsx`:
+  - **Removed** Phone (voice call) and Video (video call) buttons from chat header — only MoreVertical remains.
+  - Added **mic button** to composer — shows when text field is empty, starts recording.
+  - Added **recording UI**: red pulsing indicator, live duration counter, cancel (trash) + send buttons.
+  - Added **preview UI**: after stopping, shows audio preview with play/pause + send/discard.
+  - Created `AudioMessage` component: renders voice messages with play/pause button, waveform visualization (24 bars), progress tracking, duration display.
+  - Voice messages sent as `__audio:<base64>` prefix in message body — rendered as audio player instead of text.
+  - Works via both socket.io (real-time) and REST API (fallback).
+- Responsive improvements to Topbar: reduced gap, `shrink-0` on icons, `truncate` on search text, `min-w-0` for flexible layout on small screens.
+
+Stage Summary:
+- All 4 user requests implemented:
+  1. ✅ Back button on all pages after dashboard (chevron-left in topbar, works with browser back button too).
+  2. ✅ Voice messages added (mic button → record → preview → send). Audio plays with waveform visualization.
+  3. ✅ Voice call + video call buttons removed from chat header.
+  4. ✅ Prominent logout button in sidebar — red icon always visible next to Account menu, works on mobile and desktop.
+- Design maintained: same liquid glass, emerald/amber palette, responsive layout.
+- Browser-verified: back button navigates correctly, mic button starts recording, logout returns to landing, no call buttons in chat header.
+- 0 lint errors, 0 console errors.
