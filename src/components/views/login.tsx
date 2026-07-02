@@ -136,19 +136,19 @@ export function LoginView() {
       {/* Top nav */}
       <header className="px-3 sm:px-4 pt-3">
         <div className="max-w-7xl mx-auto rounded-2xl liquid-glass">
-          <div className="h-14 flex items-center gap-3 px-3 sm:px-4">
-            <button onClick={() => navigate('landing')} className="flex items-center gap-2">
-              <div className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-primary to-accent text-primary-foreground shadow-sm">
+          <div className="h-14 flex items-center gap-2 px-3 sm:px-4">
+            <button onClick={() => navigate('landing')} className="flex items-center gap-2 min-w-0 shrink-0">
+              <div className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-primary to-accent text-primary-foreground shadow-sm shrink-0">
                 <Sparkles className="h-4 w-4" />
               </div>
-              <div className="leading-none text-left">
-                <div className="font-bold text-sm tracking-tight">RUPP ProjectFlow</div>
-                <div className="text-[9px] text-muted-foreground uppercase tracking-wider">Royal University of Phnom Penh</div>
+              <div className="leading-tight text-left min-w-0">
+                <div className="font-bold text-sm tracking-tight truncate">RUPP ProjectFlow</div>
+                <div className="text-[10px] text-muted-foreground uppercase tracking-wider truncate hidden min-[400px]:block">Royal University of Phnom Penh</div>
               </div>
             </button>
-            <div className="ml-auto flex items-center gap-1.5">
+            <div className="ml-auto flex items-center gap-1.5 shrink-0">
               <ThemeToggle />
-              <Button variant="ghost" size="sm" onClick={() => navigate('landing')} className="hidden sm:inline-flex">
+              <Button variant="ghost" size="sm" onClick={() => navigate('landing')} className="hidden sm:inline-flex shrink-0">
                 Back to home
               </Button>
             </div>

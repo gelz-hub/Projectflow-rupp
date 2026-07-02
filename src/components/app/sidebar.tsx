@@ -65,18 +65,18 @@ export function Sidebar() {
           sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
         )}
       >
-        <div className="flex h-16 items-center gap-2 px-4 border-b border-sidebar-border">
+        <div className="flex h-16 items-center gap-2 px-3 sm:px-4 border-b border-sidebar-border">
           <button
             onClick={() => go('landing')}
-            className="flex items-center gap-2 flex-1 min-w-0"
+            className="flex items-center gap-2 min-w-0 flex-1"
           >
-            <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-primary to-accent text-primary-foreground shadow-sm shrink-0">
-              <Sparkles className="h-5 w-5" />
+            <div className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-primary to-accent text-primary-foreground shadow-sm shrink-0">
+              <Sparkles className="h-4 w-4" />
             </div>
             {!collapsed && (
-              <div className="min-w-0">
+              <div className="leading-tight min-w-0">
                 <div className="font-bold text-sm tracking-tight truncate">RUPP ProjectFlow</div>
-                <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Royal Univ. of Phnom Penh</div>
+                <div className="text-[10px] text-muted-foreground uppercase tracking-wider truncate">Royal Univ. of Phnom Penh</div>
               </div>
             )}
           </button>
