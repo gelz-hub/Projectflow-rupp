@@ -4,20 +4,14 @@ import * as React from 'react'
 import { motion } from 'framer-motion'
 import {
   Sparkles, ArrowRight, Newspaper, FolderKanban, BarChart3, CalendarDays,
-  Bell, Building2, Check, ChevronRight, Star, Quote,
-  Zap, Users, FileText, Award,
+  Bell, Building2, Check, ChevronRight, Quote, Zap, Users, FileText, Award,
 } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger,
 } from '@/components/ui/accordion'
-import {
-  AnimatedCounter, ProgressRing, Sparkline, SmartImage, SectionHeading,
-} from '@/components/ui-shared'
+import { AnimatedCounter, SmartImage } from '@/components/ui-shared'
 import { useFetch } from '@/hooks/use-fetch'
 import { MarketingShell } from '@/components/app/marketing-shell'
 import { cn } from '@/lib/utils'
@@ -27,138 +21,148 @@ const img = (q: string, w = 1200, h = 800) =>
   `https://images.unsplash.com/photo-${q}?auto=format&fit=crop&w=${w}&h=${h}&q=80`
 
 const FEATURES = [
-  { icon: Newspaper, title: 'News & Content Hub', desc: 'News, announcements, events, research, scholarships — all in one beautiful, filterable hub.' },
-  { icon: FolderKanban, title: 'Project Workspace', desc: 'Rich project cards with progress rings, animated timelines, and Kanban views.' },
-  { icon: BarChart3, title: 'Beautiful Analytics', desc: 'GitHub-style contribution heatmaps, submission trends, and interactive charts.' },
-  { icon: CalendarDays, title: 'Modern Calendar', desc: 'Month, week, day, and agenda views with conflict detection and .ics export.' },
-  { icon: Bell, title: 'Real-time Notifications', desc: 'A polished notification center with priority chips, filters, and live updates.' },
-  { icon: Building2, title: 'Faculty Profiles', desc: 'Each RUPP faculty and institute gets a rich profile page with faculty, projects, and news.' },
+  { icon: Newspaper, title: 'News & Content Hub', desc: 'Nine content types — news, announcements, events, research, scholarships — in a beautiful, filterable masonry layout.' },
+  { icon: FolderKanban, title: 'Project Workspace', desc: 'Rich project cards with progress rings, animated timelines, Kanban views, and a supervisor review queue.' },
+  { icon: BarChart3, title: 'Beautiful Analytics', desc: 'GitHub-style contribution heatmaps, submission trends, and interactive charts that adapt to dark mode.' },
+  { icon: CalendarDays, title: 'Modern Calendar', desc: 'Personal events plus global university events in month, week, day, and agenda views with color coding.' },
+  { icon: Bell, title: 'Real-time Notifications', desc: 'A polished notification center with priority chips, filters, live polling, and per-notification actions.' },
+  { icon: Building2, title: 'Faculty Profiles', desc: 'Each RUPP faculty gets a rich profile page with faculty members, projects, and latest news.' },
 ]
 
 const STATS = [
-  { label: 'Active Students', value: 12400, suffix: '+', spark: [40, 55, 48, 62, 70, 68, 82, 90, 95] },
-  { label: 'Research Projects', value: 860, suffix: '+', spark: [20, 35, 40, 38, 55, 60, 75, 80, 88] },
-  { label: 'Faculties & Institutes', value: 8, suffix: '', spark: [6, 6, 7, 7, 7, 8, 8, 8, 8] },
-  { label: 'Publications', value: 1200, suffix: '+', spark: [80, 110, 140, 180, 220, 280, 340, 420, 500] },
+  { label: 'Active Students', value: 12400, suffix: '+', trend: '+8%', desc: 'Across 8 faculties', spark: [40, 55, 48, 62, 70, 68, 82, 90, 95] },
+  { label: 'Research Projects', value: 860, suffix: '+', trend: '+12%', desc: 'Currently tracked', spark: [20, 35, 40, 38, 55, 60, 75, 80, 88] },
+  { label: 'Faculties & Institutes', value: 8, suffix: '', trend: 'All onboard', desc: 'ITE, IISPP, IFL, FOS, FOE, FDS, Ed, FSSH', spark: [6, 6, 7, 7, 7, 8, 8, 8, 8] },
+  { label: 'Publications', value: 1200, suffix: '+', trend: '+15%', desc: 'Research papers indexed', spark: [80, 110, 140, 180, 220, 280, 340, 420, 500] },
 ]
 
 const FAQS = [
-  { q: 'Who can use RUPP ProjectFlow?', a: 'Every student, lecturer, and staff member at the Royal University of Phnom Penh. One account gives you access to news, projects, departments, events, and analytics across all faculties.' },
-  { q: 'Which faculties and institutes are included?', a: 'All eight: IT Engineering (ITE), Institute for International Studies and Public Policy (IISPP), Institute of Foreign Languages (IFL), Faculty of Science (FOS), Faculty of Engineering (FOE), Faculty of Development Studies (FDS), Faculty of Education, and Faculty of Social Science and Humanities (FSSH).' },
-  { q: 'Does it work with the systems RUPP already uses?', a: 'Yes. RUPP ProjectFlow connects to the university\u2019s existing Moodle and student information systems, so news, projects, and records stay in sync without double entry.' },
-  { q: 'How is it rolled out across faculties?', a: 'Faculties are onboarded one at a time, with the campus IT team handling accounts, single sign-on, and short training sessions for staff and students.' },
-  { q: 'Is my data safe?', a: 'All data stays within RUPP\u2019s control, with role-based access and encryption in transit and at rest, following the university\u2019s IT and data-protection policies.' },
-  { q: 'Is there training for lecturers and students?', a: 'Yes \u2014 live sessions, short video tutorials, an in-product onboarding flow, and a dedicated contact in the campus IT team.' },
-  { q: 'How much does it cost to use?', a: 'Nothing. RUPP ProjectFlow is free for all RUPP students, lecturers, and staff \u2014 it is an internal university platform, not a paid subscription.' },
+  { q: 'Who can use ProjectFlow?', a: 'Every student, lecturer, and staff member at the Royal University of Phnom Penh. One account gives access to news, projects, departments, events, and analytics across all faculties.' },
+  { q: 'Which faculties are included?', a: 'All eight: IT Engineering (ITE), Institute for International Studies and Public Policy (IISPP), Institute of Foreign Languages (IFL), Faculty of Science (FOS), Faculty of Engineering (FOE), Faculty of Development Studies (FDS), Faculty of Education, and Faculty of Social Science and Humanities (FSSH).' },
+  { q: 'Does it support Khmer language?', a: 'The interface is in English. Content can be posted in both Khmer and English, and the platform handles Khmer Unicode throughout.' },
+  { q: 'Is my data safe?', a: 'All data stays within the university\u2019s control, with role-based access and encryption in transit and at rest, following IT and data-protection policies.' },
+  { q: 'Is there training for lecturers and students?', a: 'Yes — live sessions, short video tutorials, an in-product onboarding flow, and a dedicated contact in the campus IT team.' },
+  { q: 'How much does it cost?', a: 'Nothing. ProjectFlow is free for all RUPP students, lecturers, and staff — it is an internal university platform.' },
 ]
 
+// ── Premium sparkline ──
+function Sparkline({ data, color = '#10B981' }: { data: number[]; color?: string }) {
+  const w = 80, h = 28
+  const max = Math.max(...data), min = Math.min(...data)
+  const range = max - min || 1
+  const pts = data.map((v, i) => `${(i / (data.length - 1)) * w},${h - ((v - min) / range) * h}`).join(' ')
+  return (
+    <svg width={w} height={h} className="opacity-60">
+      <polyline points={pts} fill="none" stroke={color} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+// ── Hero ──
 function Hero() {
   const { navigate } = useAppStore()
   return (
-    <section className="relative overflow-hidden">
-      <div className="absolute inset-0 bg-grid opacity-50 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
-      <div className="absolute top-1/4 -left-32 h-72 w-72 rounded-full bg-primary/20 blur-3xl animate-float" />
-      <div className="absolute top-1/3 -right-32 h-80 w-80 rounded-full bg-accent/20 blur-3xl animate-float" style={{ animationDelay: '1s' }} />
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 pt-12 pb-20 lg:pt-16 lg:pb-32">
-        <div className="max-w-3xl">
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="inline-flex items-center gap-2 rounded-full liquid-glass px-3 py-1 text-xs font-medium text-muted-foreground mb-6"
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
-            RUPP ProjectFlow · Cambodia's flagship university platform
-          </motion.div>
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.05 }}
-            className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.05]"
-          >
-            Royal University of <br className="hidden sm:block" />
-            <span className="text-gradient">Phnom Penh, in one place.</span>
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.15 }}
-            className="mt-6 text-lg sm:text-xl text-muted-foreground max-w-2xl leading-relaxed"
-          >
-            The Royal University of Phnom Penh’s project and academic hub. News, research, projects, events, and analytics — beautifully designed, fast, and built for every RUPP student, lecturer, and staff member.
-          </motion.p>
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.25 }}
-            className="mt-8 flex flex-col sm:flex-row gap-3"
-          >
-            <Button size="lg" onClick={() => navigate('dashboard')} className="h-12 px-6 text-base bg-primary text-primary-foreground">
-              Explore dashboard <ArrowRight className="h-4 w-4 ml-2" />
-            </Button>
-            <Button size="lg" variant="outline" onClick={() => navigate('news')} className="h-12 px-6 text-base">
-              Read the news
-            </Button>
-          </motion.div>
-          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
-            <div className="flex items-center gap-2"><Check className="h-4 w-4 text-success" /> Free for students</div>
-            <div className="flex items-center gap-2"><Check className="h-4 w-4 text-success" /> One RUPP login</div>
-            <div className="flex items-center gap-2"><Check className="h-4 w-4 text-success" /> 8 faculties & institutes</div>
-          </div>
-        </div>
+    <section className="relative overflow-hidden premium-section pt-16 pb-20 lg:pt-24 lg:pb-32">
+      {/* Background layers */}
+      <div className="absolute inset-0 premium-grid" />
+      <div className="glow-emerald" style={{ width: 500, height: 500, top: -100, left: '10%', background: 'radial-gradient(circle, rgba(16,185,129,0.15) 0%, transparent 70%)' }} />
+      <div className="glow-amber" style={{ width: 400, height: 400, top: 50, right: '5%', background: 'radial-gradient(circle, rgba(245,158,11,0.10) 0%, transparent 70%)' }} />
 
-        {/* Image collage with liquid glass overlay card */}
+      <div className="relative max-w-5xl mx-auto px-4 sm:px-6 text-center">
         <motion.div
-          initial={{ opacity: 0, y: 30, scale: 0.97 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.8, delay: 0.4 }}
-          className="mt-16 relative"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
         >
-          <div className="grid grid-cols-12 gap-3 sm:gap-4 max-w-5xl">
-            <div className="col-span-7 row-span-2 rounded-2xl overflow-hidden border border-border shadow-xl">
-              <SmartImage src={img('1517694712202-14dd9538aa97', 1200, 700)} alt="RUPP Campus" className="aspect-[16/9]" />
-            </div>
-            <div className="col-span-5 rounded-2xl overflow-hidden border border-border shadow-lg">
-              <SmartImage src={img('1523050854058-8df90110c9f1', 600, 400)} alt="RUPP Library" className="aspect-[3/2]" />
-            </div>
-            <div className="col-span-5 rounded-2xl overflow-hidden border border-border shadow-lg">
-              <SmartImage src={img('1540575467063-178a50c2df87', 600, 400)} alt="RUPP Event" className="aspect-[3/2]" />
-            </div>
-          </div>
-          {/* Floating glass stat card */}
-          <motion.div
-            initial={{ opacity: 0, y: 20, x: 20 }}
-            animate={{ opacity: 1, y: 0, x: 0 }}
-            transition={{ duration: 0.6, delay: 0.7 }}
-            className="hidden md:block absolute -bottom-6 -right-2 lg:right-6 liquid-glass rounded-2xl p-4 w-60"
-          >
-            <div className="flex items-center gap-2 mb-2">
-              <div className="h-8 w-8 rounded-lg glass-orb grid place-items-center">
-                <Users className="h-4 w-4 text-primary-foreground" />
-              </div>
-              <div>
-                <div className="text-xs text-muted-foreground">Active RUPP students</div>
-                <div className="text-lg font-bold leading-none">12,400+</div>
-              </div>
-            </div>
-            <div className="text-[11px] text-muted-foreground">across 8 faculties & institutes</div>
-          </motion.div>
+          <span className="premium-badge">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] animate-pulse" />
+            Royal University of Phnom Penh
+          </span>
+        </motion.div>
+
+        <motion.h1
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.05 }}
+          className="premium-display mt-6"
+          style={{ fontFamily: 'var(--font-inter)' }}
+        >
+          Manage Final Year Projects
+          <br />
+          <span className="text-[#10B981]">beautifully.</span>
+        </motion.h1>
+
+        <motion.p
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.15 }}
+          className="premium-body mx-auto mt-6"
+          style={{ fontFamily: 'var(--font-inter)' }}
+        >
+          One platform for every RUPP faculty. Project proposals, weekly reports, real-time messaging, calendar, analytics — designed to bring students, supervisors, and administrators together.
+        </motion.p>
+
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.25 }}
+          className="mt-8 flex flex-col sm:flex-row gap-3 justify-center"
+        >
+          <button onClick={() => navigate('dashboard')} className="btn-premium-primary flex items-center gap-2" style={{ fontFamily: 'var(--font-inter)' }}>
+            Open Dashboard <ArrowRight className="h-4 w-4 btn-arrow" />
+          </button>
+          <button onClick={() => navigate('news')} className="btn-premium-secondary" style={{ fontFamily: 'var(--font-inter)' }}>
+            Read Campus News
+          </button>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.6, delay: 0.4 }}
+          className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-[#94A3B8]"
+          style={{ fontFamily: 'var(--font-inter)' }}
+        >
+          <div className="flex items-center gap-1.5"><Check className="h-4 w-4 text-[#22C55E]" /> Free for students</div>
+          <div className="flex items-center gap-1.5"><Check className="h-4 w-4 text-[#22C55E]" /> One RUPP login</div>
+          <div className="flex items-center gap-1.5"><Check className="h-4 w-4 text-[#22C55E]" /> 8 faculties</div>
         </motion.div>
       </div>
+
+      {/* Image collage */}
+      <motion.div
+        initial={{ opacity: 0, y: 40, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.8, delay: 0.4 }}
+        className="relative max-w-5xl mx-auto px-4 sm:px-6 mt-16"
+      >
+        <div className="grid grid-cols-12 gap-3 sm:gap-4">
+          <div className="col-span-7 row-span-2 rounded-2xl overflow-hidden border border-[#2A3441] shadow-2xl">
+            <SmartImage src={img('1517694712202-14dd9538aa97', 1200, 700)} alt="RUPP Campus" className="aspect-[16/9]" />
+          </div>
+          <div className="col-span-5 rounded-2xl overflow-hidden border border-[#2A3441] shadow-xl">
+            <SmartImage src={img('1523050854058-8df90110c9f1', 600, 400)} alt="Library" className="aspect-[3/2]" />
+          </div>
+          <div className="col-span-5 rounded-2xl overflow-hidden border border-[#2A3441] shadow-xl">
+            <SmartImage src={img('1540575467063-178a50c2df87', 600, 400)} alt="Event" className="aspect-[3/2]" />
+          </div>
+        </div>
+      </motion.div>
     </section>
   )
 }
 
+// ── Trusted by strip ──
 function TrustedBy() {
   return (
-    <section className="py-10 bg-muted/20 border-y border-border">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-5">
+    <section className="py-8 border-y border-[#2A3441]/40">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="text-center text-xs font-semibold uppercase tracking-wider text-[#94A3B8] mb-4" style={{ fontFamily: 'var(--font-inter)' }}>
           Used across every faculty at RUPP
         </div>
-        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 opacity-70">
+        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
           {['ITE', 'IISPP', 'IFL', 'FOS', 'FOE', 'FDS', 'Education', 'FSSH'].map((p) => (
-            <span key={p} className="text-base sm:text-lg font-bold tracking-tight">{p}</span>
+            <span key={p} className="text-base sm:text-lg font-bold tracking-tight text-[#94A3B8]/60 hover:text-[#94A3B8] transition-colors" style={{ fontFamily: 'var(--font-inter)' }}>{p}</span>
           ))}
         </div>
       </div>
@@ -166,30 +170,41 @@ function TrustedBy() {
   )
 }
 
+// ── Features ──
 function Features() {
   return (
-    <section id="features" className="py-20 lg:py-28 scroll-mt-24">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <SectionHeading
-          align="center"
-          eyebrow="Everything you need"
-          title="One platform for the entire campus"
-          description="From research projects to campus news, RUPP ProjectFlow brings every academic workflow into a single, beautifully designed workspace."
-        />
-        <div className="mt-12 grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+    <section className="premium-section">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5 }}
+          className="text-center mb-12"
+        >
+          <div className="premium-eyebrow mb-3" style={{ fontFamily: 'var(--font-inter)' }}>Everything you need</div>
+          <h2 className="premium-heading" style={{ fontFamily: 'var(--font-inter)' }}>One platform for the entire campus</h2>
+          <p className="premium-body mx-auto mt-4" style={{ fontFamily: 'var(--font-inter)' }}>
+            From research projects to campus news, ProjectFlow brings every academic workflow into a single, beautifully designed workspace.
+          </p>
+        </motion.div>
+
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {FEATURES.map((f, i) => (
             <motion.div
               key={f.title}
               initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: i * 0.05 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.4, delay: i * 0.05 }}
             >
-              <div className="liquid-glass liquid-glass-hover rounded-xl p-6 h-full">
-                <div className="h-11 w-11 rounded-xl bg-primary/10 text-primary grid place-items-center mb-4">
-                  <f.icon className="h-5 w-5" />
+              <div className="premium-card p-6 h-full">
+                <div className="premium-card-inner-glow" />
+                <div className="premium-icon h-11 w-11 rounded-xl bg-[#10B981]/10 grid place-items-center mb-4">
+                  <f.icon className="h-5 w-5 text-[#10B981]" />
                 </div>
-                <h3 className="font-semibold text-lg mb-1.5">{f.title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{f.desc}</p>
+                <h3 className="font-semibold text-lg mb-1.5 text-[#F8FAFC]" style={{ fontFamily: 'var(--font-inter)' }}>{f.title}</h3>
+                <p className="text-sm text-[#94A3B8] leading-relaxed" style={{ fontFamily: 'var(--font-inter)' }}>{f.desc}</p>
               </div>
             </motion.div>
           ))}
@@ -199,24 +214,31 @@ function Features() {
   )
 }
 
+// ── Statistics ──
 function Stats() {
   return (
-    <section className="py-16 bg-muted/30 border-y border-border">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+    <section className="premium-section border-y border-[#2A3441]/40">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {STATS.map((s, i) => (
             <motion.div
               key={s.label}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: i * 0.08 }}
-              className="text-center sm:text-left"
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.4, delay: i * 0.08 }}
             >
-              <div className="flex items-end gap-3 justify-center sm:justify-start">
-                <AnimatedCounter value={s.value} suffix={s.suffix} className="text-4xl lg:text-5xl font-bold tracking-tight text-foreground" />
-                <Sparkline data={s.spark} className="text-primary mb-2" width={64} height={24} />
+              <div className="premium-stat-card">
+                <div className="flex items-end justify-between mb-1">
+                  <AnimatedCounter value={s.value} suffix={s.suffix} className="text-3xl lg:text-4xl font-bold tracking-tight text-[#F8FAFC]" />
+                  <Sparkline data={s.spark} />
+                </div>
+                <div className="flex items-center gap-2 mt-1">
+                  <span className="text-xs font-medium text-[#22C55E]">{s.trend}</span>
+                  <span className="text-xs text-[#94A3B8]">{s.label}</span>
+                </div>
+                <div className="text-[11px] text-[#94A3B8]/70 mt-0.5">{s.desc}</div>
               </div>
-              <div className="mt-1 text-sm text-muted-foreground">{s.label}</div>
             </motion.div>
           ))}
         </div>
@@ -225,10 +247,11 @@ function Stats() {
   )
 }
 
+// ── News section ──
 interface ContentItem {
   id: string; type: string; title: string; excerpt: string; coverImage: string
   authorName: string; authorAvatar: string; readTime: number; createdAt: string
-  eventDate: string | null; eventLocation: string | null; category: string
+  category: string
 }
 
 function NewsSection() {
@@ -236,45 +259,45 @@ function NewsSection() {
   const { data } = useFetch<{ items: ContentItem[] }>('/api/contents?type=NEWS&limit=3')
   const items = data?.items ?? []
   return (
-    <section id="news" className="py-20 lg:py-28 scroll-mt-24">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+    <section className="premium-section">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
         <div className="flex items-end justify-between gap-4 mb-10">
-          <SectionHeading
-            eyebrow="Latest news"
-            title="What's happening at RUPP"
-            description="Stay informed with the latest news, breakthroughs, and stories from across campus."
-          />
-          <Button variant="ghost" onClick={() => navigate('news')} className="hidden sm:inline-flex shrink-0">
-            View all <ChevronRight className="h-4 w-4 ml-1" />
-          </Button>
+          <div>
+            <div className="premium-eyebrow mb-2" style={{ fontFamily: 'var(--font-inter)' }}>Latest news</div>
+            <h2 className="premium-heading" style={{ fontFamily: 'var(--font-inter)' }}>What's happening at RUPP</h2>
+          </div>
+          <button onClick={() => navigate('news')} className="hidden sm:flex items-center gap-1 text-sm text-[#10B981] hover:gap-2 transition-all" style={{ fontFamily: 'var(--font-inter)' }}>
+            View all <ChevronRight className="h-4 w-4" />
+          </button>
         </div>
-        <div className="grid md:grid-cols-3 gap-6">
+        <div className="grid md:grid-cols-3 gap-5">
           {items.map((n, i) => (
             <motion.button
               key={n.id}
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: i * 0.08 }}
+              transition={{ duration: 0.4, delay: i * 0.06 }}
               onClick={() => navigate('news-detail', { id: n.id })}
               className="text-left group"
             >
-              <Card className="overflow-hidden h-full hover:shadow-lg hover:-translate-y-1 transition-all duration-300 border-border/60">
+              <div className="premium-card overflow-hidden h-full">
+                <div className="premium-card-inner-glow" />
                 <SmartImage src={n.coverImage} alt={n.title} className="aspect-[16/9]" />
-                <CardContent className="p-5">
-                  <Badge variant="secondary" className="mb-3 bg-primary/10 text-primary hover:bg-primary/15">{n.category}</Badge>
-                  <h3 className="font-semibold text-lg leading-snug mb-2 group-hover:text-primary transition-colors line-clamp-2">{n.title}</h3>
-                  <p className="text-sm text-muted-foreground line-clamp-2 mb-4">{n.excerpt}</p>
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <Avatar className="h-6 w-6"><AvatarImage src={n.authorAvatar} /><AvatarFallback>{n.authorName[0]}</AvatarFallback></Avatar>
-                    <span className="font-medium text-foreground">{n.authorName}</span>
+                <div className="p-5">
+                  <span className="inline-block text-[11px] font-medium text-[#10B981] bg-[#10B981]/10 px-2 py-0.5 rounded-full mb-3" style={{ fontFamily: 'var(--font-inter)' }}>{n.category}</span>
+                  <h3 className="font-semibold text-base leading-snug mb-2 text-[#F8FAFC] group-hover:text-[#10B981] transition-colors line-clamp-2" style={{ fontFamily: 'var(--font-inter)' }}>{n.title}</h3>
+                  <p className="text-sm text-[#94A3B8] line-clamp-2 mb-3" style={{ fontFamily: 'var(--font-inter)' }}>{n.excerpt}</p>
+                  <div className="flex items-center gap-2 text-xs text-[#94A3B8]" style={{ fontFamily: 'var(--font-inter)' }}>
+                    <Avatar className="h-5 w-5"><AvatarImage src={n.authorAvatar} /><AvatarFallback>{n.authorName[0]}</AvatarFallback></Avatar>
+                    <span className="font-medium text-[#F8FAFC]">{n.authorName}</span>
                     <span>·</span>
                     <span>{format(new Date(n.createdAt), 'MMM d')}</span>
                     <span>·</span>
                     <span>{n.readTime} min</span>
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             </motion.button>
           ))}
         </div>
@@ -283,45 +306,46 @@ function NewsSection() {
   )
 }
 
+// ── Events section ──
 function EventsSection() {
   const { navigate } = useAppStore()
   const { data } = useFetch<{ items: ContentItem[] }>('/api/contents?type=EVENT&limit=4')
   const items = data?.items ?? []
   return (
-    <section id="events" className="py-20 lg:py-28 bg-muted/30 border-y border-border scroll-mt-24">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <SectionHeading
-          align="center"
-          eyebrow="Upcoming events"
-          title="Mark your calendar"
-          description="Talks, workshops, hackathons, and conferences happening soon across RUPP."
-        />
-        <div className="mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+    <section className="premium-section border-y border-[#2A3441]/40">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="text-center mb-12">
+          <div className="premium-eyebrow mb-2" style={{ fontFamily: 'var(--font-inter)' }}>Upcoming events</div>
+          <h2 className="premium-heading" style={{ fontFamily: 'var(--font-inter)' }}>Mark your calendar</h2>
+        </div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {items.map((e, i) => (
-            <motion.div
+            <motion.button
               key={e.id}
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: i * 0.06 }}
+              transition={{ duration: 0.4, delay: i * 0.06 }}
+              onClick={() => navigate('news-detail', { id: e.id })}
+              className="text-left group"
             >
-              <Card className="overflow-hidden h-full hover:shadow-lg hover:-translate-y-1 transition-all cursor-pointer border-border/60" onClick={() => navigate('news-detail', { id: e.id })}>
+              <div className="premium-card overflow-hidden h-full">
+                <div className="premium-card-inner-glow" />
                 <div className="relative">
                   <SmartImage src={e.coverImage} alt={e.title} className="aspect-[4/3]" />
                   {e.eventDate && (
-                    <div className="absolute top-3 left-3 rounded-lg bg-background/90 backdrop-blur px-2.5 py-1.5 text-center shadow">
-                      <div className="text-xs font-semibold uppercase text-primary leading-none">{format(new Date(e.eventDate), 'MMM')}</div>
-                      <div className="text-lg font-bold leading-none mt-0.5">{format(new Date(e.eventDate), 'd')}</div>
+                    <div className="absolute top-3 left-3 rounded-lg bg-[#0B0F14]/90 backdrop-blur px-2.5 py-1.5 text-center shadow-lg">
+                      <div className="text-xs font-semibold uppercase text-[#F59E0B] leading-none">{format(new Date(e.eventDate), 'MMM')}</div>
+                      <div className="text-lg font-bold text-[#F8FAFC] leading-none mt-0.5">{format(new Date(e.eventDate), 'd')}</div>
                     </div>
                   )}
                 </div>
-                <CardContent className="p-4">
-                  <Badge variant="secondary" className="mb-2 bg-accent/15 text-accent-foreground">{e.category}</Badge>
-                  <h3 className="font-semibold leading-snug mb-1 line-clamp-2">{e.title}</h3>
-                  {e.eventLocation && <p className="text-xs text-muted-foreground">{e.eventLocation}</p>}
-                </CardContent>
-              </Card>
-            </motion.div>
+                <div className="p-4">
+                  <span className="inline-block text-[11px] font-medium text-[#F59E0B] bg-[#F59E0B]/10 px-2 py-0.5 rounded-full mb-2" style={{ fontFamily: 'var(--font-inter)' }}>{e.category}</span>
+                  <h3 className="font-semibold text-sm leading-snug line-clamp-2 text-[#F8FAFC]" style={{ fontFamily: 'var(--font-inter)' }}>{e.title}</h3>
+                </div>
+              </div>
+            </motion.button>
           ))}
         </div>
       </div>
@@ -329,9 +353,10 @@ function EventsSection() {
   )
 }
 
+// ── Projects section ──
 interface ProjectItem {
   id: string; title: string; description: string; coverImage: string
-  status: string; progress: number; supervisorName: string
+  progress: number; supervisorName: string
 }
 
 function ProjectsSection() {
@@ -339,37 +364,47 @@ function ProjectsSection() {
   const { data } = useFetch<{ items: ProjectItem[] }>('/api/projects?featured=true&limit=3')
   const items = data?.items ?? []
   return (
-    <section className="py-20 lg:py-28">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <SectionHeading
-          eyebrow="Project showcase"
-          title="Research that pushes boundaries"
-          description="A glimpse of the groundbreaking work happening across RUPP faculties and institutes."
-        />
-        <div className="mt-12 grid md:grid-cols-3 gap-6">
+    <section className="premium-section">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="text-center mb-12">
+          <div className="premium-eyebrow mb-2" style={{ fontFamily: 'var(--font-inter)' }}>Project showcase</div>
+          <h2 className="premium-heading" style={{ fontFamily: 'var(--font-inter)' }}>Research that pushes boundaries</h2>
+        </div>
+        <div className="grid md:grid-cols-3 gap-5">
           {items.map((p, i) => (
             <motion.button
               key={p.id}
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: i * 0.08 }}
+              transition={{ duration: 0.4, delay: i * 0.08 }}
               onClick={() => navigate('project-detail', { id: p.id })}
               className="text-left group"
             >
-              <Card className="overflow-hidden h-full hover:shadow-xl hover:-translate-y-1 transition-all border-border/60">
+              <div className="premium-card overflow-hidden h-full">
+                <div className="premium-card-inner-glow" />
                 <div className="relative">
                   <SmartImage src={p.coverImage} alt={p.title} className="aspect-[16/10]" />
-                  <div className="absolute bottom-3 right-3 rounded-full bg-background/90 backdrop-blur p-1 shadow">
-                    <ProgressRing value={p.progress} size={48} stroke={4} />
+                  <div className="absolute bottom-3 right-3 rounded-full bg-[#0B0F14]/90 backdrop-blur p-1 shadow-lg">
+                    <div className="relative h-12 w-12 grid place-items-center">
+                      <svg width="48" height="48" className="-rotate-90">
+                        <circle cx="24" cy="24" r="20" fill="none" stroke="#2A3441" strokeWidth="3" />
+                        <circle cx="24" cy="24" r="20" fill="none" stroke="#10B981" strokeWidth="3" strokeLinecap="round"
+                          strokeDasharray={2 * Math.PI * 20}
+                          strokeDashoffset={2 * Math.PI * 20 * (1 - p.progress / 100)}
+                          style={{ transition: 'stroke-dashoffset 0.7s ease' }}
+                        />
+                      </svg>
+                      <span className="absolute text-xs font-bold text-[#F8FAFC]">{p.progress}%</span>
+                    </div>
                   </div>
                 </div>
-                <CardContent className="p-5">
-                  <h3 className="font-semibold text-lg leading-snug mb-2 group-hover:text-primary transition-colors line-clamp-2">{p.title}</h3>
-                  <p className="text-sm text-muted-foreground line-clamp-2 mb-3">{p.description}</p>
-                  <div className="text-xs text-muted-foreground">Supervised by <span className="font-medium text-foreground">{p.supervisorName}</span></div>
-                </CardContent>
-              </Card>
+                <div className="p-5">
+                  <h3 className="font-semibold text-base leading-snug mb-2 text-[#F8FAFC] group-hover:text-[#10B981] transition-colors line-clamp-2" style={{ fontFamily: 'var(--font-inter)' }}>{p.title}</h3>
+                  <p className="text-sm text-[#94A3B8] line-clamp-2 mb-3" style={{ fontFamily: 'var(--font-inter)' }}>{p.description}</p>
+                  <div className="text-xs text-[#94A3B8]" style={{ fontFamily: 'var(--font-inter)' }}>Supervised by <span className="font-medium text-[#F8FAFC]">{p.supervisorName}</span></div>
+                </div>
+              </div>
             </motion.button>
           ))}
         </div>
@@ -378,22 +413,20 @@ function ProjectsSection() {
   )
 }
 
-interface DeptItem { id: string; name: string; coverImage: string; description: string; studentCount: number }
-
+// ── Departments strip ──
+interface DeptItem { id: string; name: string; coverImage: string; studentCount: number }
 function DepartmentsSection() {
   const { navigate } = useAppStore()
   const { data } = useFetch<{ items: DeptItem[] }>('/api/departments')
   const items = (data?.items ?? []).slice(0, 8)
   return (
-    <section id="faculties" className="py-20 lg:py-28 bg-muted/30 border-y border-border scroll-mt-24">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <SectionHeading
-          align="center"
-          eyebrow="Faculties & Institutes"
-          title="A home for every discipline"
-          description="Each RUPP faculty and institute gets a rich profile with faculty, projects, news, and research highlights."
-        />
-        <div className="mt-12 grid grid-cols-2 md:grid-cols-4 gap-4">
+    <section className="premium-section border-y border-[#2A3441]/40">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="text-center mb-12">
+          <div className="premium-eyebrow mb-2" style={{ fontFamily: 'var(--font-inter)' }}>Faculties & Institutes</div>
+          <h2 className="premium-heading" style={{ fontFamily: 'var(--font-inter)' }}>A home for every discipline</h2>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {items.map((d, i) => (
             <motion.button
               key={d.id}
@@ -402,15 +435,16 @@ function DepartmentsSection() {
               viewport={{ once: true }}
               transition={{ duration: 0.4, delay: i * 0.05 }}
               onClick={() => navigate('department-detail', { id: d.id })}
-              className="group text-left"
+              className="text-left group"
             >
-              <Card className="overflow-hidden hover:shadow-lg hover:-translate-y-1 transition-all border-border/60">
+              <div className="premium-card overflow-hidden">
+                <div className="premium-card-inner-glow" />
                 <SmartImage src={d.coverImage} alt={d.name} className="aspect-square" />
-                <CardContent className="p-3">
-                  <div className="font-semibold text-sm leading-tight line-clamp-2 group-hover:text-primary transition-colors">{d.name}</div>
-                  <div className="text-[11px] text-muted-foreground mt-1">{d.studentCount.toLocaleString()} students</div>
-                </CardContent>
-              </Card>
+                <div className="p-3">
+                  <div className="font-semibold text-sm leading-tight line-clamp-2 text-[#F8FAFC] group-hover:text-[#10B981] transition-colors" style={{ fontFamily: 'var(--font-inter)' }}>{d.name}</div>
+                  <div className="text-[11px] text-[#94A3B8] mt-1" style={{ fontFamily: 'var(--font-inter)' }}>{d.studentCount.toLocaleString()} students</div>
+                </div>
+              </div>
             </motion.button>
           ))}
         </div>
@@ -419,6 +453,7 @@ function DepartmentsSection() {
   )
 }
 
+// ── Testimonials ──
 function Testimonials() {
   const { data } = useFetch<{ items: { id: string; quote: string; author: string; role: string; avatar: string }[] }>('/api/testimonials')
   const items = data?.items ?? []
@@ -431,23 +466,24 @@ function Testimonials() {
   if (!items.length) return null
   const cur = items[idx]
   return (
-    <section className="py-20 lg:py-28">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center">
-        <Quote className="h-12 w-12 mx-auto text-primary/30 mb-6" />
+    <section className="premium-section">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 text-center">
+        <Quote className="h-10 w-10 mx-auto text-[#10B981]/30 mb-6" />
         <motion.blockquote
           key={cur.id}
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="text-2xl sm:text-3xl font-medium leading-relaxed tracking-tight"
+          className="text-xl sm:text-2xl font-medium leading-relaxed tracking-tight text-[#F8FAFC]"
+          style={{ fontFamily: 'var(--font-inter)' }}
         >
-          "{cur.quote}"
+          &ldquo;{cur.quote}&rdquo;
         </motion.blockquote>
         <div className="mt-8 flex items-center justify-center gap-3">
-          <Avatar className="h-12 w-12"><AvatarImage src={cur.avatar} /><AvatarFallback>{cur.author[0]}</AvatarFallback></Avatar>
+          <Avatar className="h-11 w-11"><AvatarImage src={cur.avatar} /><AvatarFallback>{cur.author[0]}</AvatarFallback></Avatar>
           <div className="text-left">
-            <div className="font-semibold">{cur.author}</div>
-            <div className="text-sm text-muted-foreground">{cur.role}</div>
+            <div className="font-semibold text-[#F8FAFC]" style={{ fontFamily: 'var(--font-inter)' }}>{cur.author}</div>
+            <div className="text-sm text-[#94A3B8]" style={{ fontFamily: 'var(--font-inter)' }}>{cur.role}</div>
           </div>
         </div>
         <div className="mt-6 flex justify-center gap-1.5">
@@ -455,7 +491,7 @@ function Testimonials() {
             <button
               key={i}
               onClick={() => setIdx(i)}
-              className={cn('h-1.5 rounded-full transition-all', i === idx ? 'w-6 bg-primary' : 'w-1.5 bg-muted-foreground/30')}
+              className={cn('h-1.5 rounded-full transition-all', i === idx ? 'w-6 bg-[#10B981]' : 'w-1.5 bg-[#2A3441]')}
             />
           ))}
         </div>
@@ -464,41 +500,53 @@ function Testimonials() {
   )
 }
 
+// ── FAQ ──
 function FAQ() {
   return (
-    <section id="faq" className="py-20 lg:py-28 bg-muted/30 border-y border-border scroll-mt-24">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6">
-        <SectionHeading
-          align="center"
-          eyebrow="FAQ"
-          title="Frequently asked questions"
-          description="Everything you need to know about RUPP ProjectFlow. Can't find an answer? Talk to our team."
-        />
-        <Accordion type="single" collapsible className="mt-10">
+    <section className="premium-section border-t border-[#2A3441]/40">
+      <div className="max-w-2xl mx-auto px-4 sm:px-6">
+        <div className="text-center mb-10">
+          <div className="premium-eyebrow mb-2" style={{ fontFamily: 'var(--font-inter)' }}>FAQ</div>
+          <h2 className="premium-heading" style={{ fontFamily: 'var(--font-inter)' }}>Frequently asked questions</h2>
+        </div>
+        <div className="space-y-3">
           {FAQS.map((f, i) => (
-            <AccordionItem key={i} value={`item-${i}`}>
-              <AccordionTrigger className="text-left text-base">{f.q}</AccordionTrigger>
-              <AccordionContent className="text-muted-foreground leading-relaxed">{f.a}</AccordionContent>
-            </AccordionItem>
+            <motion.div
+              key={i}
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.3, delay: i * 0.04 }}
+            >
+              <div className="premium-card p-5">
+                <div className="premium-card-inner-glow" />
+                <details className="group">
+                  <summary className="font-medium text-[#F8FAFC] cursor-pointer flex items-center justify-between list-none" style={{ fontFamily: 'var(--font-inter)' }}>
+                    {f.q}
+                    <ChevronRight className="h-4 w-4 text-[#94A3B8] group-open:rotate-90 transition-transform shrink-0 ml-2" />
+                  </summary>
+                  <p className="mt-3 text-sm text-[#94A3B8] leading-relaxed" style={{ fontFamily: 'var(--font-inter)' }}>{f.a}</p>
+                </details>
+              </div>
+            </motion.div>
           ))}
-        </Accordion>
+        </div>
       </div>
     </section>
   )
 }
 
+// ── Partners ──
 function Partners() {
   return (
-    <section className="py-16">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-6">
-          RUPP students go on to internships & careers at
+    <section className="py-12">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="text-center text-xs font-semibold uppercase tracking-wider text-[#94A3B8] mb-4" style={{ fontFamily: 'var(--font-inter)' }}>
+          RUPP students go on to internships &amp; careers at
         </div>
-        <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-8 gap-6 items-center">
+        <div className="flex flex-wrap items-center justify-center gap-6">
           {['Ministry of Education', 'ACLEDDA', 'ABA Bank', 'Smart Axiata', 'UNDP', 'WHO', 'USAID', 'JICA'].map((p) => (
-            <div key={p} className="text-center text-xs sm:text-sm font-bold tracking-tight opacity-50 grayscale hover:opacity-100 hover:grayscale-0 transition-all">
-              {p}
-            </div>
+            <div key={p} className="text-xs sm:text-sm font-bold tracking-tight text-[#94A3B8]/40 hover:text-[#94A3B8]/70 transition-colors" style={{ fontFamily: 'var(--font-inter)' }}>{p}</div>
           ))}
         </div>
       </div>
@@ -506,29 +554,24 @@ function Partners() {
   )
 }
 
+// ── Final CTA ──
 function FinalCTA() {
   const { navigate } = useAppStore()
   return (
-    <section className="py-20 lg:py-28">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="relative overflow-hidden rounded-3xl liquid-glass-primary p-10 sm:p-16">
-          <div className="absolute inset-0 bg-dots opacity-20" />
-          <div className="absolute -top-20 -right-20 h-64 w-64 rounded-full glass-orb blur-2xl opacity-60 animate-float" />
-          <div className="relative max-w-2xl">
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground">
-              Ready to bring RUPP together?
-            </h2>
-            <p className="mt-4 text-base sm:text-lg text-muted-foreground">
-              Join thousands of RUPP students, lecturers, and staff already using RUPP ProjectFlow. Free for the entire university community — sign in with your RUPP account.
-            </p>
-            <div className="mt-8 flex flex-col sm:flex-row gap-3">
-              <Button size="lg" onClick={() => navigate('dashboard')} className="h-12 px-6 text-base bg-primary text-primary-foreground">
-                Open dashboard <ArrowRight className="h-4 w-4 ml-2" />
-              </Button>
-              <Button size="lg" variant="outline" onClick={() => navigate('news')} className="h-12 px-6 text-base">
-                Browse campus news
-              </Button>
-            </div>
+    <section className="premium-section">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6">
+        <div className="premium-cta p-10 sm:p-16 text-center">
+          <h2 className="premium-heading relative z-10" style={{ fontFamily: 'var(--font-inter)' }}>Ready to bring RUPP together?</h2>
+          <p className="premium-body mx-auto mt-4 relative z-10" style={{ fontFamily: 'var(--font-inter)' }}>
+            Join thousands of RUPP students, lecturers, and staff already using ProjectFlow. Free for the entire university community.
+          </p>
+          <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center relative z-10">
+            <button onClick={() => navigate('dashboard')} className="btn-premium-primary flex items-center gap-2" style={{ fontFamily: 'var(--font-inter)' }}>
+              Open Dashboard <ArrowRight className="h-4 w-4 btn-arrow" />
+            </button>
+            <button onClick={() => navigate('news')} className="btn-premium-secondary" style={{ fontFamily: 'var(--font-inter)' }}>
+              Browse Campus News
+            </button>
           </div>
         </div>
       </div>
@@ -536,6 +579,7 @@ function FinalCTA() {
   )
 }
 
+// ── Main export ──
 export function LandingView() {
   return (
     <MarketingShell>
