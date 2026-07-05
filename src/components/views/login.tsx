@@ -8,15 +8,12 @@ import {
 } from 'lucide-react'
 import { useAppStore, type Role, type AuthUser } from '@/lib/store'
 import { useTheme } from 'next-themes'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Card, CardContent } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
+import { toast } from 'sonner'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { toast } from 'sonner'
 
 const img = (q: string, w = 1200, h = 800) =>
   `https://images.unsplash.com/photo-${q}?auto=format&fit=crop&w=${w}&h=${h}&q=80`
@@ -40,27 +37,27 @@ const ROLE_OPTIONS: RoleOption[] = [
     icon: GraduationCap,
     email: 'student@rupp.edu.kh',
     password: 'student123',
-    color: 'bg-info/15 text-info',
+    color: 'text-[#10B981]',
     features: ['View your projects & deadlines', 'Browse news & events', 'Track your analytics', 'Join meetings & comment'],
   },
   {
     id: 'SUPERVISOR',
     title: 'Supervisor',
-    subtitle: 'For lecturers & supervisors',
+    subtitle: 'For lecturers',
     icon: Users,
     email: 'supervisor@rupp.edu.kh',
     password: 'supervisor123',
-    color: 'bg-accent/15 text-accent-foreground',
+    color: 'text-[#F59E0B]',
     features: ['Supervise student projects', 'Approve weekly reports', 'Schedule defenses', 'Manage your research group'],
   },
   {
     id: 'ADMIN',
     title: 'Administrator',
-    subtitle: 'For RUPP IT office',
+    subtitle: 'For IT office',
     icon: ShieldCheck,
     email: 'admin@rupp.edu.kh',
     password: 'admin123',
-    color: 'bg-destructive/15 text-destructive',
+    color: 'text-[#EF4444]',
     features: ['Manage all users & faculties', 'Moderate content', 'Campus-wide analytics', 'Platform settings'],
   },
 ]
@@ -73,9 +70,9 @@ function ThemeToggle() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-lg liquid-glass">
+        <button className="h-9 w-9 grid place-items-center rounded-lg saas-text-2 hover:saas-text hover:bg-[var(--saas-border)]/30 transition-colors">
           {theme === 'dark' ? <Moon className="h-4 w-4" /> : theme === 'system' ? <Monitor className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-        </Button>
+        </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={() => setTheme('light')}><Sun className="h-4 w-4 mr-2" /> Light</DropdownMenuItem>
@@ -132,39 +129,37 @@ export function LoginView() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Top nav */}
-      <header className="px-3 sm:px-4 pt-3">
-        <div className="max-w-7xl mx-auto rounded-2xl liquid-glass">
-          <div className="h-14 flex items-center gap-2 px-3 sm:px-4">
-            <button onClick={() => navigate('landing')} className="flex items-center gap-2 min-w-0 shrink-0">
-              <div className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-primary to-accent text-primary-foreground shadow-sm shrink-0">
-                <Sparkles className="h-4 w-4" />
-              </div>
-              <div className="leading-tight text-left min-w-0">
-                <div className="font-bold text-sm tracking-tight truncate">RUPP ProjectFlow</div>
-                <div className="text-[10px] text-muted-foreground uppercase tracking-wider truncate hidden min-[400px]:block">Royal University of Phnom Penh</div>
-              </div>
-            </button>
-            <div className="ml-auto flex items-center gap-1.5 shrink-0">
-              <ThemeToggle />
-              <Button variant="ghost" size="sm" onClick={() => navigate('landing')} className="hidden sm:inline-flex shrink-0">
-                Back to home
-              </Button>
+    <div className="saas-bg min-h-screen flex flex-col" style={{ fontFamily: 'var(--font-inter)' }}>
+      {/* Solid nav */}
+      <header className="saas-nav sticky top-0 z-40">
+        <div className="max-w-6xl mx-auto h-16 flex items-center gap-3 px-4 sm:px-6">
+          <button onClick={() => navigate('landing')} className="flex items-center gap-2.5 shrink-0">
+            <div className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-[#10B981] to-[#F59E0B] shrink-0">
+              <Sparkles className="h-4 w-4 text-white" />
             </div>
+            <div className="leading-tight min-w-0">
+              <div className="font-bold text-sm tracking-tight saas-text truncate">ProjectFlow</div>
+              <div className="text-[10px] saas-text-2 truncate">Royal University of Phnom Penh</div>
+            </div>
+          </button>
+          <div className="ml-auto flex items-center gap-1.5 shrink-0">
+            <ThemeToggle />
+            <button onClick={() => navigate('landing')} className="text-sm saas-text-2 hover:saas-text px-3 py-2 transition-colors hidden sm:block">
+              Back to home
+            </button>
           </div>
         </div>
       </header>
 
       <main className="flex-1 grid lg:grid-cols-2">
-        {/* Left: hero image / branding */}
-        <div className="relative hidden lg:block overflow-hidden">
+        {/* Left: branding panel */}
+        <div className="relative hidden lg:flex overflow-hidden">
           <img
             src={img('1517245386807-bb43f82c33c4', 1200, 1400)}
             alt="RUPP Campus"
             className="absolute inset-0 h-full w-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-tr from-primary/80 via-primary/40 to-accent/30" />
+          <div className="absolute inset-0" style={{ background: 'linear-gradient(135deg, rgba(11,15,20,0.85), rgba(16,185,129,0.3) 50%, rgba(245,158,11,0.2))' }} />
           <div className="absolute inset-0 flex flex-col justify-end p-12">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -172,29 +167,27 @@ export function LoginView() {
               transition={{ duration: 0.6 }}
               className="text-white max-w-md"
             >
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/15 backdrop-blur px-3 py-1 text-xs font-medium mb-4">
-                <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
-                One platform for all 8 RUPP faculties
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/20 px-3 py-1 text-xs font-medium mb-4" style={{ background: 'rgba(255,255,255,0.08)' }}>
+                <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] animate-pulse" />
+                Manage. Collaborate. Graduate.
               </div>
-              <h2 className="text-4xl font-bold leading-tight mb-3">
-                Welcome back to RUPP ProjectFlow.
+              <h2 className="text-4xl font-bold leading-tight mb-3" style={{ letterSpacing: '-0.02em' }}>
+                Welcome back to ProjectFlow.
               </h2>
-              <p className="text-white/80 text-lg leading-relaxed">
+              <p className="text-white/70 text-lg leading-relaxed">
                 Sign in with your RUPP account to access your dashboard, projects, news, and analytics.
               </p>
-              <div className="mt-6 grid grid-cols-3 gap-3 text-center">
-                <div className="rounded-xl bg-white/10 backdrop-blur p-3">
-                  <div className="text-2xl font-bold">12,400+</div>
-                  <div className="text-[11px] text-white/70 uppercase tracking-wider">Students</div>
-                </div>
-                <div className="rounded-xl bg-white/10 backdrop-blur p-3">
-                  <div className="text-2xl font-bold">860+</div>
-                  <div className="text-[11px] text-white/70 uppercase tracking-wider">Projects</div>
-                </div>
-                <div className="rounded-xl bg-white/10 backdrop-blur p-3">
-                  <div className="text-2xl font-bold">8</div>
-                  <div className="text-[11px] text-white/70 uppercase tracking-wider">Faculties</div>
-                </div>
+              <div className="mt-8 grid grid-cols-3 gap-3 text-center">
+                {[
+                  { value: '12,400+', label: 'Students' },
+                  { value: '860+', label: 'Projects' },
+                  { value: '8', label: 'Faculties' },
+                ].map((s) => (
+                  <div key={s.label} className="rounded-xl border border-white/10 p-3" style={{ background: 'rgba(255,255,255,0.06)' }}>
+                    <div className="text-2xl font-bold">{s.value}</div>
+                    <div className="text-[11px] text-white/60 uppercase tracking-wider">{s.label}</div>
+                  </div>
+                ))}
               </div>
             </motion.div>
           </div>
@@ -209,8 +202,10 @@ export function LoginView() {
             className="w-full max-w-md"
           >
             <div className="mb-8">
-              <h1 className="text-3xl font-bold tracking-tight">Sign in to your account</h1>
-              <p className="mt-2 text-muted-foreground">
+              <h1 className="text-3xl font-bold tracking-tight saas-text" style={{ fontFamily: 'var(--font-inter)', letterSpacing: '-0.02em' }}>
+                Sign in to your account
+              </h1>
+              <p className="mt-2 saas-text-2" style={{ fontFamily: 'var(--font-inter)' }}>
                 Choose your role and enter your RUPP credentials to continue.
               </p>
             </div>
@@ -227,44 +222,41 @@ export function LoginView() {
                     className={
                       'relative p-3 rounded-xl border-2 transition-all text-left ' +
                       (active
-                        ? 'border-primary bg-primary/5 shadow-sm'
-                        : 'border-border hover:border-primary/40 hover:bg-muted/40')
+                        ? 'border-[#10B981] bg-[color-mix(in_srgb,#10B981_5%,transparent)] shadow-sm'
+                        : 'border-[var(--saas-border)] hover:border-[#10B981]/40 hover:bg-[var(--saas-border)]/20')
                     }
+                    style={{ fontFamily: 'var(--font-inter)' }}
                   >
-                    <r.icon className={'h-5 w-5 mb-1.5 ' + (active ? 'text-primary' : 'text-muted-foreground')} />
-                    <div className="font-semibold text-sm leading-tight">{r.title}</div>
-                    <div className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{r.subtitle}</div>
-                    {active && (
-                      <CheckCircle2 className="absolute top-2 right-2 h-3.5 w-3.5 text-primary" />
-                    )}
+                    <r.icon className={'h-5 w-5 mb-1.5 ' + (active ? 'text-[#10B981]' : 'saas-text-2')} />
+                    <div className="font-semibold text-sm leading-tight saas-text">{r.title}</div>
+                    <div className="text-[10px] saas-text-2 mt-0.5 leading-tight">{r.subtitle}</div>
+                    {active && <CheckCircle2 className="absolute top-2 right-2 h-3.5 w-3.5 text-[#10B981]" />}
                   </button>
                 )
               })}
             </div>
 
             {/* Selected role features */}
-            <Card className="liquid-glass mb-6">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-2 mb-2">
-                  <Badge className={ROLE_OPTIONS.find((r) => r.id === selectedRole)!.color}>
-                    {ROLE_OPTIONS.find((r) => r.id === selectedRole)!.title} access
-                  </Badge>
-                </div>
-                <ul className="space-y-1.5">
-                  {ROLE_OPTIONS.find((r) => r.id === selectedRole)!.features.map((f) => (
-                    <li key={f} className="flex items-start gap-2 text-xs text-muted-foreground">
-                      <CheckCircle2 className="h-3 w-3 text-success mt-0.5 shrink-0" />
-                      {f}
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
+            <div className="saas-card p-4 mb-6">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium" style={{ background: 'color-mix(in srgb, var(--saas-emerald) 10%, transparent)', color: 'var(--saas-emerald)' }}>
+                  {ROLE_OPTIONS.find((r) => r.id === selectedRole)!.title} access
+                </span>
+              </div>
+              <ul className="space-y-1.5">
+                {ROLE_OPTIONS.find((r) => r.id === selectedRole)!.features.map((f) => (
+                  <li key={f} className="flex items-start gap-2 text-xs saas-text-2" style={{ fontFamily: 'var(--font-inter)' }}>
+                    <CheckCircle2 className="h-3 w-3 text-[#22C55E] mt-0.5 shrink-0" />
+                    {f}
+                  </li>
+                ))}
+              </ul>
+            </div>
 
             {/* Login form */}
             <form onSubmit={submit} className="space-y-4">
               <div>
-                <Label htmlFor="email">Email address</Label>
+                <Label htmlFor="email" className="saas-text" style={{ fontFamily: 'var(--font-inter)' }}>Email address</Label>
                 <Input
                   id="email"
                   type="email"
@@ -277,7 +269,7 @@ export function LoginView() {
                 />
               </div>
               <div>
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password" className="saas-text" style={{ fontFamily: 'var(--font-inter)' }}>Password</Label>
                 <div className="relative mt-1.5">
                   <Input
                     id="password"
@@ -292,7 +284,7 @@ export function LoginView() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 saas-text-2 hover:saas-text"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -300,24 +292,29 @@ export function LoginView() {
               </div>
 
               {error && (
-                <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
+                <div className="flex items-center gap-2 p-3 rounded-lg text-sm" style={{ background: 'color-mix(in srgb, #EF4444 8%, transparent)', color: '#EF4444' }}>
                   <AlertCircle className="h-4 w-4 shrink-0" />
                   {error}
                 </div>
               )}
 
-              <Button type="submit" size="lg" className="w-full h-11 bg-primary text-primary-foreground" disabled={loading}>
+              <button
+                type="submit"
+                disabled={loading}
+                className="btn-saas-primary w-full h-11 flex items-center justify-center gap-2"
+                style={{ fontFamily: 'var(--font-inter)' }}
+              >
                 {loading ? (
-                  <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Signing in…</>
+                  <><Loader2 className="h-4 w-4 animate-spin" /> Signing in…</>
                 ) : (
-                  <>Sign in as {ROLE_OPTIONS.find((r) => r.id === selectedRole)!.title} <ArrowRight className="h-4 w-4 ml-2" /></>
+                  <>Sign in as {ROLE_OPTIONS.find((r) => r.id === selectedRole)!.title} <ArrowRight className="h-4 w-4 btn-arrow" /></>
                 )}
-              </Button>
+              </button>
             </form>
 
             {/* Demo accounts helper */}
-            <div className="mt-6 p-4 rounded-xl border border-dashed border-border bg-muted/30">
-              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
+            <div className="mt-6 p-4 rounded-xl border border-dashed border-[var(--saas-border)]" style={{ background: 'color-mix(in srgb, var(--saas-emerald) 3%, transparent)' }}>
+              <div className="text-xs font-semibold uppercase tracking-wider saas-text-2 mb-2" style={{ fontFamily: 'var(--font-inter)' }}>
                 Demo accounts — click to fill
               </div>
               <div className="grid grid-cols-3 gap-2">
@@ -326,18 +323,19 @@ export function LoginView() {
                     key={r.id}
                     onClick={() => fillDemo(r)}
                     type="button"
-                    className="text-left p-2 rounded-lg hover:bg-background transition-colors"
+                    className="text-left p-2 rounded-lg hover:bg-[var(--saas-card)] transition-colors"
+                    style={{ fontFamily: 'var(--font-inter)' }}
                   >
-                    <div className="text-xs font-medium">{r.title}</div>
-                    <div className="text-[10px] text-muted-foreground truncate">{r.email}</div>
+                    <div className="text-xs font-medium saas-text">{r.title}</div>
+                    <div className="text-[10px] saas-text-2 truncate">{r.email}</div>
                   </button>
                 ))}
               </div>
             </div>
 
-            <p className="mt-6 text-center text-xs text-muted-foreground">
+            <p className="mt-6 text-center text-xs saas-text-2" style={{ fontFamily: 'var(--font-inter)' }}>
               By signing in you agree to the RUPP IT acceptable use policy. ·
-              <button onClick={() => navigate('faq')} className="ml-1 text-primary hover:underline">
+              <button onClick={() => navigate('faq')} className="ml-1 saas-text-emerald hover:underline">
                 Need help?
               </button>
             </p>
