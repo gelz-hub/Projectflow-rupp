@@ -667,51 +667,82 @@ function WidgetShell({
 
 /* 1. Weather --------------------------------------------------------- */
 
-const WEATHER_FORECAST = [
-  { time: '13:00', icon: Sun, temp: 25 },
-  { time: '14:00', icon: CloudSun, temp: 26 },
-  { time: '15:00', icon: Cloud, temp: 24 },
-  { time: '16:00', icon: Cloud, temp: 22 },
-]
+// Weather icon mapping
+const WEATHER_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  'sun': Sun,
+  'cloud-sun': CloudSun,
+  'cloud': Cloud,
+  'cloud-rain': Cloud,
+  'cloud-snow': Cloud,
+  'cloud-lightning': Cloud,
+  'cloud-drizzle': Cloud,
+  'fog': Cloud,
+}
+
+interface WeatherData {
+  city: string
+  temperature: number
+  feelsLike: number
+  humidity: number
+  windSpeed: number
+  condition: string
+  icon: string
+  high: number
+  low: number
+}
 
 function WeatherWidget() {
+  const [weather, setWeather] = React.useState<WeatherData | null>(null)
+  const [loading, setLoading] = React.useState(true)
+
+  React.useEffect(() => {
+    fetch('/api/weather')
+      .then(r => r.json())
+      .then(d => { setWeather(d); setLoading(false) })
+      .catch(() => setLoading(false))
+  }, [])
+
+  if (loading || !weather) {
+    return (
+      <WidgetShell title="Weather" icon={Sun} action={<Badge variant="secondary">Live</Badge>}>
+        <div className="rounded-xl bg-muted/40 p-4 animate-shimmer h-32" />
+      </WidgetShell>
+    )
+  }
+
+  const WeatherIcon = WEATHER_ICONS[weather.icon] || CloudSun
+
   return (
-    <WidgetShell title="Weather" icon={Sun} action={<Badge variant="secondary">Live</Badge>}>
+    <WidgetShell title="Weather" icon={Sun} action={<Badge variant="secondary" className="bg-success/15 text-success">● Live</Badge>}>
       <div className="rounded-xl bg-gradient-to-br from-amber-100 to-amber-50 p-4 dark:from-amber-900/20 dark:to-amber-800/10">
         <div className="flex items-center justify-between">
           <div>
-            <div className="text-sm font-medium text-amber-900 dark:text-amber-200">Campus City</div>
-            <div className="text-3xl font-bold text-amber-900 dark:text-amber-100">24°C</div>
-            <div className="text-xs text-amber-700 dark:text-amber-300">Sunny · feels like 26°C</div>
+            <div className="text-sm font-medium text-amber-900 dark:text-amber-200">{weather.city}, Cambodia</div>
+            <div className="text-3xl font-bold text-amber-900 dark:text-amber-100">{weather.temperature}°C</div>
+            <div className="text-xs text-amber-700 dark:text-amber-300">{weather.condition} · feels like {weather.feelsLike}°C</div>
           </div>
           <motion.div
-            animate={{ rotate: [0, 12, 0] }}
+            animate={{ rotate: [0, 8, 0] }}
             transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
             className="text-amber-500"
           >
-            <Sun className="size-16" strokeWidth={1.5} />
+            <WeatherIcon className="size-16" strokeWidth={1.5} />
           </motion.div>
         </div>
         <div className="mt-3 flex items-center gap-3 text-xs text-amber-700 dark:text-amber-300">
           <span className="inline-flex items-center gap-1">
-            <Wind className="size-3.5" /> 8 km/h
+            <Wind className="size-3.5" /> {weather.windSpeed} km/h
           </span>
           <span className="inline-flex items-center gap-1">
-            <Droplets className="size-3.5" /> 42%
+            <Droplets className="size-3.5" /> {weather.humidity}%
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <ArrowUp className="size-3" /> {weather.high}°
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <ArrowDown className="size-3" /> {weather.low}°
           </span>
         </div>
-      </div>
-      <div className="mt-3 grid grid-cols-4 gap-2">
-        {WEATHER_FORECAST.map((f) => {
-          const Icon = f.icon
-          return (
-            <div key={f.time} className="rounded-lg bg-muted/40 p-2 text-center">
-              <div className="text-[10px] text-muted-foreground">{f.time}</div>
-              <Icon className="mx-auto my-1 size-4 text-amber-500" />
-              <div className="text-xs font-semibold">{f.temp}°</div>
-            </div>
-          )
-        })}
       </div>
     </WidgetShell>
   )

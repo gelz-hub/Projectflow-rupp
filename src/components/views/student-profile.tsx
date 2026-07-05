@@ -5,7 +5,7 @@ import { motion } from 'framer-motion'
 import {
   ArrowLeft, MapPin, Github, Linkedin, Globe, Mail, MessageSquare, UserPlus,
   MoreHorizontal, Award, FileText, GitBranch, Star, Calendar, CheckCircle2,
-  Clock, FolderKanban, Users as UsersIcon,
+  Clock, FolderKanban, Users as UsersIcon, Pencil, X, Check, Loader2,
 } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
 import { useFetch } from '@/hooks/use-fetch'
@@ -21,6 +21,12 @@ import { formatDistanceToNow, format } from 'date-fns'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { toast } from 'sonner'
+import { cn } from '@/lib/utils'
 
 interface UserDetail {
   item: {
@@ -184,6 +190,83 @@ export function StudentProfileView() {
     }
   }
 
+  // ── Edit Profile ──
+  const [editOpen, setEditOpen] = React.useState(false)
+  const [editLoading, setEditLoading] = React.useState(false)
+  const [editName, setEditName] = React.useState('')
+  const [editTitle, setEditTitle] = React.useState('')
+  const [editBio, setEditBio] = React.useState('')
+  const [editLocation, setEditLocation] = React.useState('')
+  const [editGithub, setEditGithub] = React.useState('')
+  const [editLinkedin, setEditLinkedin] = React.useState('')
+  const [editPortfolio, setEditPortfolio] = React.useState('')
+  const [editAvatar, setEditAvatar] = React.useState('')
+
+  // Avatar presets — for users who don't want to use real faces
+  const AVATAR_PRESETS = [
+    { style: 'avataaars', label: 'Cartoon' },
+    { style: 'bottts', label: 'Robot' },
+    { style: 'identicon', label: 'Geometric' },
+    { style: 'initials', label: 'Initials' },
+    { style: 'pixel-art', label: 'Pixel' },
+    { style: 'fun-emoji', label: 'Emoji' },
+    { style: 'adventurer', label: 'Adventurer' },
+    { style: 'shapes', label: 'Shapes' },
+  ]
+
+  const openEdit = () => {
+    if (!u) return
+    setEditName(u.name || '')
+    setEditTitle(u.title || '')
+    setEditBio(u.bio || '')
+    setEditLocation(u.location || '')
+    setEditGithub(u.github || '')
+    setEditLinkedin(u.linkedin || '')
+    setEditPortfolio(u.portfolio || '')
+    setEditAvatar(u.avatar || '')
+    setEditOpen(true)
+  }
+
+  const handleSaveProfile = async () => {
+    if (!u || !currentUser) return
+    setEditLoading(true)
+    try {
+      const res = await fetch(`/api/users/${u.id}/profile`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: editName,
+          title: editTitle,
+          bio: editBio,
+          location: editLocation,
+          github: editGithub,
+          linkedin: editLinkedin,
+          portfolio: editPortfolio,
+          avatar: editAvatar,
+        }),
+      })
+      if (!res.ok) throw new Error('Failed')
+      const data = await res.json()
+      // Update store user if editing own profile
+      if (currentUser.id === u.id && data.item) {
+        useAppStore.setState({
+          user: { ...currentUser, name: data.item.name, avatar: data.item.avatar, title: data.item.title }
+        })
+      }
+      toast.success('Profile updated successfully')
+      setEditOpen(false)
+      // Reload page data
+      window.location.reload()
+    } catch {
+      toast.error('Failed to update profile')
+    }
+    setEditLoading(false)
+  }
+
+  const generateAvatar = (style: string) => {
+    const seed = editName || u?.name || 'user'
+    setEditAvatar(`https://api.dicebear.com/9.x/${style}/svg?seed=${encodeURIComponent(seed)}&radius=50`)
+  }
   if (loading || !u) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
@@ -262,6 +345,12 @@ export function StudentProfileView() {
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
+            {/* Edit Profile button — only visible on own profile */}
+            {currentUser?.id === u.id && (
+              <Button size="sm" variant="outline" onClick={openEdit}>
+                <Pencil className="h-3.5 w-3.5 mr-1" /> Edit Profile
+              </Button>
+            )}
           </div>
         </div>
 
@@ -472,6 +561,108 @@ export function StudentProfileView() {
         </Tabs>
       </div>
       <div className="h-12" />
+
+      {/* Edit Profile Dialog */}
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Profile</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            {/* Avatar section */}
+            <div>
+              <Label>Avatar</Label>
+              <div className="flex items-center gap-3 mt-2">
+                <Avatar className="h-16 w-16 shrink-0">
+                  {editAvatar && <AvatarImage src={editAvatar} />}
+                  <AvatarFallback>{editName?.[0] || '?'}</AvatarFallback>
+                </Avatar>
+                <Input
+                  placeholder="Paste image URL or pick a preset below"
+                  value={editAvatar}
+                  onChange={(e) => setEditAvatar(e.target.value)}
+                  className="flex-1"
+                />
+              </div>
+              {/* Avatar presets */}
+              <div className="mt-3">
+                <div className="text-xs text-muted-foreground mb-2">Don't want to use your real face? Pick an avatar style:</div>
+                <div className="grid grid-cols-4 gap-2">
+                  {AVATAR_PRESETS.map((preset) => (
+                    <button
+                      key={preset.style}
+                      onClick={() => generateAvatar(preset.style)}
+                      className={cn(
+                        'flex flex-col items-center gap-1 p-2 rounded-lg border transition-colors',
+                        editAvatar.includes(preset.style)
+                          ? 'border-primary bg-primary/5'
+                          : 'border-border hover:border-primary/40 hover:bg-muted/40'
+                      )}
+                    >
+                      <img
+                        src={`https://api.dicebear.com/9.x/${preset.style}/svg?seed=${encodeURIComponent(editName || u?.name || 'user')}&radius=50`}
+                        alt={preset.label}
+                        className="h-10 w-10 rounded-full"
+                      />
+                      <span className="text-[10px] font-medium">{preset.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Name */}
+            <div>
+              <Label htmlFor="edit-name">Name</Label>
+              <Input id="edit-name" value={editName} onChange={(e) => setEditName(e.target.value)} className="mt-1.5" placeholder="Your full name" />
+            </div>
+
+            {/* Title */}
+            <div>
+              <Label htmlFor="edit-title">Title / Role</Label>
+              <Input id="edit-title" value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className="mt-1.5" placeholder="e.g. Senior, Associate Professor" />
+            </div>
+
+            {/* Bio */}
+            <div>
+              <Label htmlFor="edit-bio">Bio</Label>
+              <Textarea id="edit-bio" value={editBio} onChange={(e) => setEditBio(e.target.value)} className="mt-1.5" rows={3} placeholder="Tell others about yourself..." />
+            </div>
+
+            {/* Location */}
+            <div>
+              <Label htmlFor="edit-location">Location</Label>
+              <Input id="edit-location" value={editLocation} onChange={(e) => setEditLocation(e.target.value)} className="mt-1.5" placeholder="e.g. Phnom Penh, Cambodia" />
+            </div>
+
+            {/* Social links */}
+            <div className="space-y-3">
+              <div>
+                <Label htmlFor="edit-github">GitHub URL</Label>
+                <Input id="edit-github" value={editGithub} onChange={(e) => setEditGithub(e.target.value)} className="mt-1.5" placeholder="https://github.com/username" />
+              </div>
+              <div>
+                <Label htmlFor="edit-linkedin">LinkedIn URL</Label>
+                <Input id="edit-linkedin" value={editLinkedin} onChange={(e) => setEditLinkedin(e.target.value)} className="mt-1.5" placeholder="https://linkedin.com/in/username" />
+              </div>
+              <div>
+                <Label htmlFor="edit-portfolio">Portfolio URL</Label>
+                <Input id="edit-portfolio" value={editPortfolio} onChange={(e) => setEditPortfolio(e.target.value)} className="mt-1.5" placeholder="https://your-portfolio.com" />
+              </div>
+            </div>
+          </div>
+
+          {/* Actions */}
+          <div className="flex gap-2 mt-2">
+            <Button onClick={handleSaveProfile} className="flex-1 bg-primary text-primary-foreground" disabled={editLoading}>
+              {editLoading ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Saving...</> : <><Check className="h-4 w-4 mr-2" /> Save Changes</>}
+            </Button>
+            <Button variant="outline" onClick={() => setEditOpen(false)}>
+              <X className="h-4 w-4 mr-1" /> Cancel
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
