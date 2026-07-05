@@ -109,7 +109,7 @@ function ActivityTab() {
 export function StudentProfileView() {
   const { params, navigate, user: currentUser, openConversation } = useAppStore()
   const id = (params.id as string) || 'stu-0'
-  const { data, loading } = useFetch<UserDetail>(`/api/users/${id}`)
+  const { data, loading, refetch } = useFetch<UserDetail>(`/api/users/${id}`)
   const u = data?.item
 
   // Follow state
@@ -255,8 +255,8 @@ export function StudentProfileView() {
       }
       toast.success('Profile updated successfully')
       setEditOpen(false)
-      // Reload page data
-      window.location.reload()
+      // Refresh only the profile data — no full page reload
+      refetch()
     } catch {
       toast.error('Failed to update profile')
     }
