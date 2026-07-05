@@ -40,7 +40,7 @@ export function MyStudentsView() {
           <Users className="h-3.5 w-3.5 text-accent" />
           <span>Supervisor workspace</span>
         </div>
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">My Students</h1>
+        <h1 className="saas-page-title">My Students</h1>
         <p className="mt-2 text-muted-foreground max-w-2xl">
           Students you are currently supervising. Track their project progress, review reports, and schedule meetings.
         </p>

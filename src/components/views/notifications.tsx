@@ -658,7 +658,7 @@ export function NotificationsView() {
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
             <div className="space-y-1.5 min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Notifications</h1>
+                <h1 className="saas-page-title">Notifications</h1>
                 {/* Live indicator */}
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success/10 px-2 py-0.5 text-[11px] font-medium text-success">
                   <span className="relative flex h-1.5 w-1.5">

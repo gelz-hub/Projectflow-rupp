@@ -54,7 +54,7 @@ export function AdminView() {
         </div>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Campus Administration</h1>
+            <h1 className="saas-page-title">Campus Administration</h1>
             <p className="mt-2 text-muted-foreground max-w-2xl">
               Manage users, faculties, content, and platform settings across all of RUPP.
             </p>

@@ -30,7 +30,7 @@ export function DepartmentsView() {
         <div className="flex items-center gap-2 text-xs text-muted-foreground mb-3">
           <span>Home</span><span>/</span><span className="text-foreground">Faculties</span>
         </div>
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Faculties & Institutes</h1>
+        <h1 className="saas-page-title">Faculties &amp; Institutes</h1>
         <p className="mt-2 text-muted-foreground max-w-2xl">
           Explore the 8 faculties and institutes of the Royal University of Phnom Penh — driving research, teaching, and innovation across Cambodia.
         </p>

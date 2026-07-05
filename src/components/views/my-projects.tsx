@@ -44,7 +44,7 @@ export function MyProjectsView() {
           <FolderKanban className="h-3.5 w-3.5 text-info" />
           <span>Student workspace</span>
         </div>
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">My Projects</h1>
+        <h1 className="saas-page-title">My Projects</h1>
         <p className="mt-2 text-muted-foreground max-w-2xl">
           Projects you are currently working on as a team member. Submit weekly reports, track deadlines, and collaborate with your supervisor.
         </p>

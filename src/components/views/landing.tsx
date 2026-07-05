@@ -108,11 +108,11 @@ function DashboardMockup() {
 function Hero() {
   const { navigate } = useAppStore()
   return (
-    <section className="saas-section pt-12 pb-16 lg:pt-20 lg:pb-24">
+    <section className="saas-section pt-6 pb-10 sm:pt-12 sm:pb-16 lg:pt-20 lg:pb-24">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+        <div className="grid lg:grid-cols-2 gap-8 sm:gap-12 lg:gap-16 items-center">
           {/* Left: headline + CTAs */}
-          <div>
+          <div className="min-w-0">
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: [0,0,0.2,1] }}>
               <span className="saas-badge">
                 <Sparkles className="h-3 w-3" />
@@ -121,33 +121,34 @@ function Hero() {
             </motion.div>
             <motion.h1
               initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: 0.04, ease: [0,0,0.2,1] }}
-              className="saas-display mt-6" style={{ fontFamily: 'var(--font-inter)' }}
+              className="saas-display mt-4 sm:mt-6" style={{ fontFamily: 'var(--font-inter)' }}
             >
               Transforming Final Year Project Management at{' '}
               <span className="saas-text-emerald">RUPP</span>
             </motion.h1>
             <motion.p
               initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: 0.08, ease: [0,0,0.2,1] }}
-              className="saas-body mt-6" style={{ fontFamily: 'var(--font-inter)' }}
+              className="saas-body mt-4 sm:mt-6" style={{ fontFamily: 'var(--font-inter)' }}
             >
               ProjectFlow is a centralized platform developed for the Royal University of Phnom Penh to simplify Final Year Project management from proposal submission to final defense. Students, supervisors, and administrators can collaborate through one secure and modern platform.
             </motion.p>
             <motion.div
               initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: 0.12, ease: [0,0,0.2,1] }}
-              className="mt-8 flex flex-col sm:flex-row gap-3"
+              className="mt-6 sm:mt-8 flex flex-col sm:flex-row gap-3"
             >
-              <button onClick={() => navigate('dashboard')} className="btn-saas-primary flex items-center gap-2" style={{ fontFamily: 'var(--font-inter)' }}>
+              <button onClick={() => navigate('dashboard')} className="btn-saas-primary flex items-center justify-center gap-2" style={{ fontFamily: 'var(--font-inter)' }}>
                 Explore Platform <ArrowRight className="h-4 w-4 btn-arrow" />
               </button>
-              <button onClick={() => navigate('faq')} className="btn-saas-secondary" style={{ fontFamily: 'var(--font-inter)' }}>
+              <button onClick={() => navigate('faq')} className="btn-saas-secondary flex items-center justify-center gap-2" style={{ fontFamily: 'var(--font-inter)' }}>
                 Learn More
               </button>
             </motion.div>
           </div>
 
-          {/* Right: dashboard mockup */}
+          {/* Right: dashboard mockup — hidden on mobile so hero fits first viewport */}
           <motion.div
             initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.15, ease: [0,0,0.2,1] }}
+            className="min-w-0 hidden sm:block"
           >
             <DashboardMockup />
           </motion.div>

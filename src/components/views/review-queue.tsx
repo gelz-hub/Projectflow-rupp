@@ -57,7 +57,7 @@ export function ReviewQueueView() {
           <ClipboardCheck className="h-3.5 w-3.5 text-accent" />
           <span>Supervisor workspace</span>
         </div>
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Review Queue</h1>
+        <h1 className="saas-page-title">Review Queue</h1>
         <p className="mt-2 text-muted-foreground max-w-2xl">
           Submissions from your students awaiting your review — weekly reports, project proposals, and defense requests. Approve or request changes with one click.
         </p>

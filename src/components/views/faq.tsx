@@ -90,7 +90,7 @@ export function FaqView() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.05 }}
-            className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.05] max-w-3xl"
+            className="saas-display leading-[1.05] max-w-3xl"
           >
             Questions, <span className="text-gradient">answered.</span>
           </motion.h1>
@@ -184,7 +184,7 @@ export function FaqView() {
             <div className="absolute -top-20 -right-20 h-64 w-64 rounded-full glass-orb blur-2xl opacity-60 animate-float" />
             <div className="relative max-w-2xl mx-auto">
               <Sparkles className="h-8 w-8 text-primary mx-auto mb-4" />
-              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Ready to explore?</h2>
+              <h2 className="saas-heading">Ready to explore?</h2>
               <p className="mt-4 text-muted-foreground text-lg">
                 Open the dashboard and see everything RUPP ProjectFlow has to offer.
               </p>

@@ -306,7 +306,7 @@ export function NewsView() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
           <div className="max-w-2xl">
             <div className="saas-eyebrow mb-2">RUPP News Hub</div>
-            <h1 className="saas-display text-3xl sm:text-4xl" style={{ fontSize: 'clamp(1.75rem, 4vw, 2.5rem)' }}>
+            <h1 className="saas-heading">
               News & Updates
             </h1>
             <p className="saas-body mt-3 max-w-xl">

@@ -84,7 +84,7 @@ export function StudentsView() {
         <div className="flex items-center gap-2 text-xs text-muted-foreground mb-3">
           <span>Home</span><span>/</span><span className="text-foreground">{role === 'STUDENT' ? 'Students' : 'Faculty'}</span>
         </div>
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">People directory</h1>
+        <h1 className="saas-page-title">People directory</h1>
         <p className="mt-2 text-muted-foreground max-w-2xl">
           Connect with students and faculty across departments. Click any profile to see their portfolio, projects, and publications.
         </p>

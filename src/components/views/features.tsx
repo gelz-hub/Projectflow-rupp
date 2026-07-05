@@ -140,7 +140,7 @@ export function FeaturesView() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.05 }}
-            className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.05] max-w-3xl"
+            className="saas-display leading-[1.05] max-w-3xl"
           >
             Every feature built for <span className="text-gradient">how RUPP works.</span>
           </motion.h1>
@@ -183,7 +183,7 @@ export function FeaturesView() {
                 <g.icon className="h-4 w-4" />
                 {g.eyebrow}
               </div>
-              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight mb-4">{g.title}</h2>
+              <h2 className="saas-heading mb-4">{g.title}</h2>
               <p className="text-muted-foreground text-lg leading-relaxed mb-6">{g.description}</p>
               <ul className="space-y-2.5">
                 {g.features.map((f) => (
@@ -238,7 +238,7 @@ export function FeaturesView() {
           <div className="relative overflow-hidden rounded-3xl liquid-glass-primary p-10 sm:p-16 text-center">
             <div className="absolute -top-20 -right-20 h-64 w-64 rounded-full glass-orb blur-2xl opacity-60 animate-float" />
             <div className="relative max-w-2xl mx-auto">
-              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">See it in action</h2>
+              <h2 className="saas-heading">See it in action</h2>
               <p className="mt-4 text-muted-foreground text-lg">
                 Open the dashboard and explore everything RUPP ProjectFlow has to offer.
               </p>

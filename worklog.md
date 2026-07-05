@@ -572,3 +572,44 @@ Stage Summary:
 - Design maintained: same liquid glass, emerald/amber palette, responsive layout.
 - Browser-verified: back button navigates correctly, mic button starts recording, logout returns to landing, no call buttons in chat header.
 - 0 lint errors, 0 console errors.
+
+---
+Task ID: resp-nav-typography
+Agent: main (Z.ai Code)
+Task: Fix Dashboard button responsiveness in the navigation bar across desktop/tablet/mobile, and implement a responsive typography system across the application so large headings don't dominate mobile, paragraphs are scannable, and the hero fits the first viewport on mobile.
+
+Work Log:
+- Inspected `src/components/app/marketing-shell.tsx` (MarketingNav), `src/components/views/landing.tsx` (Hero), and `src/app/globals.css` (typography tokens).
+- Added a comprehensive responsive typography system to `globals.css` using mobile-first `clamp()`:
+  - `.saas-display` (hero): 1.875rem → 3.5rem (was 2.25rem → 4rem; smaller mobile min so hero fits viewport)
+  - `.saas-heading`: 1.5rem → 2.25rem
+  - NEW `.saas-page-title`: 1.5rem → 2.25rem (for app view headers)
+  - NEW `.saas-section-title`: 1.125rem → 1.5rem
+  - NEW `.saas-card-title`: 1rem → 1.125rem
+  - `.saas-body`: 0.9375rem → 1.0625rem (was fixed 1.0625rem; now scales down on mobile, line-height 1.65 mobile / 1.7 desktop)
+  - NEW `.saas-lead`: 1rem → 1.125rem
+  - NEW `.saas-body-sm`: 0.8125rem
+  - `.saas-eyebrow`: 0.6875rem → 0.8125rem (was fixed)
+  - NEW `.saas-stat-number`: 1.5rem → 2rem (tabular-nums)
+- Added responsive SaaS button variants: `.btn-saas-primary`/`.btn-saas-secondary` now scale padding+font-size (mobile 0.5rem/0.875rem → desktop 0.625rem/0.9375rem). Added `.btn-saas-pill-sm` and `.btn-saas-icon` (note: display intentionally omitted so Tailwind display utilities can control visibility).
+- Tightened `.saas-section` padding: mobile 2.5rem → sm 3.5rem → md 5rem → lg 6rem (was flat 4rem/6rem).
+- Rewrote the MarketingNav right-actions block for full responsiveness:
+  - Dashboard button (logged-in): desktop/tablet (≥sm) shows full `Dashboard` button with LayoutDashboard icon + arrow; mobile (<sm) shows a compact icon-only pill (36px). Mobile button uses pure Tailwind utilities (`sm:hidden grid place-items-center ...`) to avoid a CSS-layering conflict where unlayered custom `.btn-saas-icon` display overrode `sm:hidden`.
+  - Get started/Start pair (logged-out): same pattern — `hidden sm:inline-flex` for "Get started", `sm:hidden` compact "Start" pill for mobile.
+  - Tightened nav gaps (`gap-2 sm:gap-3`) and hid the logo subtitle ("Royal University of Phnom Penh") below sm to reduce crowding.
+  - Added a "Dashboard" entry to the mobile dropdown menu for discoverability of the icon-only button.
+- Applied `.saas-page-title` to app view headers: dashboard, review-queue, my-students, my-projects, students, departments, admin, notifications.
+- Applied `.saas-display` to marketing heroes in features.tsx and faq.tsx; `.saas-heading` to their section headings and faq CTA.
+- Cleaned up news.tsx hero: removed conflicting inline `fontSize` override, switched to `.saas-heading`.
+- Updated landing Hero: reduced mobile top/bottom padding (pt-6 pb-10 sm:pt-12), tighter gaps, full-width centered CTAs on mobile. Hid the DashboardMockup on mobile (`hidden sm:block`) so the hero fits the first viewport — verified: mobile hero 540px + nav 65px = 605px < 720px viewport. Desktop mockup still shows (736px hero < 900px viewport).
+- Fixed a CSS-layering bug: custom unlayered `.btn-saas-pill-sm`/`.btn-saas-icon` `display` declarations were overriding Tailwind's `sm:hidden` utility. Removed `display` from those classes and switched the mobile-only nav buttons to pure Tailwind utility classes.
+
+Stage Summary:
+- Verified via Agent Browser at three breakpoints (logged-out + logged-in):
+  - Desktop 1440px: full "Dashboard"/"Get started" button with icon visible; mobile icon/Start pill hidden.
+  - Tablet 768px: full text button visible; mobile icon hidden.
+  - Mobile 375px: compact icon-only Dashboard pill (or "Start" pill) visible; full text button hidden. No horizontal overflow (scrollWidth == clientWidth == 375).
+- Verified typography sizes: mobile h1=30px (was 36px), body≈16px; desktop h1=56px.
+- Verified mobile hero fits first viewport (605px < 720px); desktop hero fits (801px < 900px).
+- `bun run lint` passes with no errors. Dev log shows clean compilation, no runtime/hydration errors. Browser console clean.
+- Files touched: `src/app/globals.css`, `src/components/app/marketing-shell.tsx`, `src/components/views/landing.tsx`, `src/components/views/dashboard.tsx`, `src/components/views/review-queue.tsx`, `src/components/views/my-students.tsx`, `src/components/views/my-projects.tsx`, `src/components/views/students.tsx`, `src/components/views/departments.tsx`, `src/components/views/admin.tsx`, `src/components/views/notifications.tsx`, `src/components/views/features.tsx`, `src/components/views/faq.tsx`, `src/components/views/news.tsx`.
