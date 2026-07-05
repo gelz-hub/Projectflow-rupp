@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 /** Animated counter that counts up on mount / scroll into view */
 export function AnimatedCounter({
   value,
-  duration = 1200,
+  duration = 700,
   className,
   suffix = '',
   prefix = '',

@@ -60,7 +60,7 @@ export function Sidebar() {
 
       <aside
         className={cn(
-          'fixed md:sticky top-0 z-50 md:z-30 h-screen shrink-0 bg-sidebar border-r border-sidebar-border transition-all duration-300',
+          'fixed md:sticky top-0 z-50 md:z-30 h-screen shrink-0 bg-sidebar border-r border-sidebar-border transition-all duration-200 ease-out',
           collapsed ? 'w-[68px]' : 'w-[248px]',
           sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
         )}
@@ -349,7 +349,7 @@ export function Topbar() {
   return (
     <header
       className={cn(
-        'sticky top-0 z-30 h-16 flex items-center gap-2 px-3 sm:px-4 transition-all',
+        'sticky top-0 z-30 h-16 flex items-center gap-2 px-3 sm:px-4 transition-colors duration-200 ease-out',
         scrolled ? 'liquid-glass border-b border-border/40' : 'bg-transparent border-transparent'
       )}
     >

@@ -113,27 +113,27 @@ function Hero() {
         <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
           {/* Left: headline + CTAs */}
           <div>
-            <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
+            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: [0,0,0.2,1] }}>
               <span className="saas-badge">
                 <Sparkles className="h-3 w-3" />
                 {TAGLINE}
               </span>
             </motion.div>
             <motion.h1
-              initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.05 }}
+              initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: 0.04, ease: [0,0,0.2,1] }}
               className="saas-display mt-6" style={{ fontFamily: 'var(--font-inter)' }}
             >
               Transforming Final Year Project Management at{' '}
               <span className="saas-text-emerald">RUPP</span>
             </motion.h1>
             <motion.p
-              initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.12 }}
+              initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: 0.08, ease: [0,0,0.2,1] }}
               className="saas-body mt-6" style={{ fontFamily: 'var(--font-inter)' }}
             >
               ProjectFlow is a centralized platform developed for the Royal University of Phnom Penh to simplify Final Year Project management from proposal submission to final defense. Students, supervisors, and administrators can collaborate through one secure and modern platform.
             </motion.p>
             <motion.div
-              initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2 }}
+              initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: 0.12, ease: [0,0,0.2,1] }}
               className="mt-8 flex flex-col sm:flex-row gap-3"
             >
               <button onClick={() => navigate('dashboard')} className="btn-saas-primary flex items-center gap-2" style={{ fontFamily: 'var(--font-inter)' }}>
@@ -147,7 +147,7 @@ function Hero() {
 
           {/* Right: dashboard mockup */}
           <motion.div
-            initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.3 }}
+            initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.15, ease: [0,0,0.2,1] }}
           >
             <DashboardMockup />
           </motion.div>
@@ -171,7 +171,7 @@ function AboutRUPP() {
   return (
     <section className="saas-section border-y border-[var(--saas-border)]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <motion.div initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.4 }} className="max-w-2xl mb-10">
+        <motion.div initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.25, ease: [0,0,0.2,1] }} className="max-w-2xl mb-10">
           <div className="saas-eyebrow mb-3" style={{ fontFamily: 'var(--font-inter)' }}>About the University</div>
           <h2 className="saas-heading mb-4" style={{ fontFamily: 'var(--font-inter)' }}>About Royal University of Phnom Penh</h2>
           <p className="saas-body" style={{ fontFamily: 'var(--font-inter)' }}>
@@ -185,8 +185,8 @@ function AboutRUPP() {
           {RUPP_INFO.map((item, i) => (
             <motion.div
               key={item.label}
-              initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-              transition={{ duration: 0.35, delay: i * 0.05 }}
+              initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
+              transition={{ duration: 0.25, delay: i * 0.05, ease: [0,0,0.2,1] }}
             >
               <div className="saas-card p-5">
                 <div className="saas-icon h-10 w-10 rounded-xl grid place-items-center mb-3" style={{ background: 'color-mix(in srgb, var(--saas-emerald) 10%, transparent)' }}>
@@ -217,13 +217,13 @@ function WhyProjectFlow() {
   return (
     <section className="saas-section">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <motion.div initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.4 }} className="text-center mb-12">
+        <motion.div initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.25, ease: [0,0,0.2,1] }} className="text-center mb-12">
           <div className="saas-eyebrow mb-3" style={{ fontFamily: 'var(--font-inter)' }}>Why ProjectFlow</div>
           <h2 className="saas-heading" style={{ fontFamily: 'var(--font-inter)' }}>Everything you need to manage FYPs</h2>
         </motion.div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {WHY_FEATURES.map((f, i) => (
-            <motion.div key={f.title} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.35, delay: i * 0.05 }}>
+            <motion.div key={f.title} initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.25, delay: i * 0.05, ease: [0,0,0.2,1] }}>
               <div className="saas-card p-6 h-full">
                 <div className="saas-icon h-11 w-11 rounded-xl grid place-items-center mb-4" style={{ background: 'color-mix(in srgb, var(--saas-emerald) 10%, transparent)' }}>
                   <f.icon className="h-5 w-5 saas-text-emerald" />
@@ -267,7 +267,7 @@ function FacultiesSection() {
   return (
     <section className="saas-section border-y border-[var(--saas-border)]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <motion.div initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.4 }} className="text-center mb-12">
+        <motion.div initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.25, ease: [0,0,0.2,1] }} className="text-center mb-12">
           <div className="saas-eyebrow mb-3" style={{ fontFamily: 'var(--font-inter)' }}>Faculties</div>
           <h2 className="saas-heading" style={{ fontFamily: 'var(--font-inter)' }}>Serving all faculties at RUPP</h2>
         </motion.div>
@@ -275,8 +275,8 @@ function FacultiesSection() {
           {FACULTIES.map((name, i) => (
             <motion.button
               key={name}
-              initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-              transition={{ duration: 0.3, delay: i * 0.05 }}
+              initial={{ opacity: 0, y: 6 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
+              transition={{ duration: 0.2, delay: i * 0.05, ease: [0,0,0.2,1] }}
               onClick={() => navigate('departments')}
               className="text-left group"
             >
@@ -308,7 +308,7 @@ function BenefitsSection() {
   return (
     <section className="saas-section">
       <div className="max-w-4xl mx-auto px-4 sm:px-6">
-        <motion.div initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.4 }} className="text-center mb-10">
+        <motion.div initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.25, ease: [0,0,0.2,1] }} className="text-center mb-10">
           <div className="saas-eyebrow mb-3" style={{ fontFamily: 'var(--font-inter)' }}>Benefits</div>
           <h2 className="saas-heading" style={{ fontFamily: 'var(--font-inter)' }}>Why universities choose ProjectFlow</h2>
         </motion.div>
@@ -316,8 +316,8 @@ function BenefitsSection() {
           {BENEFITS.map((b, i) => (
             <motion.div
               key={b}
-              initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-              transition={{ duration: 0.3, delay: i * 0.05 }}
+              initial={{ opacity: 0, y: 6 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
+              transition={{ duration: 0.2, delay: i * 0.05, ease: [0,0,0.2,1] }}
             >
               <div className="saas-card p-5 flex items-center gap-3">
                 <div className="h-8 w-8 rounded-lg grid place-items-center shrink-0" style={{ background: 'color-mix(in srgb, var(--saas-emerald) 12%, transparent)' }}>

@@ -435,12 +435,12 @@
   border: 1px solid var(--saas-border);
   border-radius: 20px;
   box-shadow: var(--saas-shadow);
-  transition: transform 0.25s cubic-bezier(0.4,0,0.2,1), box-shadow 0.25s ease, border-color 0.25s ease;
+  transition: transform 200ms ease-out, box-shadow 200ms ease-out, border-color 200ms ease-out;
 }
 .saas-card:hover {
   transform: translateY(-4px);
   border-color: var(--saas-emerald);
-  box-shadow: var(--saas-shadow-hover);
+  box-shadow: 0 8px 24px -6px rgba(0,0,0,0.1), 0 2px 6px -2px rgba(0,0,0,0.06);
 }
 
 /* ── SaaS Buttons ── */
@@ -450,12 +450,12 @@
   font-weight: 600;
   border-radius: 9999px;
   padding: 0.625rem 1.5rem;
-  transition: all 0.2s ease;
+  transition: transform 150ms ease-out, box-shadow 150ms ease-out;
   box-shadow: 0 1px 3px rgba(16,185,129,0.3);
 }
-.btn-saas-primary:hover { transform: scale(1.03); box-shadow: 0 4px 12px rgba(16,185,129,0.35); }
+.btn-saas-primary:hover { transform: scale(1.02); box-shadow: 0 4px 12px rgba(16,185,129,0.35); }
 .btn-saas-primary:active { transform: scale(0.98); }
-.btn-saas-primary .btn-arrow { transition: transform 0.2s ease; }
+.btn-saas-primary .btn-arrow { transition: transform 150ms ease-out; }
 .btn-saas-primary:hover .btn-arrow { transform: translateX(3px); }
 
 .btn-saas-secondary {
@@ -465,9 +465,10 @@
   font-weight: 500;
   border-radius: 9999px;
   padding: 0.625rem 1.5rem;
-  transition: all 0.2s ease;
+  transition: transform 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
 }
-.btn-saas-secondary:hover { border-color: var(--saas-emerald); color: var(--saas-emerald); }
+.btn-saas-secondary:hover { transform: scale(1.02); border-color: var(--saas-emerald); color: var(--saas-emerald); }
+.btn-saas-secondary:active { transform: scale(0.98); }
 
 /* ── SaaS Typography ── */
 .saas-text { color: var(--saas-text); }
@@ -511,9 +512,9 @@
 
 /* ── SaaS Icon Container ── */
 .saas-icon {
-  transition: transform 0.25s cubic-bezier(0.4,0,0.2,1);
+  transition: transform 200ms ease-out;
 }
-.saas-card:hover .saas-icon { transform: scale(1.08); }
+.saas-card:hover .saas-icon { transform: scale(1.05); }
 
 /* ── SaaS Stat Card ── */
 .saas-stat {
@@ -522,9 +523,9 @@
   border-radius: 20px;
   padding: 1.75rem;
   box-shadow: var(--saas-shadow);
-  transition: all 0.25s ease;
+  transition: transform 200ms ease-out, border-color 200ms ease-out, box-shadow 200ms ease-out;
 }
-.saas-stat:hover { border-color: var(--saas-emerald); box-shadow: var(--saas-shadow-md); }
+.saas-stat:hover { transform: translateY(-2px); border-color: var(--saas-emerald); box-shadow: var(--saas-shadow-md); }
 
 /* ── SaaS CTA Panel ── */
 .saas-cta {
@@ -592,5 +593,124 @@
 .saas-mockup-bar-item.tall { background: var(--saas-emerald); }
 
 /* ── Scroll Reveal ── */
-.reveal { opacity: 0; transform: translateY(16px); transition: opacity 0.5s ease, transform 0.5s ease; }
+.reveal { opacity: 0; transform: translateY(8px); transition: opacity 0.3s ease-out, transform 0.3s ease-out; }
 .reveal.in { opacity: 1; transform: translateY(0); }
+
+/* ================================================================== */
+/* ANIMATION PHILOSOPHY                                               */
+/* Fast, smooth, responsive, elegant, purposeful                     */
+/* Inspired by: Apple, Linear, Vercel, Notion, GitHub               */
+/* Target: 200-300ms | Max: 400ms | Ease Out | No bounce/zoom/flip  */
+/* ================================================================== */
+
+/* ── Page Transitions: fade + 6px vertical, 250ms ease-out ── */
+.page-enter { opacity: 0; transform: translateY(6px); }
+.page-enter-active { opacity: 1; transform: translateY(0); transition: opacity 250ms ease-out, transform 250ms ease-out; }
+.page-exit { opacity: 0; transition: opacity 150ms ease-out; }
+
+/* ── Framer Motion default variants (used via JS) ── */
+/* In JS: variants={fmFadeUp} initial="hidden" animate="visible" */
+/* Duration 250ms, y: 6, ease: 'easeOut' */
+
+/* ── Card Hover: 4px lift, border→emerald, shadow, icon scale ── */
+.anim-card {
+  transition: transform 200ms ease-out, box-shadow 200ms ease-out, border-color 200ms ease-out;
+}
+.anim-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--saas-emerald, #10B981);
+  box-shadow: 0 8px 24px -6px rgba(0,0,0,0.1), 0 2px 6px -2px rgba(0,0,0,0.06);
+}
+.anim-card-icon {
+  transition: transform 200ms ease-out;
+}
+.anim-card:hover .anim-card-icon {
+  transform: scale(1.05);
+}
+
+/* ── Button Hover/Press: scale 1.02/0.98, 150ms ── */
+.anim-btn {
+  transition: transform 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out;
+}
+.anim-btn:hover { transform: scale(1.02); }
+.anim-btn:active { transform: scale(0.98); }
+
+/* ── Input Focus: border color + soft outline, 200ms ── */
+.anim-input {
+  transition: border-color 200ms ease-out, box-shadow 200ms ease-out;
+}
+.anim-input:focus {
+  border-color: var(--saas-emerald, #10B981);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--saas-emerald, #10B981) 12%, transparent);
+}
+
+/* ── Table Row Hover: slight bg change, 150ms ── */
+.anim-row {
+  transition: background-color 150ms ease-out;
+}
+.anim-row:hover { background-color: color-mix(in srgb, var(--saas-text, #0F172A) 3%, transparent); }
+
+/* ── Sidebar Collapse: 250ms width ── */
+.anim-sidebar {
+  transition: width 250ms ease-out;
+}
+
+/* ── Modal: backdrop fade + 10px upward, 200ms ── */
+.anim-modal-backdrop {
+  animation: modal-fade-in 200ms ease-out forwards;
+}
+@keyframes modal-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.anim-modal-content {
+  animation: modal-slide-up 200ms ease-out forwards;
+}
+@keyframes modal-slide-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Toast: slide from top-right, 250ms ── */
+.anim-toast {
+  animation: toast-slide-in 250ms ease-out forwards;
+}
+@keyframes toast-slide-in {
+  from { opacity: 0; transform: translateX(20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* ── Skeleton: shimmer then fade into content ── */
+.anim-skeleton {
+  background: linear-gradient(90deg,
+    var(--saas-border, #E2E8F0) 0%,
+    color-mix(in srgb, var(--saas-border, #E2E8F0) 50%, transparent) 50%,
+    var(--saas-border, #E2E8F0) 100%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.5s infinite linear;
+}
+@keyframes skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.anim-skeleton-fade-out {
+  animation: skeleton-fade-out 300ms ease-out forwards;
+}
+@keyframes skeleton-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* ── Progress Bar: 0→value, 700ms ease-out ── */
+.anim-progress {
+  animation: progress-fill 700ms ease-out forwards;
+}
+@keyframes progress-fill {
+  from { width: 0; }
+}
+
+/* ── Stagger: 40-60ms between items ── */
+/* Used via Framer Motion: staggerChildren: 0.05 */
+
+/* ── Timeline: sequential, 60ms delay ── */
+/* Used via Framer Motion: delay: i * 0.06 */
