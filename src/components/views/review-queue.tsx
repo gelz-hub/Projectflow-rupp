@@ -86,32 +86,35 @@ export function ReviewQueueView() {
             key={item.id}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.04 }}
+            transition={{ delay: i * 0.04, duration: 0.25, ease: [0, 0, 0.2, 1] }}
           >
             <Card className="hover:shadow-md transition-shadow">
-              <CardContent className="p-4 flex items-center gap-4">
-                <Avatar className="h-10 w-10 shrink-0">
-                  <AvatarImage src={item.studentAvatar} />
-                  <AvatarFallback>{item.studentName[0]}</AvatarFallback>
-                </Avatar>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <Badge variant="outline" className="text-[10px]">{item.type}</Badge>
-                    {item.priority === 'URGENT' && <Badge variant="destructive" className="text-[9px] h-4">Urgent</Badge>}
-                    {item.priority === 'IMPORTANT' && <Badge className="bg-warning/15 text-warning text-[9px] h-4">Important</Badge>}
-                  </div>
-                  <div className="font-medium text-sm truncate">{item.title}</div>
-                  <div className="text-xs text-muted-foreground mt-0.5">
-                    {item.studentName} · {formatDistanceToNow(new Date(item.submittedAt), { addSuffix: true })}
+              <CardContent className="p-4">
+                {/* Top row: avatar + info (stacks vertically on mobile) */}
+                <div className="flex items-start gap-3">
+                  <Avatar className="h-10 w-10 shrink-0">
+                    <AvatarImage src={item.studentAvatar} />
+                    <AvatarFallback>{item.studentName[0]}</AvatarFallback>
+                  </Avatar>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 mb-1">
+                      <Badge variant="outline" className="text-[10px]">{item.type}</Badge>
+                      {item.priority === 'URGENT' && <Badge variant="destructive" className="text-[9px] h-4">Urgent</Badge>}
+                      {item.priority === 'IMPORTANT' && <Badge className="bg-warning/15 text-warning text-[9px] h-4">Important</Badge>}
+                    </div>
+                    <div className="font-medium text-sm truncate">{item.title}</div>
+                    <div className="text-xs text-muted-foreground mt-0.5">
+                      {item.studentName} · {formatDistanceToNow(new Date(item.submittedAt), { addSuffix: true })}
+                    </div>
                   </div>
                 </div>
-                {/* Supervisor-only actions */}
-                <div className="flex gap-2 shrink-0">
-                  <Button size="sm" onClick={() => approve(item)} className="bg-success text-success-foreground hover:bg-success/90">
-                    <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> Approve
+                {/* Actions row — wraps below content on mobile */}
+                <div className="flex gap-2 mt-3 sm:mt-0 sm:justify-end">
+                  <Button size="sm" onClick={() => approve(item)} className="bg-success text-success-foreground hover:bg-success/90 flex-1 sm:flex-initial">
+                    <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> <span className="sm:hidden">Approve</span><span className="hidden sm:inline">Approve</span>
                   </Button>
-                  <Button size="sm" variant="outline" onClick={() => reject(item)} className="border-destructive/30 text-destructive hover:bg-destructive/5">
-                    <XCircle className="h-3.5 w-3.5 mr-1" /> Request changes
+                  <Button size="sm" variant="outline" onClick={() => reject(item)} className="border-destructive/30 text-destructive hover:bg-destructive/5 flex-1 sm:flex-initial">
+                    <XCircle className="h-3.5 w-3.5 mr-1" /> <span className="sm:hidden">Changes</span><span className="hidden sm:inline">Request changes</span>
                   </Button>
                 </div>
               </CardContent>
