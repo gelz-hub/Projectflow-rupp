@@ -401,7 +401,7 @@ export function ProjectsView() {
   const [search, setSearch] = React.useState('')
   const [statusFilter, setStatusFilter] = React.useState<string>('ALL')
   const [viewMode, setViewMode] = React.useState<'grid' | 'kanban'>('grid')
-  const { data, loading } = useFetch<{ items: Project[] }>('/api/projects', [])
+  const { data, loading, refetch } = useFetch<{ items: Project[] }>('/api/projects', [])
   const items = data?.items ?? []
 
   // Local mutable copy for kanban DnD
@@ -475,6 +475,19 @@ export function ProjectsView() {
         return { ...prev, [fromCol]: fromArr, [toCol]: toArr }
       })
       toast.success('Project moved', { description: `${fromCol} → ${toCol}` })
+      // Persist status change to the database
+      fetch(`/api/projects/${activeId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: toCol }),
+      })
+        .then((res) => {
+          if (!res.ok) throw new Error('Failed')
+        })
+        .catch(() => {
+          toast.error('Failed to save — reverting')
+          refetch()
+        })
     }
   }
 

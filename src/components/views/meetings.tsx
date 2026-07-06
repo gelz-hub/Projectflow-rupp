@@ -14,6 +14,7 @@ import {
   FileText,
   ChevronRight,
   Globe,
+  Loader2,
 } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
 import { useFetch } from '@/hooks/use-fetch'
@@ -224,29 +225,75 @@ function PastMeetingRow({ m }: { m: Meeting }) {
 }
 
 /* ---------- Schedule dialog ---------- */
-function ScheduleDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+function ScheduleDialog({
+  open,
+  onOpenChange,
+  onScheduled,
+}: {
+  open: boolean
+  onOpenChange: (v: boolean) => void
+  onScheduled?: () => void
+}) {
   const [title, setTitle] = React.useState('')
   const [date, setDate] = React.useState('')
   const [time, setTime] = React.useState('')
   const [duration, setDuration] = React.useState('60')
   const [location, setLocation] = React.useState('')
   const [agenda, setAgenda] = React.useState('')
+  const [saving, setSaving] = React.useState(false)
 
-  function handleSave() {
-    if (!title.trim()) {
-      toast.error('Title required', { description: 'Please give your meeting a name' })
-      return
-    }
-    toast.success('Meeting scheduled', {
-      description: `${title} · ${date || 'TBD'} ${time || ''}`,
-    })
-    onOpenChange(false)
+  function resetForm() {
     setTitle('')
     setDate('')
     setTime('')
     setDuration('60')
     setLocation('')
     setAgenda('')
+  }
+
+  async function handleSave() {
+    if (!title.trim() || !date || !location.trim()) {
+      toast.error('Please fill in title, date, and location')
+      return
+    }
+    // Combine date + time into an ISO string (default 09:00 if no time given)
+    const isoDate = time ? new Date(`${date}T${time}:00`) : new Date(`${date}T09:00:00`)
+    if (isNaN(isoDate.getTime())) {
+      toast.error('Invalid date or time')
+      return
+    }
+    // Build agenda items array from textarea lines (one topic per line, 10 min default)
+    const agendaArr = agenda
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .map((topic) => ({ topic, minutes: 10 }))
+
+    setSaving(true)
+    try {
+      const res = await fetch('/api/meetings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: title.trim(),
+          description: null,
+          date: isoDate.toISOString(),
+          duration: Number(duration) || 60,
+          location: location.trim(),
+          participants: JSON.stringify([]),
+          agenda: JSON.stringify(agendaArr),
+        }),
+      })
+      if (!res.ok) throw new Error('Failed to schedule')
+      toast.success('Meeting scheduled', { description: title.trim() })
+      onOpenChange(false)
+      resetForm()
+      onScheduled?.()
+    } catch {
+      toast.error('Failed to schedule meeting')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -305,11 +352,19 @@ function ScheduleDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
             Cancel
           </Button>
-          <Button onClick={handleSave}>
-            <Plus className="size-4" /> Schedule
+          <Button onClick={handleSave} disabled={saving}>
+            {saving ? (
+              <>
+                <Loader2 className="size-4 animate-spin" /> Scheduling…
+              </>
+            ) : (
+              <>
+                <Plus className="size-4" /> Schedule
+              </>
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -322,7 +377,7 @@ export function MeetingsView() {
   const { navigate } = useAppStore()
   const [filter, setFilter] = React.useState<'all' | 'upcoming' | 'past'>('all')
   const [scheduleOpen, setScheduleOpen] = React.useState(false)
-  const { data, loading } = useFetch<{ items: Meeting[] }>('/api/meetings', [])
+  const { data, loading, refetch } = useFetch<{ items: Meeting[] }>('/api/meetings', [])
   const items = data?.items ?? []
 
   const now = Date.now()
@@ -459,7 +514,7 @@ export function MeetingsView() {
         />
       )}
 
-      <ScheduleDialog open={scheduleOpen} onOpenChange={setScheduleOpen} />
+      <ScheduleDialog open={scheduleOpen} onOpenChange={setScheduleOpen} onScheduled={refetch} />
     </div>
   )
 }

@@ -188,7 +188,16 @@ function PreferencesSheet({
   open: boolean
   onOpenChange: (v: boolean) => void
 }) {
-  const [prefs, setPrefs] = React.useState<Prefs>(DEFAULT_PREFS)
+  const [prefs, setPrefs] = React.useState<Prefs>(() => {
+    // Load from localStorage on mount so preferences persist across reloads
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = localStorage.getItem('rupp-notif-prefs')
+        if (saved) return { ...DEFAULT_PREFS, ...JSON.parse(saved) }
+      } catch {}
+    }
+    return DEFAULT_PREFS
+  })
 
   const setChannel = (id: keyof Prefs, v: boolean) =>
     setPrefs((p) => ({ ...p, [id]: v }))
@@ -196,6 +205,10 @@ function PreferencesSheet({
     setPrefs((p) => ({ ...p, categories: { ...p.categories, [id]: v } }))
 
   const save = () => {
+    // Persist to localStorage so preferences survive page reloads
+    try {
+      localStorage.setItem('rupp-notif-prefs', JSON.stringify(prefs))
+    } catch {}
     toast.success('Preferences saved', {
       description: 'Your notification settings have been updated.',
     })

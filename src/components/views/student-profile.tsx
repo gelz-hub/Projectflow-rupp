@@ -4,8 +4,8 @@ import * as React from 'react'
 import { motion } from 'framer-motion'
 import {
   ArrowLeft, MapPin, Github, Linkedin, Globe, Mail, MessageSquare, UserPlus,
-  MoreHorizontal, Award, FileText, GitBranch, Star, Calendar, CheckCircle2,
-  Clock, FolderKanban, Users as UsersIcon, Pencil, X, Check, Loader2,
+  MoreHorizontal, Award, FileText, GitBranch, Star,
+  FolderKanban, Users as UsersIcon, Pencil, X, Check, Loader2,
 } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
 import { useFetch } from '@/hooks/use-fetch'
@@ -16,8 +16,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Progress } from '@/components/ui/progress'
 import { Separator } from '@/components/ui/separator'
-import { ProgressRing, StatusPill, SmartImage } from '@/components/ui-shared'
-import { formatDistanceToNow, format } from 'date-fns'
+import { ProgressRing, StatusPill, SmartImage, EmptyState } from '@/components/ui-shared'
+import { formatDistanceToNow } from 'date-fns'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
@@ -28,6 +28,13 @@ import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 
+interface SupervisorInfo {
+  id: string
+  name: string
+  avatar: string | null
+  title: string | null
+}
+
 interface UserDetail {
   item: {
     id: string; name: string; avatar: string; role: string; title: string
@@ -36,33 +43,15 @@ interface UserDetail {
     skills: string; languages: string
   }
   projects: any[]
+  supervisor: SupervisorInfo | null
+  followersCount: number
+  followingCount: number
+  submissionsCount: number
 }
 
 const parse = <T,>(v: string | null | undefined, fallback: T): T => {
   try { return v ? JSON.parse(v) as T : fallback } catch { return fallback }
 }
-
-const BADGES = [
-  { icon: Star, title: 'Top Contributor', desc: 'Most active student in 2024', color: 'amber' },
-  { icon: Award, title: 'Dean\'s List', desc: 'GPA above 3.85', color: 'emerald' },
-  { icon: GitBranch, title: 'Open Source', desc: '10+ merged PRs', color: 'violet' },
-  { icon: CheckCircle2, title: 'Hackathon Winner', desc: '1st place — Code for Climate', color: 'rose' },
-  { icon: FileText, title: 'Published Author', desc: 'Co-authored 2 papers', color: 'cyan' },
-  { icon: Calendar, title: 'Perfect Attendance', desc: 'No missed sessions', color: 'slate' },
-]
-
-const CERTIFICATES = [
-  { name: 'AWS Certified Developer', issuer: 'Amazon Web Services', date: '2024-08-15' },
-  { name: 'TensorFlow Developer Certificate', issuer: 'Google', date: '2024-03-22' },
-  { name: 'Meta Frontend Developer', issuer: 'Meta', date: '2023-11-10' },
-  { name: 'Deep Learning Specialization', issuer: 'DeepLearning.AI', date: '2023-06-05' },
-]
-
-const PUBLICATIONS = [
-  { title: 'Efficient Edge Inference via Neural Compression', venue: 'NeurIPS 2024', year: 2024, citations: 28, coauthors: 'S. Chen, M. Lin' },
-  { title: 'A Federated Learning Framework for Healthcare', venue: 'ICML Workshop 2024', year: 2024, citations: 14, coauthors: 'S. Chen, J. Okoro' },
-  { title: 'Real-time Sign Language Translation with Transformers', venue: 'CVPR 2023', year: 2023, citations: 47, coauthors: 'S. Chen, E. Rodriguez' },
-]
 
 function ActivityTab() {
   const { data } = useFetch<{ items: any[] }>('/api/activities?limit=20')
@@ -279,7 +268,23 @@ export function StudentProfileView() {
   const skills = parse<{ name: string; level: number }[]>(u.skills, [])
   const languages = parse<string[]>(u.languages, [])
   const projects = data?.projects ?? []
-  const supervisorName = 'Dr. Sarah Chen'
+  const supervisor = data?.supervisor ?? null
+  // Derive team members from the user's projects' teamMembers JSON, deduplicated,
+  // excluding the profile owner themselves.
+  const teamMembers: { name: string; avatar?: string }[] = (() => {
+    const seen = new Set<string>()
+    const out: { name: string; avatar?: string }[] = []
+    for (const p of projects) {
+      const members = parse<{ name?: string; avatar?: string }[]>(p.teamMembers, [])
+      for (const member of members) {
+        if (!member.name || member.name === u.name) continue
+        if (seen.has(member.name)) continue
+        seen.add(member.name)
+        out.push({ name: member.name, avatar: member.avatar })
+      }
+    }
+    return out
+  })()
 
   return (
     <div>
@@ -401,19 +406,12 @@ export function StudentProfileView() {
                 <Card>
                   <CardContent className="p-6">
                     <h3 className="font-semibold mb-4 flex items-center gap-2"><Star className="h-4 w-4 text-accent" /> Achievements & badges</h3>
-                    <div className="grid sm:grid-cols-2 gap-3">
-                      {BADGES.map((b) => (
-                        <div key={b.title} className="flex items-start gap-3 p-3 rounded-lg border border-border/60 hover:bg-muted/40 transition-colors">
-                          <div className={`h-9 w-9 rounded-lg grid place-items-center bg-${b.color}-500/15 text-${b.color}-500 shrink-0`}>
-                            <b.icon className="h-4 w-4" />
-                          </div>
-                          <div className="min-w-0">
-                            <div className="text-sm font-medium">{b.title}</div>
-                            <div className="text-xs text-muted-foreground">{b.desc}</div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                    <EmptyState
+                      title="No badges earned yet"
+                      description="Badges will appear here as you contribute to projects and complete milestones."
+                      icon={<Award className="size-8" />}
+                      className="py-6"
+                    />
                   </CardContent>
                 </Card>
 
@@ -421,20 +419,12 @@ export function StudentProfileView() {
                 <Card>
                   <CardContent className="p-6">
                     <h3 className="font-semibold mb-4 flex items-center gap-2"><FileText className="h-4 w-4 text-primary" /> Certificates</h3>
-                    <div className="space-y-3">
-                      {CERTIFICATES.map((c) => (
-                        <div key={c.name} className="flex items-center gap-3 p-3 rounded-lg border border-border/60">
-                          <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-primary/15 to-accent/15 grid place-items-center text-primary">
-                            <Award className="h-5 w-5" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="font-medium text-sm">{c.name}</div>
-                            <div className="text-xs text-muted-foreground">{c.issuer}</div>
-                          </div>
-                          <div className="text-xs text-muted-foreground">{format(new Date(c.date), 'MMM yyyy')}</div>
-                        </div>
-                      ))}
-                    </div>
+                    <EmptyState
+                      title="No certificates"
+                      description="Certificates you earn will be listed here once they're issued."
+                      icon={<FileText className="size-8" />}
+                      className="py-6"
+                    />
                   </CardContent>
                 </Card>
               </div>
@@ -445,22 +435,38 @@ export function StudentProfileView() {
                 <Card>
                   <CardContent className="p-6">
                     <h3 className="font-semibold mb-4 flex items-center gap-2"><UsersIcon className="h-4 w-4 text-primary" /> Supervisor</h3>
-                    <div className="flex items-center gap-3">
-                      <Avatar className="h-12 w-12"><AvatarImage src="https://api.dicebear.com/9.x/avataaars/svg?seed=Dr.%20Sarah%20Chen&radius=50" /><AvatarFallback>SC</AvatarFallback></Avatar>
-                      <div className="flex-1 min-w-0">
-                        <div className="font-medium text-sm">{supervisorName}</div>
-                        <div className="text-xs text-muted-foreground">Associate Professor</div>
+                    {supervisor ? (
+                      <div className="flex items-center gap-3">
+                        <Avatar className="h-12 w-12">
+                          {supervisor.avatar && <AvatarImage src={supervisor.avatar} alt={supervisor.name} />}
+                          <AvatarFallback>{supervisor.name.slice(0, 2).toUpperCase()}</AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1 min-w-0">
+                          <div className="font-medium text-sm truncate">{supervisor.name}</div>
+                          <div className="text-xs text-muted-foreground truncate">{supervisor.title || 'Supervisor'}</div>
+                        </div>
+                        <Button size="sm" variant="outline" onClick={() => navigate('student-profile', { id: supervisor.id })}>View</Button>
                       </div>
-                      <Button size="sm" variant="outline" onClick={() => navigate('student-profile', { id: 'fac-0' })}>View</Button>
-                    </div>
+                    ) : (
+                      <div className="text-sm text-muted-foreground italic">No supervisor assigned</div>
+                    )}
                     <Separator className="my-4" />
                     <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Team members</h4>
-                    <div className="flex -space-x-2">
-                      {['Priya Sharma', 'Diego Ramirez', 'Mei Lin', 'Omar Khalil'].map((n) => (
-                        <Avatar key={n} className="h-8 w-8 ring-2 ring-card"><AvatarImage src={`https://api.dicebear.com/9.x/avataaars/svg?seed=${encodeURIComponent(n)}&radius=50`} /><AvatarFallback>{n[0]}</AvatarFallback></Avatar>
-                      ))}
-                      <div className="h-8 w-8 rounded-full bg-muted ring-2 ring-card grid place-items-center text-xs font-medium">+3</div>
-                    </div>
+                    {teamMembers.length > 0 ? (
+                      <div className="flex -space-x-2">
+                        {teamMembers.slice(0, 6).map((m) => (
+                          <Avatar key={m.name} className="h-8 w-8 ring-2 ring-card">
+                            {m.avatar && <AvatarImage src={m.avatar} alt={m.name} />}
+                            <AvatarFallback>{m.name[0]}</AvatarFallback>
+                          </Avatar>
+                        ))}
+                        {teamMembers.length > 6 && (
+                          <div className="h-8 w-8 rounded-full bg-muted ring-2 ring-card grid place-items-center text-xs font-medium">+{teamMembers.length - 6}</div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="text-sm text-muted-foreground italic">No team members yet</div>
+                    )}
                   </CardContent>
                 </Card>
 
@@ -527,35 +533,12 @@ export function StudentProfileView() {
 
           {/* Publications */}
           <TabsContent value="publications" className="mt-6">
-            <div className="space-y-3 max-w-3xl">
-              {PUBLICATIONS.map((p, i) => (
-                <motion.div
-                  key={p.title}
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.05 }}
-                >
-                  <Card>
-                    <CardContent className="p-5 flex items-start gap-4">
-                      <div className="h-10 w-10 rounded-lg bg-primary/10 text-primary grid place-items-center shrink-0">
-                        <FileText className="h-5 w-5" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold leading-snug">{p.title}</h3>
-                        <div className="text-sm text-muted-foreground mt-1">{p.venue}</div>
-                        <div className="flex flex-wrap items-center gap-3 mt-2 text-xs text-muted-foreground">
-                          <span>{p.coauthors}</span>
-                          <span>·</span>
-                          <span>{p.year}</span>
-                          <span>·</span>
-                          <span className="flex items-center gap-1"><Star className="h-3 w-3 text-accent" /> {p.citations} citations</span>
-                        </div>
-                      </div>
-                      <Button size="sm" variant="outline">View</Button>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              ))}
+            <div className="max-w-3xl">
+              <EmptyState
+                title="No publications yet"
+                description="Research papers and publications co-authored by this user will appear here."
+                icon={<FileText className="size-10" />}
+              />
             </div>
           </TabsContent>
         </Tabs>

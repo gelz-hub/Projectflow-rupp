@@ -141,22 +141,43 @@ export function MeetingDetailView() {
     }
   }, [data])
 
-  function toggleAction(idx: number) {
-    setActionItems((prev) =>
-      prev.map((a, i) =>
-        i === idx
-          ? { ...a, status: a.status === 'DONE' ? 'OPEN' : 'DONE' }
-          : a
-      )
+  async function toggleAction(idx: number) {
+    const updated = actionItems.map((a, i) =>
+      i === idx
+        ? { ...a, status: a.status === 'DONE' ? 'OPEN' : 'DONE' }
+        : a
     )
+    setActionItems(updated)
+    if (!id) return
+    try {
+      const res = await fetch(`/api/meetings/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ actionItems: JSON.stringify(updated) }),
+      })
+      if (!res.ok) throw new Error('Failed to save')
+      toast.success('Action item updated')
+    } catch {
+      toast.error('Failed to save action item')
+    }
   }
 
-  function saveNotes() {
+  async function saveNotes() {
+    if (!id) return
     setSavingNotes(true)
-    setTimeout(() => {
+    try {
+      const res = await fetch(`/api/meetings/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ notes }),
+      })
+      if (!res.ok) throw new Error('Failed to save')
+      toast.success('Notes saved')
+    } catch {
+      toast.error('Failed to save notes')
+    } finally {
       setSavingNotes(false)
-      toast.success('Notes saved', { description: 'Your changes have been stored' })
-    }, 700)
+    }
   }
 
   if (loading) {

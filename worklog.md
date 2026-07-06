@@ -653,3 +653,141 @@ Stage Summary:
 - `bun run lint` passes with no errors. Dev log shows clean 200 responses for both new endpoints. No runtime errors.
 - Files created: `src/app/api/upload/route.ts`, `src/app/api/proposals/generate/route.ts`.
 - Files modified: `scripts/generate-proposal.js` (syntax fix), `src/components/views/dashboard.tsx` (ProposalDownloadButton + imports + responsive Customize button).
+
+---
+Task ID: fix-save-buttons
+Agent: general-purpose subagent
+Task: Wire frontend save buttons to real API calls (meeting notes, schedule meeting, kanban status)
+
+Work Log:
+- Read `worklog.md` for project context and the three target view files in full to understand actual variable names, state, and structure.
+- Verified the three API route signatures by reading `src/app/api/meetings/route.ts` (POST), `src/app/api/meetings/[id]/route.ts` (PUT accepts notes/actionItems/status), and `src/app/api/projects/[id]/route.ts` (PUT accepts status/progress/title/description). Confirmed `src/hooks/use-fetch.ts` exposes `refetch` from `useFetch`.
+
+Task 1 — `src/components/views/meeting-detail.tsx`:
+- Replaced the `saveNotes` `setTimeout` stub with a real `async` `fetch` PUT to `/api/meetings/${id}` sending `{ notes }`. Uses the existing `savingNotes` state for the loading flag and the existing `Loader2`/`Save` icons on the button. Toast shows success on 2xx, error toast otherwise.
+- Converted `toggleAction` from local-only state update to: compute the new `updated` array first, call `setActionItems(updated)` for an immediate UI response, then fire a `PUT /api/meetings/${id}` with `{ actionItems: JSON.stringify(updated) }`. Toasts success/error. Persisting on each toggle is explicit (no debounce) so a checkbox click = one network round-trip.
+
+Task 2 — `src/components/views/meetings.tsx` ScheduleDialog:
+- Added `Loader2` to the lucide-react import list (toast was already imported).
+- Added `const [saving, setSaving] = React.useState(false)` to ScheduleDialog and an `onScheduled?: () => void` prop so the parent can pass a refetch callback.
+- Rewrote `handleSave` as `async`: validates `title.trim()`, `date`, and `location.trim()` together (matching the API's required fields), combines the separate `date` and `time` string states into one ISO string (defaults to `09:00:00` if no time entered), guards against `NaN` date, converts the freeform `agenda` textarea into an array of `{ topic, minutes: 10 }` items (one per non-empty line — matches the `AgendaItem[]` shape consumed by `meeting-detail.tsx`), and POSTs to `/api/meetings` with `participants: JSON.stringify([])` (dialog has no participants UI).
+- On success: shows success toast with the meeting title, closes the dialog, resets all form fields via a small `resetForm()` helper, then calls `onScheduled?.()` to refresh the list.
+- On failure: shows error toast and keeps the dialog open so the user can retry.
+- Updated the Schedule button to render a `<Loader2 className="animate-spin" />` + "Scheduling…" label when `saving`, with both buttons disabled during the request.
+- In `MeetingsView`: destructured `refetch` from `useFetch('/api/meetings', [])` and passed `onScheduled={refetch}` to `<ScheduleDialog>`. After a successful create, the meetings list re-fetches and the new card appears immediately.
+
+Task 3 — `src/components/views/projects.tsx` kanban DnD:
+- Destructured `refetch` from `useFetch('/api/projects', [])`.
+- In `handleDragEnd`, left the within-column reorder branch unchanged (ordering is a UI concern; the API doesn't accept order). In the cross-column branch (after `setKanbanItems` already updates local state and the success toast fires), added a fire-and-forget `fetch(\`/api/projects/${activeId}\`, { method: 'PUT', body: JSON.stringify({ status: toCol }) })`. On non-ok response or network error, shows `toast.error('Failed to save — reverting')` and calls `refetch()` so the card snaps back to its original column from the server source of truth.
+
+Verification:
+- Ran `cd /home/z/my-project && bun run lint` — passes with zero errors.
+- Confirmed no API route files were modified.
+
+Stage Summary:
+- All three frontend "save" buttons now persist to the database via the pre-existing API routes:
+  1. Meeting notes Save button → `PUT /api/meetings/[id]` with `{ notes }`.
+  2. Meeting action-item checkbox toggle → `PUT /api/meetings/[id]` with `{ actionItems: JSON.stringify(updated) }` (explicit save per toggle).
+  3. Schedule-meeting dialog Save button → `POST /api/meetings` with title/description/date/duration/location/participants/agenda; list refetches on success; loading state on the button.
+  4. Project kanban cross-column drag → `PUT /api/projects/[id]` with `{ status: toCol }`; reverts via `refetch()` on failure.
+- `bun run lint` passes with no errors.
+- Files modified: `src/components/views/meeting-detail.tsx`, `src/components/views/meetings.tsx`, `src/components/views/projects.tsx`. No API route files touched.
+
+---
+Task ID: fix-identity-and-analytics
+Agent: general-purpose subagent
+Task: Fix hardcoded identity bugs (news-detail CURRENT_USER, student-profile supervisor/badges) and wire real analytics metrics
+
+Work Log:
+- Read /home/z/my-project/worklog.md to understand prior work (RUPP ProjectFlow SPA, auth store with `user: AuthUser | null`, role-based views, follow/messaging endpoints). Confirmed `useAppStore` exposes `user` ({ id, name, email, avatar, role, title, departmentId }) and the API routes `/api/users/[id]` and `/api/analytics` already return the enriched shapes (supervisor object, real metrics).
+- Read all three target view files end-to-end before editing: `news-detail.tsx` (~742 lines), `student-profile.tsx` (~669 lines), `analytics.tsx` (~387 lines).
+- Verified the API contracts by reading `src/app/api/comments/route.ts` (POST accepts `authorName`/`authorAvatar`), `src/app/api/users/[id]/route.ts` (returns `{ item, projects, supervisor, followersCount, followingCount, submissionsCount }` with `supervisor = { id, name, avatar, title } | null`), and `src/app/api/analytics/route.ts` (returns a `metrics: { commits, reviews, submissions, pendingReviews, activeDays, totalDays }` object aggregated from real activities + submissions). Confirmed `Project.teamMembers` is a JSON string of `{ name, avatar }[]` via seed.ts.
+
+Task 1 — `src/components/views/news-detail.tsx`:
+- Removed the hardcoded `CURRENT_USER = { name: 'Alex Morgan', avatar: '...' }` module-level constant.
+- Inside `NewsDetailView`, added `const user = useAppStore((s) => s.user)` and a memoized `currentUser = { name: user?.name ?? 'Anonymous', avatar: user?.avatar ?? '', id: user?.id ?? '' }`.
+- Wired the comment POST `/api/comments` body to send `authorName: currentUser.name` and `authorAvatar: currentUser.avatar` (previously `CURRENT_USER.name`/`CURRENT_USER.avatar`).
+- Updated the new-comment form's `<Avatar>` to render `currentUser.avatar` with a dynamic initials fallback (`currentUser.name.slice(0,2).toUpperCase()`) instead of the hardcoded `<AvatarFallback>AM</AvatarFallback>`.
+- Verified no remaining `CURRENT_USER` / `Alex Morgan` references.
+
+Task 2 — `src/components/views/student-profile.tsx`:
+- Added `EmptyState` to the `@/components/ui-shared` import.
+- Extended the `UserDetail` interface with a new `SupervisorInfo` type and added `supervisor: SupervisorInfo | null`, `followersCount`, `followingCount`, `submissionsCount` fields to match the API response.
+- Removed the three hardcoded module-level arrays: `BADGES`, `CERTIFICATES`, `PUBLICATIONS`.
+- Replaced the `supervisorName = 'Dr. Sarah Chen'` constant with `const supervisor = data?.supervisor ?? null` and rewrote the Supervisor card to render the real supervisor's avatar/name/title (or "No supervisor assigned" when null). The "View" button now navigates to `student-profile` with `{ id: supervisor.id }` instead of the hardcoded `'fac-0'`.
+- Replaced the hardcoded team members array `['Priya Sharma', 'Diego Ramirez', 'Mei Lin', 'Omar Khalil']` with a deduplicated list derived from `projects[].teamMembers` JSON (excludes the profile owner; caps at 6 with a "+N" overflow). Shows "No team members yet" when empty. Implemented as an IIFE rather than `React.useMemo` to avoid a Rules-of-Hooks violation (it sits after the `if (loading || !u) return` early return).
+- Replaced the Achievements/badges section with an `EmptyState` ("No badges earned yet").
+- Replaced the Certificates section with an `EmptyState` ("No certificates").
+- Replaced the Publications tab content with an `EmptyState` ("No publications yet").
+- Pruned now-unused imports: `Calendar`, `CheckCircle2`, `Clock` (lucide-react) and `format` (date-fns). Kept `Award`, `FileText`, `GitBranch`, `Star` (still used elsewhere).
+
+Task 3 — `src/components/views/analytics.tsx`:
+- Extended the `AnalyticsData` interface with the new `metrics: { commits, reviews, submissions, pendingReviews, activeDays, totalDays }` field.
+- Destructured `const m = data.metrics` and replaced the four hardcoded metric card values:
+  - Total Commits: `1284` → `m?.commits ?? 0`
+  - Pull Requests: `96` → `m?.pendingReviews ?? 0` (closest semantic match in the academic context — submissions awaiting review)
+  - Reviews: `212` → `m?.reviews ?? 0`
+  - Active Days: `47` + suffix `'/60'` → `m?.activeDays ?? 0` + suffix `` `/${m?.totalDays ?? 60}` ``
+- Kept the existing card layout, icons, sparklines, and trend badges unchanged per the task instruction to only swap the numbers.
+
+Verification:
+- `cd /home/z/my-project && bun run lint` — initially surfaced one error (`react-hooks/rules-of-hooks` on the `React.useMemo` placed after the early return in student-profile.tsx). Fixed by converting to a plain IIFE. Re-ran lint — passes with exit code 0, no errors, no warnings.
+- No API route files were modified.
+
+Stage Summary:
+- All three identity/analytics bugs fixed at the frontend layer only:
+  1. `news-detail.tsx`: new comments now post under the logged-in user's real name/avatar from the auth store (no more "Alex Morgan").
+  2. `student-profile.tsx`: supervisor card uses the real `supervisor` object from `/api/users/[id]` (or shows "No supervisor assigned"); badges/certificates/publications now show honest empty states instead of fake data shared across every user; team members derived from the user's actual projects' `teamMembers` JSON.
+  3. `analytics.tsx`: the 4 top metric cards now reflect real aggregated numbers from `/api/analytics` `metrics` object (commits, pendingReviews, reviews, activeDays/totalDays).
+- `bun run lint` passes cleanly (0 errors, 0 warnings).
+- Files modified: `src/components/views/news-detail.tsx`, `src/components/views/student-profile.tsx`, `src/components/views/analytics.tsx`. No API routes touched.
+
+---
+Task ID: items-3-through-8
+Agent: main (Z.ai Code)
+Task: Complete items 3-8 from the missing-features audit: Review Queue, My Students, save buttons, identity bugs, Follow seed, real analytics.
+
+Work Log:
+
+Item 3 — Review Queue (Submission model + API + frontend):
+- Added `Submission` model to prisma/schema.prisma (type, title, studentId/Name/Avatar, supervisorId, projectId/Name, priority, status, feedback, submittedAt, reviewedAt).
+- Ran `bun run db:push` to sync schema + regenerate Prisma client.
+- Created `/api/submissions` route (GET with supervisorId/status/studentId filters, POST to create, PATCH for APPROVE/REJECT/DELETE).
+- Seeded 6 submissions (4 PENDING, 1 APPROVED, 1 CHANGES_REQUESTED) assigned to demo-supervisor.
+- Rewrote `src/components/views/review-queue.tsx` to fetch from `/api/submissions?supervisorId=X&status=PENDING`, with real approve/reject handlers that PATCH the API and refetch. Loading states, empty states, and disabled-while-actioning states all implemented.
+
+Item 4 — My Students + My Projects (supervisorId + filter):
+- Added `supervisorId` field to User model in schema. Ran db:push.
+- Updated seed: each student gets `supervisorId` (rotating through demo-supervisor + faculty).
+- Updated `/api/users` GET to accept `supervisorId` query param for filtering.
+- Updated `/api/users/[id]` GET to: filter projects by team member name match (not first 5 of all), return `supervisor` object, return `followersCount`/`followingCount`/`submissionsCount`.
+- Rewrote `src/components/views/my-students.tsx` to fetch `/api/users?supervisorId=X` and match projects to students by team member name.
+- Updated `src/components/views/my-projects.tsx` to filter projects where current user is a team member (by name match), and made "Submit weekly report" POST to `/api/submissions`.
+
+Item 5 — Save buttons:
+- Added PUT to `/api/meetings/[id]` (notes, actionItems, status) and POST to `/api/meetings` (create new).
+- Added PUT to `/api/projects/[id]` (status, progress, title, description).
+- Added `archived` field to Notification model + ARCHIVE/UNARCHIVE actions to PATCH route. GET now hides archived by default.
+- Subagent fixed `meeting-detail.tsx` (saveNotes → real PUT, toggleAction → real PUT), `meetings.tsx` (ScheduleDialog handleSave → real POST), `projects.tsx` (Kanban drag → real PUT with revert on failure).
+- Fixed `notifications.tsx` PreferencesSheet to persist to localStorage (loads on mount, saves on click).
+
+Item 6 — Hardcoded identity bugs:
+- Subagent fixed `news-detail.tsx`: removed hardcoded `CURRENT_USER = 'Alex Morgan'`, now uses logged-in user from store for comment POST + form avatar.
+- Subagent fixed `student-profile.tsx`: removed hardcoded BADGES/CERTIFICATES/PUBLICATIONS arrays (now empty states), supervisor name now from API `supervisor` field, team members derived from projects' teamMembers JSON.
+- Subagent fixed `analytics.tsx`: 4 metric cards now use real `metrics` object from `/api/analytics` (commits, pendingReviews, reviews, activeDays/totalDays).
+
+Item 7 — Seed Follow records:
+- Added 30+ Follow records to seed.ts (demo-student follows 6, demo-supervisor follows 7, back-followers, inter-student follows). All profiles now show non-zero follower/following counts.
+
+Item 8 — Real analytics:
+- Rewrote `/api/analytics` to replace Math.random with real aggregation: heatmap from activity-by-date map, weekly from activity+submission counts per week, monthly from submission counts per month. Added `metrics` object with real commits/reviews/submissions/pendingReviews/activeDays.
+
+Infrastructure notes:
+- Encountered Turbopack cache corruption (panic on TaskId lookup, corrupted .sst files). Fixed by clearing `.next/` and `/tmp/next-panic-*`, then restarting via the managed `.zscripts/dev.sh` script which properly manages the dev server process.
+- `bun run lint` passes with 0 errors across all changes.
+- Verified `/api/submissions?supervisorId=demo-supervisor&status=PENDING` returns 4 real pending submissions.
+
+Stage Summary:
+- All 8 audit items now complete. Files created: `src/app/api/submissions/route.ts`. Files modified: `prisma/schema.prisma`, `scripts/seed.ts`, 6 API routes (users, users/[id], meetings, meetings/[id], projects/[id], notifications, analytics), 6 view components (review-queue, my-students, my-projects, meeting-detail, meetings, projects, notifications, news-detail, student-profile, analytics).
+- Schema changes: added `supervisorId` to User, `archived` to Notification, new `Submission` model.
+- Seed now includes Follow records (30+) and Submission records (6).

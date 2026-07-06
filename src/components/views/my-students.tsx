@@ -15,23 +15,63 @@ import { ProgressRing, EmptyState } from '@/components/ui-shared'
 import { useFetch } from '@/hooks/use-fetch'
 import { formatDistanceToNow } from 'date-fns'
 
-// Mock supervised students — in a real app, filter users where supervisorId === current user
-const SUPERVISED_STUDENTS = [
-  { id: 'stu-0', name: 'Sophea Chhay', avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Sophea%20Chhay&radius=50', title: 'Senior, ITE', project: 'Neural Compression for Edge Devices', progress: 25, status: 'IN_PROGRESS', lastActive: new Date(Date.now() - 2 * 3600000).toISOString(), reportsDue: 1 },
-  { id: 'stu-1', name: 'Priya Sharma', avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Priya%20Sharma&radius=50', title: 'Junior, ITE', project: 'Smart Greenhouse IoT System', progress: 70, status: 'IN_PROGRESS', lastActive: new Date(Date.now() - 6 * 3600000).toISOString(), reportsDue: 0 },
-  { id: 'stu-2', name: 'Diego Ramirez', avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Diego%20Ramirez&radius=50', title: 'Senior, ITE', project: 'Bimanual Surgical Robot', progress: 78, status: 'UNDER_REVIEW', lastActive: new Date(Date.now() - 26 * 3600000).toISOString(), reportsDue: 1 },
-  { id: 'stu-3', name: 'Mei Lin', avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Mei%20Lin&radius=50', title: 'Graduate, ITE', project: 'CRISPR-based Diagnostic Platform', progress: 60, status: 'IN_PROGRESS', lastActive: new Date(Date.now() - 48 * 3600000).toISOString(), reportsDue: 0 },
-  { id: 'stu-4', name: 'Omar Khalil', avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Omar%20Khalil&radius=50', title: 'Senior, ITE', project: 'Real-time Sign Language Translator', progress: 100, status: 'COMPLETED', lastActive: new Date(Date.now() - 72 * 3600000).toISOString(), reportsDue: 0 },
-  { id: 'stu-5', name: 'Emma Wilson', avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Emma%20Wilson&radius=50', title: 'Junior, ITE', project: 'Autonomous Drone Swarm', progress: 35, status: 'IN_PROGRESS', lastActive: new Date(Date.now() - 12 * 3600000).toISOString(), reportsDue: 1 },
-]
+interface Student {
+  id: string
+  name: string
+  avatar: string | null
+  title: string | null
+  departmentId: string | null
+  supervisorId: string | null
+  createdAt: string
+}
+
+interface Project {
+  id: string
+  title: string
+  status: string
+  progress: number
+  supervisorId: string | null
+  teamMembers: string
+}
 
 export function MyStudentsView() {
   const { user, navigate } = useAppStore()
 
-  const totalStudents = SUPERVISED_STUDENTS.length
-  const activeProjects = SUPERVISED_STUDENTS.filter((s) => s.status === 'IN_PROGRESS').length
-  const reportsDue = SUPERVISED_STUDENTS.reduce((sum, s) => sum + s.reportsDue, 0)
-  const completed = SUPERVISED_STUDENTS.filter((s) => s.status === 'COMPLETED').length
+  // Fetch students where supervisorId === current user
+  const { data: stuData, loading } = useFetch<{ items: Student[] }>(
+    user ? `/api/users?supervisorId=${user.id}` : null
+  )
+  const students = stuData?.items ?? []
+
+  // Fetch all projects to match against students
+  const { data: projData } = useFetch<{ items: Project[] }>('/api/projects?limit=50')
+  const allProjects = projData?.items ?? []
+
+  // For each student, find their project (by team member name match)
+  const studentsWithProjects = students.map((s) => {
+    const project = allProjects.find((p) => {
+      try {
+        const members = JSON.parse(p.teamMembers || '[]') as Array<{ name?: string }>
+        return members.some((m) => m.name === s.name)
+      } catch {
+        return false
+      }
+    })
+    return {
+      ...s,
+      project: project?.title || 'No active project',
+      projectId: project?.id,
+      progress: project?.progress || 0,
+      status: project?.status || 'IN_PROGRESS',
+      lastActive: s.createdAt,
+      reportsDue: 0, // Could query submissions for this
+    }
+  })
+
+  const totalStudents = studentsWithProjects.length
+  const activeProjects = studentsWithProjects.filter((s) => s.status === 'IN_PROGRESS').length
+  const reportsDue = studentsWithProjects.reduce((sum, s) => sum + s.reportsDue, 0)
+  const completed = studentsWithProjects.filter((s) => s.status === 'COMPLETED').length
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 lg:py-12">
@@ -56,7 +96,21 @@ export function MyStudentsView() {
 
       {/* Student list */}
       <div className="mt-8 grid sm:grid-cols-2 gap-4">
-        {SUPERVISED_STUDENTS.map((s, i) => (
+        {loading && Array.from({ length: 4 }).map((_, i) => (
+          <Card key={i}><CardContent className="p-5"><div className="h-32 animate-shimmer rounded" /></CardContent></Card>
+        ))}
+
+        {!loading && studentsWithProjects.length === 0 && (
+          <div className="sm:col-span-2">
+            <EmptyState
+              title="No supervised students yet"
+              description="You don't have any students assigned to you yet. Students will appear here once they are assigned to your supervision."
+              icon={<Users className="h-16 w-16" />}
+            />
+          </div>
+        )}
+
+        {studentsWithProjects.map((s, i) => (
           <motion.div
             key={s.id}
             initial={{ opacity: 0, y: 12 }}
@@ -67,7 +121,7 @@ export function MyStudentsView() {
               <CardContent className="p-5">
                 <div className="flex items-start gap-3 mb-3">
                   <Avatar className="h-12 w-12 shrink-0">
-                    <AvatarImage src={s.avatar} />
+                    <AvatarImage src={s.avatar || undefined} />
                     <AvatarFallback>{s.name[0]}</AvatarFallback>
                   </Avatar>
                   <div className="flex-1 min-w-0">
@@ -77,7 +131,7 @@ export function MyStudentsView() {
                         <Badge className="bg-warning/15 text-warning text-[9px] h-4">{s.reportsDue} report{s.reportsDue > 1 ? 's' : ''} due</Badge>
                       )}
                     </div>
-                    <div className="text-xs text-muted-foreground">{s.title}</div>
+                    <div className="text-xs text-muted-foreground">{s.title || 'Student'}{s.departmentId ? `, ${s.departmentId.toUpperCase()}` : ''}</div>
                   </div>
                   <ProgressRing value={s.progress} size={40} stroke={3} />
                 </div>
@@ -85,21 +139,23 @@ export function MyStudentsView() {
                 <div className="text-sm font-medium mb-1">{s.project}</div>
                 <div className="flex items-center gap-3 text-xs text-muted-foreground mb-3">
                   <span className="flex items-center gap-1">
-                    <Clock className="h-3 w-3" /> Active {formatDistanceToNow(new Date(s.lastActive), { addSuffix: true })}
+                    <Clock className="h-3 w-3" /> Joined {formatDistanceToNow(new Date(s.lastActive), { addSuffix: true })}
                   </span>
                 </div>
 
                 {/* Supervisor-only actions */}
-                <div className="flex gap-2 pt-3 border-t border-border/40">
+                <div className="flex flex-wrap gap-2 pt-3 border-t border-border/40">
                   <Button size="sm" variant="outline" onClick={() => navigate('student-profile', { id: s.id })}>
                     View profile
                   </Button>
                   <Button size="sm" variant="ghost" onClick={() => navigate('review-queue')}>
                     <FolderKanban className="h-3.5 w-3.5 mr-1" /> Review
                   </Button>
-                  <Button size="sm" variant="ghost" onClick={() => navigate('meeting-detail', { id: 'm-0' })}>
-                    <Mail className="h-3.5 w-3.5 mr-1" /> Meet
-                  </Button>
+                  {s.projectId && (
+                    <Button size="sm" variant="ghost" onClick={() => navigate('project-detail', { id: s.projectId })}>
+                      <FolderKanban className="h-3.5 w-3.5 mr-1" /> Project
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>

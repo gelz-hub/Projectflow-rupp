@@ -120,6 +120,8 @@ studentNames.forEach((name, i) => {
     bio: `Student researcher passionate about ${['web technologies', 'AI/ML', 'data science', 'embedded systems', 'design', 'robotics', 'cloud computing', 'cybersecurity'][i % 8]}.`,
     coverImage: cover(['1522202176988-66273c2fd55f', '1517245386807-bb43f82c33c4', '1497486751825-1233686d5d80', '1518770660439-4636190af475', '1531497865144-0464ef8fb9a9'][i % 5]),
     departmentId: departments[i % departments.length].slug,
+    // Assign each student to a supervisor (rotate through demo-supervisor + faculty)
+    supervisorId: i % 3 === 0 ? 'demo-supervisor' : `fac-${i % facultyNames.length}`,
     github: 'https://github.com',
     linkedin: 'https://linkedin.com',
     portfolio: 'https://example.com',
@@ -473,6 +475,71 @@ const messages: any[] = [
   { id: 'msg-11', conversationId: 'conv-3', senderId: 'demo-admin', senderName: 'RUPP Administrator', senderAvatar: avatar('RUPP Administrator'), body: 'The new AI lab is ready for the open house next week.', createdAt: new Date(Date.now() - 26 * 3600000), read: false },
 ]
 
+// ── Follow records — seed relationships so profiles show non-zero counts ──
+const follows: any[] = []
+// demo-student follows some faculty + some students
+;['demo-supervisor', 'fac-0', 'fac-2', 'fac-4', 'stu-1', 'stu-3'].forEach((fid) => {
+  follows.push({ id: `foll-s-${fid}`, followerId: 'demo-student', followingId: fid })
+})
+// demo-supervisor follows their students + some faculty
+;['demo-student', 'stu-0', 'stu-3', 'stu-6', 'stu-9', 'fac-1', 'fac-3'].forEach((fid) => {
+  follows.push({ id: `foll-sup-${fid}`, followerId: 'demo-supervisor', followingId: fid })
+})
+// Some students follow demo-student (back-followers)
+;['stu-0', 'stu-1', 'stu-3', 'stu-6', 'stu-9', 'fac-0'].forEach((fid) => {
+  follows.push({ id: `foll-back-${fid}`, followerId: fid, followingId: 'demo-student' })
+})
+// Some students follow demo-supervisor
+;['stu-0', 'stu-3', 'stu-6'].forEach((fid) => {
+  follows.push({ id: `foll-supback-${fid}`, followerId: fid, followingId: 'demo-supervisor' })
+})
+// Inter-student follows for richer counts
+;['stu-0', 'stu-1', 'stu-3', 'stu-6', 'stu-9', 'stu-12'].forEach((fid, i) => {
+  const target = `stu-${(i + 2) % 15}`
+  if (fid !== target) follows.push({ id: `foll-inter-${i}`, followerId: fid, followingId: target })
+})
+
+// ── Submission records — for the Review Queue (supervisor's pending items) ──
+const submissions: any[] = [
+  {
+    id: 'sub-0', type: 'WEEKLY_REPORT', title: 'Week 12 — Progress on Neural Compression',
+    studentId: 'demo-student', studentName: 'Sophea Chhay', studentAvatar: avatar('Sophea Chhay'),
+    supervisorId: 'demo-supervisor', projectId: 'p-0', projectName: 'Neural Compression for Edge Devices',
+    priority: 'NORMAL', status: 'PENDING', submittedAt: new Date(Date.now() - 2 * 3600000),
+  },
+  {
+    id: 'sub-1', type: 'PROJECT_PROPOSAL', title: 'Microgrid Controller — Final Proposal Draft',
+    studentId: 'stu-0', studentName: 'Priya Sharma', studentAvatar: avatar('Priya Sharma'),
+    supervisorId: 'demo-supervisor', projectId: 'p-1', projectName: 'Sustainable Microgrid Controller',
+    priority: 'IMPORTANT', status: 'PENDING', submittedAt: new Date(Date.now() - 5 * 3600000),
+  },
+  {
+    id: 'sub-2', type: 'DEFENSE_REQUEST', title: 'Request to schedule defense for Bimanual Surgical Robot',
+    studentId: 'stu-3', studentName: 'Diego Ramirez', studentAvatar: avatar('Diego Ramirez'),
+    supervisorId: 'demo-supervisor', projectId: 'p-2', projectName: 'Bimanual Surgical Robot',
+    priority: 'URGENT', status: 'PENDING', submittedAt: new Date(Date.now() - 26 * 3600000),
+  },
+  {
+    id: 'sub-3', type: 'WEEKLY_REPORT', title: 'Week 12 — CRISPR Diagnostic progress',
+    studentId: 'stu-6', studentName: 'Mei Lin', studentAvatar: avatar('Mei Lin'),
+    supervisorId: 'demo-supervisor', projectId: 'p-3', projectName: 'CRISPR-based Diagnostic Platform',
+    priority: 'NORMAL', status: 'PENDING', submittedAt: new Date(Date.now() - 48 * 3600000),
+  },
+  {
+    id: 'sub-4', type: 'WEEKLY_REPORT', title: 'Week 11 — Sign Language Translator milestone',
+    studentId: 'stu-9', studentName: 'Omar Khalil', studentAvatar: avatar('Omar Khalil'),
+    supervisorId: 'demo-supervisor', projectId: 'p-5', projectName: 'Real-time Sign Language Translator',
+    priority: 'NORMAL', status: 'APPROVED', submittedAt: new Date(Date.now() - 6 * 86400000), reviewedAt: new Date(Date.now() - 5 * 86400000),
+  },
+  {
+    id: 'sub-5', type: 'PROJECT_PROPOSAL', title: 'Drone Swarm — revised proposal',
+    studentId: 'stu-12', studentName: 'Emma Wilson', studentAvatar: avatar('Emma Wilson'),
+    supervisorId: 'demo-supervisor', projectId: 'p-6', projectName: 'Autonomous Drone Swarm for Search & Rescue',
+    priority: 'IMPORTANT', status: 'CHANGES_REQUESTED', submittedAt: new Date(Date.now() - 8 * 86400000), reviewedAt: new Date(Date.now() - 7 * 86400000),
+    feedback: 'Please add a risk analysis section and clarify the communication protocol between drones.',
+  },
+]
+
 async function main() {
   console.log('Seeding database...')
   await db.user.deleteMany()
@@ -488,6 +555,8 @@ async function main() {
   await db.testimonial.deleteMany()
   await db.conversation.deleteMany()
   await db.message.deleteMany()
+  await db.follow.deleteMany()
+  await db.submission.deleteMany()
 
   for (const d of departments) await db.department.create({ data: { ...d, id: d.slug } as any })
   for (const u of users) await db.user.create({ data: u })
@@ -501,6 +570,8 @@ async function main() {
   for (const t of testimonials) await db.testimonial.create({ data: t })
   for (const c of conversations) await db.conversation.create({ data: c })
   for (const m of messages) await db.message.create({ data: m })
+  for (const f of follows) await db.follow.create({ data: f })
+  for (const s of submissions) await db.submission.create({ data: s })
   for (const c of contents.slice(0, 4)) {
     for (let j = 0; j < 3; j++) {
       const name = studentNames[j % studentNames.length]

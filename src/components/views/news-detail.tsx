@@ -125,11 +125,6 @@ const TYPE_BADGE_CLS: Record<string, string> = {
   COMPETITION: 'bg-lime-500/15 text-lime-700 dark:text-lime-300',
 }
 
-const CURRENT_USER = {
-  name: 'Alex Morgan',
-  avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Alex%20Morgan&radius=50',
-}
-
 // ---------- Tiny markdown renderer ----------
 function renderBody(body: string) {
   const blocks = body.split(/\n\n+/).map((b) => b.trim()).filter(Boolean)
@@ -225,6 +220,16 @@ function CommentItem({
 export function NewsDetailView() {
   const id = useAppStore((s) => s.params.id) as string | undefined
   const navigate = useAppStore((s) => s.navigate)
+  // Logged-in user from the auth store — used to attribute new comments.
+  const user = useAppStore((s) => s.user)
+  const currentUser = React.useMemo(
+    () => ({
+      name: user?.name ?? 'Anonymous',
+      avatar: user?.avatar ?? '',
+      id: user?.id ?? '',
+    }),
+    [user],
+  )
 
   const url = id ? `/api/contents/${id}` : null
   const { data, loading, error, refetch } = useFetch<{ item: ContentItem; comments: Comment[] }>(url, [id])
@@ -313,8 +318,8 @@ export function NewsDetailView() {
         body: JSON.stringify({
           contentId: id,
           body: commentBody.trim(),
-          authorName: CURRENT_USER.name,
-          authorAvatar: CURRENT_USER.avatar,
+          authorName: currentUser.name,
+          authorAvatar: currentUser.avatar,
           parentId: replyTo?.id,
         }),
       })
@@ -655,8 +660,10 @@ export function NewsDetailView() {
               )}
               <div className="flex gap-3">
                 <Avatar className="size-9 shrink-0">
-                  <AvatarImage src={CURRENT_USER.avatar} alt={CURRENT_USER.name} />
-                  <AvatarFallback>AM</AvatarFallback>
+                  {currentUser.avatar && <AvatarImage src={currentUser.avatar} alt={currentUser.name} />}
+                  <AvatarFallback>
+                    {currentUser.name.slice(0, 2).toUpperCase()}
+                  </AvatarFallback>
                 </Avatar>
                 <div className="flex-1 space-y-2">
                   <Textarea

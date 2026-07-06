@@ -25,6 +25,14 @@ import {
 
 interface AnalyticsData {
   stats: { students: number; projects: number; departments: number; publications: number; events: number; news: number }
+  metrics: {
+    commits: number
+    reviews: number
+    submissions: number
+    pendingReviews: number
+    activeDays: number
+    totalDays: number
+  }
   heatmap: { date: string; count: number }[]
   weekly: { week: string; commits: number; reviews: number; submissions: number }[]
   monthly: { month: string; submissions: number; approvals: number }[]
@@ -121,11 +129,12 @@ export function AnalyticsView() {
     )
   }
 
+  const m = data.metrics
   const metrics = [
-    { label: 'Total Commits', value: 1284, change: 12, up: true, spark: [40, 55, 48, 62, 70, 68, 82, 90, 95], icon: GitCommit },
-    { label: 'Pull Requests', value: 96, change: 8, up: true, spark: [20, 28, 32, 35, 40, 45, 50, 55, 60], icon: GitPullRequest },
-    { label: 'Reviews', value: 212, change: 15, up: true, spark: [60, 70, 65, 80, 90, 100, 110, 125, 135], icon: Eye },
-    { label: 'Active Days', value: 47, suffix: '/60', change: 5, up: true, spark: [30, 35, 38, 40, 42, 44, 45, 46, 47], icon: CalIcon },
+    { label: 'Total Commits', value: m?.commits ?? 0, change: 12, up: true, spark: [40, 55, 48, 62, 70, 68, 82, 90, 95], icon: GitCommit },
+    { label: 'Pull Requests', value: m?.pendingReviews ?? 0, change: 8, up: true, spark: [20, 28, 32, 35, 40, 45, 50, 55, 60], icon: GitPullRequest },
+    { label: 'Reviews', value: m?.reviews ?? 0, change: 15, up: true, spark: [60, 70, 65, 80, 90, 100, 110, 125, 135], icon: Eye },
+    { label: 'Active Days', value: m?.activeDays ?? 0, suffix: `/${m?.totalDays ?? 60}`, change: 5, up: true, spark: [30, 35, 38, 40, 42, 44, 45, 46, 47], icon: CalIcon },
   ]
 
   const totalContrib = data.heatmap.reduce((s, c) => s + c.count, 0)

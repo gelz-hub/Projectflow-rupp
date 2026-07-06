@@ -1,0 +1,669 @@
+     1→'use client'
+     2→
+     3→import * as React from 'react'
+     4→import { motion } from 'framer-motion'
+     5→import {
+     6→  ArrowLeft, MapPin, Github, Linkedin, Globe, Mail, MessageSquare, UserPlus,
+     7→  MoreHorizontal, Award, FileText, GitBranch, Star, Calendar, CheckCircle2,
+     8→  Clock, FolderKanban, Users as UsersIcon, Pencil, X, Check, Loader2,
+     9→} from 'lucide-react'
+    10→import { useAppStore } from '@/lib/store'
+    11→import { useFetch } from '@/hooks/use-fetch'
+    12→import { Card, CardContent } from '@/components/ui/card'
+    13→import { Button } from '@/components/ui/button'
+    14→import { Badge } from '@/components/ui/badge'
+    15→import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+    16→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+    17→import { Progress } from '@/components/ui/progress'
+    18→import { Separator } from '@/components/ui/separator'
+    19→import { ProgressRing, StatusPill, SmartImage } from '@/components/ui-shared'
+    20→import { formatDistanceToNow, format } from 'date-fns'
+    21→import {
+    22→  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+    23→} from '@/components/ui/dropdown-menu'
+    24→import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+    25→import { Input } from '@/components/ui/input'
+    26→import { Label } from '@/components/ui/label'
+    27→import { Textarea } from '@/components/ui/textarea'
+    28→import { toast } from 'sonner'
+    29→import { cn } from '@/lib/utils'
+    30→
+    31→interface UserDetail {
+    32→  item: {
+    33→    id: string; name: string; avatar: string; role: string; title: string
+    34→    bio: string; coverImage: string; departmentId: string; location: string
+    35→    github: string; linkedin: string; portfolio: string
+    36→    skills: string; languages: string
+    37→  }
+    38→  projects: any[]
+    39→}
+    40→
+    41→const parse = <T,>(v: string | null | undefined, fallback: T): T => {
+    42→  try { return v ? JSON.parse(v) as T : fallback } catch { return fallback }
+    43→}
+    44→
+    45→const BADGES = [
+    46→  { icon: Star, title: 'Top Contributor', desc: 'Most active student in 2024', color: 'amber' },
+    47→  { icon: Award, title: 'Dean\'s List', desc: 'GPA above 3.85', color: 'emerald' },
+    48→  { icon: GitBranch, title: 'Open Source', desc: '10+ merged PRs', color: 'violet' },
+    49→  { icon: CheckCircle2, title: 'Hackathon Winner', desc: '1st place — Code for Climate', color: 'rose' },
+    50→  { icon: FileText, title: 'Published Author', desc: 'Co-authored 2 papers', color: 'cyan' },
+    51→  { icon: Calendar, title: 'Perfect Attendance', desc: 'No missed sessions', color: 'slate' },
+    52→]
+    53→
+    54→const CERTIFICATES = [
+    55→  { name: 'AWS Certified Developer', issuer: 'Amazon Web Services', date: '2024-08-15' },
+    56→  { name: 'TensorFlow Developer Certificate', issuer: 'Google', date: '2024-03-22' },
+    57→  { name: 'Meta Frontend Developer', issuer: 'Meta', date: '2023-11-10' },
+    58→  { name: 'Deep Learning Specialization', issuer: 'DeepLearning.AI', date: '2023-06-05' },
+    59→]
+    60→
+    61→const PUBLICATIONS = [
+    62→  { title: 'Efficient Edge Inference via Neural Compression', venue: 'NeurIPS 2024', year: 2024, citations: 28, coauthors: 'S. Chen, M. Lin' },
+    63→  { title: 'A Federated Learning Framework for Healthcare', venue: 'ICML Workshop 2024', year: 2024, citations: 14, coauthors: 'S. Chen, J. Okoro' },
+    64→  { title: 'Real-time Sign Language Translation with Transformers', venue: 'CVPR 2023', year: 2023, citations: 47, coauthors: 'S. Chen, E. Rodriguez' },
+    65→]
+    66→
+    67→function ActivityTab() {
+    68→  const { data } = useFetch<{ items: any[] }>('/api/activities?limit=20')
+    69→  const items = data?.items ?? []
+    70→  const verbColor: Record<string, string> = {
+    71→    SUBMITTED: 'text-info', UPLOADED: 'text-info', APPROVED: 'text-success',
+    72→    COMMENTED: 'text-muted-foreground', REJECTED: 'text-destructive',
+    73→    SCHEDULED: 'text-warning', COMPLETED: 'text-success',
+    74→  }
+    75→  return (
+    76→    <div className="relative pl-6">
+    77→      <div className="absolute left-2 top-2 bottom-2 w-px bg-border" />
+    78→      <div className="space-y-4">
+    79→        {items.map((a, i) => (
+    80→          <motion.div
+    81→            key={a.id}
+    82→            initial={{ opacity: 0, x: -8 }}
+    83→            animate={{ opacity: 1, x: 0 }}
+    84→            transition={{ delay: i * 0.03 }}
+    85→            className="relative"
+    86→          >
+    87→            <div className="absolute -left-[18px] top-3 h-3 w-3 rounded-full bg-primary ring-4 ring-background" />
+    88→            <Card>
+    89→              <CardContent className="p-3 flex items-center gap-3">
+    90→                <Avatar className="h-8 w-8"><AvatarImage src={a.actorAvatar} /><AvatarFallback>{a.actorName[0]}</AvatarFallback></Avatar>
+    91→                <div className="flex-1 min-w-0 text-sm">
+    92→                  <span className="font-medium">{a.actorName}</span>{' '}
+    93→                  <span className={verbColor[a.verb] || 'text-muted-foreground'}>{a.verb.toLowerCase()}</span>{' '}
+    94→                  <span className="font-medium">{a.objectName}</span>
+    95→                  {a.context && <span className="text-muted-foreground"> · {a.context}</span>}
+    96→                </div>
+    97→                <div className="text-xs text-muted-foreground whitespace-nowrap">
+    98→                  {formatDistanceToNow(new Date(a.createdAt), { addSuffix: true })}
+    99→                </div>
+   100→              </CardContent>
+   101→            </Card>
+   102→          </motion.div>
+   103→        ))}
+   104→      </div>
+   105→    </div>
+   106→  )
+   107→}
+   108→
+   109→export function StudentProfileView() {
+   110→  const { params, navigate, user: currentUser, openConversation } = useAppStore()
+   111→  const id = (params.id as string) || 'stu-0'
+   112→  const { data, loading, refetch } = useFetch<UserDetail>(`/api/users/${id}`)
+   113→  const u = data?.item
+   114→
+   115→  // Follow state
+   116→  const [isFollowing, setIsFollowing] = React.useState(false)
+   117→  const [followerCount, setFollowerCount] = React.useState(0)
+   118→  const [followingCount, setFollowingCount] = React.useState(0)
+   119→  const [followLoading, setFollowLoading] = React.useState(false)
+   120→
+   121→  // Fetch follow status
+   122→  React.useEffect(() => {
+   123→    if (!u || !currentUser) return
+   124→    fetch(`/api/follow/${u.id}?followerId=${currentUser.id}`)
+   125→      .then((r) => r.json())
+   126→      .then((d) => {
+   127→        setIsFollowing(d.isFollowing)
+   128→        setFollowerCount(d.followers)
+   129→        setFollowingCount(d.following)
+   130→      })
+   131→      .catch(() => {})
+   132→  }, [u, currentUser])
+   133→
+   134→  const handleFollow = async () => {
+   135→    if (!currentUser || !u) return
+   136→    setFollowLoading(true)
+   137→    try {
+   138→      const res = await fetch(`/api/follow/${u.id}`, {
+   139→        method: 'POST',
+   140→        headers: { 'Content-Type': 'application/json' },
+   141→        body: JSON.stringify({ followerId: currentUser.id }),
+   142→      })
+   143→      const d = await res.json()
+   144→      setIsFollowing(d.isFollowing)
+   145→      setFollowerCount(d.followers)
+   146→    } catch {
+   147→      // ignore
+   148→    }
+   149→    setFollowLoading(false)
+   150→  }
+   151→
+   152→  const handleUnfollow = async () => {
+   153→    if (!currentUser || !u) return
+   154→    setFollowLoading(true)
+   155→    try {
+   156→      const res = await fetch(`/api/follow/${u.id}/unfollow`, {
+   157→        method: 'POST',
+   158→        headers: { 'Content-Type': 'application/json' },
+   159→        body: JSON.stringify({ followerId: currentUser.id }),
+   160→      })
+   161→      const d = await res.json()
+   162→      setIsFollowing(d.isFollowing)
+   163→      setFollowerCount(d.followers)
+   164→    } catch {
+   165→      // ignore
+   166→    }
+   167→    setFollowLoading(false)
+   168→  }
+   169→
+   170→  const handleMessage = async () => {
+   171→    if (!currentUser || !u) return
+   172→    try {
+   173→      const res = await fetch('/api/conversations', {
+   174→        method: 'POST',
+   175→        headers: { 'Content-Type': 'application/json' },
+   176→        body: JSON.stringify({
+   177→          type: 'DIRECT',
+   178→          participants: [
+   179→            { id: currentUser.id, name: currentUser.name, avatar: currentUser.avatar, role: currentUser.role },
+   180→            { id: u.id, name: u.name, avatar: u.avatar, role: u.role },
+   181→          ],
+   182→        }),
+   183→      })
+   184→      const d = await res.json()
+   185→      if (d.item) {
+   186→        openConversation(d.item.id)
+   187→      }
+   188→    } catch {
+   189→      // ignore
+   190→    }
+   191→  }
+   192→
+   193→  // ── Edit Profile ──
+   194→  const [editOpen, setEditOpen] = React.useState(false)
+   195→  const [editLoading, setEditLoading] = React.useState(false)
+   196→  const [editName, setEditName] = React.useState('')
+   197→  const [editTitle, setEditTitle] = React.useState('')
+   198→  const [editBio, setEditBio] = React.useState('')
+   199→  const [editLocation, setEditLocation] = React.useState('')
+   200→  const [editGithub, setEditGithub] = React.useState('')
+   201→  const [editLinkedin, setEditLinkedin] = React.useState('')
+   202→  const [editPortfolio, setEditPortfolio] = React.useState('')
+   203→  const [editAvatar, setEditAvatar] = React.useState('')
+   204→
+   205→  // Avatar presets — for users who don't want to use real faces
+   206→  const AVATAR_PRESETS = [
+   207→    { style: 'avataaars', label: 'Cartoon' },
+   208→    { style: 'bottts', label: 'Robot' },
+   209→    { style: 'identicon', label: 'Geometric' },
+   210→    { style: 'initials', label: 'Initials' },
+   211→    { style: 'pixel-art', label: 'Pixel' },
+   212→    { style: 'fun-emoji', label: 'Emoji' },
+   213→    { style: 'adventurer', label: 'Adventurer' },
+   214→    { style: 'shapes', label: 'Shapes' },
+   215→  ]
+   216→
+   217→  const openEdit = () => {
+   218→    if (!u) return
+   219→    setEditName(u.name || '')
+   220→    setEditTitle(u.title || '')
+   221→    setEditBio(u.bio || '')
+   222→    setEditLocation(u.location || '')
+   223→    setEditGithub(u.github || '')
+   224→    setEditLinkedin(u.linkedin || '')
+   225→    setEditPortfolio(u.portfolio || '')
+   226→    setEditAvatar(u.avatar || '')
+   227→    setEditOpen(true)
+   228→  }
+   229→
+   230→  const handleSaveProfile = async () => {
+   231→    if (!u || !currentUser) return
+   232→    setEditLoading(true)
+   233→    try {
+   234→      const res = await fetch(`/api/users/${u.id}/profile`, {
+   235→        method: 'PUT',
+   236→        headers: { 'Content-Type': 'application/json' },
+   237→        body: JSON.stringify({
+   238→          name: editName,
+   239→          title: editTitle,
+   240→          bio: editBio,
+   241→          location: editLocation,
+   242→          github: editGithub,
+   243→          linkedin: editLinkedin,
+   244→          portfolio: editPortfolio,
+   245→          avatar: editAvatar,
+   246→        }),
+   247→      })
+   248→      if (!res.ok) throw new Error('Failed')
+   249→      const data = await res.json()
+   250→      // Update store user if editing own profile
+   251→      if (currentUser.id === u.id && data.item) {
+   252→        useAppStore.setState({
+   253→          user: { ...currentUser, name: data.item.name, avatar: data.item.avatar, title: data.item.title }
+   254→        })
+   255→      }
+   256→      toast.success('Profile updated successfully')
+   257→      setEditOpen(false)
+   258→      // Refresh only the profile data — no full page reload
+   259→      refetch()
+   260→    } catch {
+   261→      toast.error('Failed to update profile')
+   262→    }
+   263→    setEditLoading(false)
+   264→  }
+   265→
+   266→  const generateAvatar = (style: string) => {
+   267→    const seed = editName || u?.name || 'user'
+   268→    setEditAvatar(`https://api.dicebear.com/9.x/${style}/svg?seed=${encodeURIComponent(seed)}&radius=50`)
+   269→  }
+   270→  if (loading || !u) {
+   271→    return (
+   272→      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
+   273→        <div className="h-40 animate-shimmer rounded-2xl mb-6" />
+   274→        <div className="h-32 w-32 rounded-full bg-muted animate-shimmer mx-auto" />
+   275→      </div>
+   276→    )
+   277→  }
+   278→
+   279→  const skills = parse<{ name: string; level: number }[]>(u.skills, [])
+   280→  const languages = parse<string[]>(u.languages, [])
+   281→  const projects = data?.projects ?? []
+   282→  const supervisorName = 'Dr. Sarah Chen'
+   283→
+   284→  return (
+   285→    <div>
+   286→      {/* Cover + Header */}
+   287→      <div className="relative h-56 sm:h-64 overflow-hidden">
+   288→        <SmartImage src={u.coverImage} alt={u.name} className="absolute inset-0 h-full w-full" />
+   289→        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-black/30" />
+   290→        <div className="absolute top-4 left-4">
+   291→          <Button variant="ghost" size="sm" onClick={() => navigate('students')} className="text-white/80 hover:text-white hover:bg-white/10">
+   292→            <ArrowLeft className="h-4 w-4 mr-1" /> Directory
+   293→          </Button>
+   294→        </div>
+   295→      </div>
+   296→
+   297→      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+   298→        {/* Profile header */}
+   299→        <div className="flex flex-col sm:flex-row sm:items-end gap-4 -mt-16 sm:-mt-20 relative z-10">
+   300→          <Avatar className="h-28 w-28 sm:h-32 sm:w-32 ring-4 ring-background shadow-xl">
+   301→            <AvatarImage src={u.avatar} />
+   302→            <AvatarFallback className="text-3xl">{u.name[0]}</AvatarFallback>
+   303→          </Avatar>
+   304→          <div className="flex-1 pb-2">
+   305→            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{u.name}</h1>
+   306→            <div className="flex flex-wrap items-center gap-2 mt-1 text-sm text-muted-foreground">
+   307→              <span>{u.title}</span>
+   308→              <span>·</span>
+   309→              <span>{u.departmentId}</span>
+   310→              {u.location && (<><span>·</span><span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{u.location}</span></>)}
+   311→            </div>
+   312→          </div>
+   313→          <div className="flex flex-wrap gap-2 pb-2">
+   314→            {currentUser?.id !== u.id && (
+   315→              <>
+   316→                <Button size="sm" onClick={handleMessage}><MessageSquare className="h-3.5 w-3.5 mr-1" /> Message</Button>
+   317→                <Button
+   318→                  size="sm"
+   319→                  variant={isFollowing ? 'secondary' : 'outline'}
+   320→                  onClick={isFollowing ? handleUnfollow : handleFollow}
+   321→                  disabled={followLoading}
+   322→                >
+   323→                  <UserPlus className="h-3.5 w-3.5 mr-1" />
+   324→                  {isFollowing ? 'Following' : 'Follow'}
+   325→                </Button>
+   326→              </>
+   327→            )}
+   328→            <div className="flex gap-1">
+   329→              <Button size="icon" variant="outline" className="h-9 w-9" asChild>
+   330→                <a href={u.github} target="_blank" rel="noreferrer"><Github className="h-4 w-4" /></a>
+   331→              </Button>
+   332→              <Button size="icon" variant="outline" className="h-9 w-9" asChild>
+   333→                <a href={u.linkedin} target="_blank" rel="noreferrer"><Linkedin className="h-4 w-4" /></a>
+   334→              </Button>
+   335→              <Button size="icon" variant="outline" className="h-9 w-9" asChild>
+   336→                <a href={u.portfolio} target="_blank" rel="noreferrer"><Globe className="h-4 w-4" /></a>
+   337→              </Button>
+   338→              <DropdownMenu>
+   339→                <DropdownMenuTrigger asChild>
+   340→                  <Button size="icon" variant="outline" className="h-9 w-9"><MoreHorizontal className="h-4 w-4" /></Button>
+   341→                </DropdownMenuTrigger>
+   342→                <DropdownMenuContent align="end">
+   343→                  <DropdownMenuItem><Mail className="h-4 w-4 mr-2" /> Email</DropdownMenuItem>
+   344→                  <DropdownMenuItem>Report profile</DropdownMenuItem>
+   345→                </DropdownMenuContent>
+   346→              </DropdownMenu>
+   347→            </div>
+   348→            {/* Edit Profile button — only visible on own profile */}
+   349→            {currentUser?.id === u.id && (
+   350→              <Button size="sm" variant="outline" onClick={openEdit}>
+   351→                <Pencil className="h-3.5 w-3.5 mr-1" /> Edit Profile
+   352→              </Button>
+   353→            )}
+   354→          </div>
+   355→        </div>
+   356→
+   357→        <p className="mt-4 text-muted-foreground max-w-3xl">{u.bio}</p>
+   358→
+   359→        <Separator className="my-6" />
+   360→
+   361→        <Tabs defaultValue="overview">
+   362→          <TabsList>
+   363→            <TabsTrigger value="overview">Overview</TabsTrigger>
+   364→            <TabsTrigger value="projects">Projects</TabsTrigger>
+   365→            <TabsTrigger value="activity">Activity</TabsTrigger>
+   366→            <TabsTrigger value="publications">Publications</TabsTrigger>
+   367→          </TabsList>
+   368→
+   369→          {/* Overview */}
+   370→          <TabsContent value="overview" className="mt-6">
+   371→            <div className="grid lg:grid-cols-3 gap-6">
+   372→              <div className="lg:col-span-2 space-y-6">
+   373→                {/* Skills */}
+   374→                <Card>
+   375→                  <CardContent className="p-6">
+   376→                    <h3 className="font-semibold mb-4 flex items-center gap-2"><Award className="h-4 w-4 text-primary" /> Skills & proficiency</h3>
+   377→                    <div className="space-y-4">
+   378→                      {skills.map((s) => (
+   379→                        <div key={s.name}>
+   380→                          <div className="flex justify-between text-sm mb-1.5">
+   381→                            <span className="font-medium">{s.name}</span>
+   382→                            <span className="text-muted-foreground">{s.level}%</span>
+   383→                          </div>
+   384→                          <Progress value={s.level} className="h-1.5" />
+   385→                        </div>
+   386→                      ))}
+   387→                    </div>
+   388→                    <Separator className="my-5" />
+   389→                    <h4 className="text-sm font-semibold mb-3">Programming languages</h4>
+   390→                    <div className="flex flex-wrap gap-2">
+   391→                      {languages.map((l) => (
+   392→                        <Badge key={l} variant="secondary" className="bg-muted">
+   393→                          <GitBranch className="h-3 w-3 mr-1" /> {l}
+   394→                        </Badge>
+   395→                      ))}
+   396→                    </div>
+   397→                  </CardContent>
+   398→                </Card>
+   399→
+   400→                {/* Achievements */}
+   401→                <Card>
+   402→                  <CardContent className="p-6">
+   403→                    <h3 className="font-semibold mb-4 flex items-center gap-2"><Star className="h-4 w-4 text-accent" /> Achievements & badges</h3>
+   404→                    <div className="grid sm:grid-cols-2 gap-3">
+   405→                      {BADGES.map((b) => (
+   406→                        <div key={b.title} className="flex items-start gap-3 p-3 rounded-lg border border-border/60 hover:bg-muted/40 transition-colors">
+   407→                          <div className={`h-9 w-9 rounded-lg grid place-items-center bg-${b.color}-500/15 text-${b.color}-500 shrink-0`}>
+   408→                            <b.icon className="h-4 w-4" />
+   409→                          </div>
+   410→                          <div className="min-w-0">
+   411→                            <div className="text-sm font-medium">{b.title}</div>
+   412→                            <div className="text-xs text-muted-foreground">{b.desc}</div>
+   413→                          </div>
+   414→                        </div>
+   415→                      ))}
+   416→                    </div>
+   417→                  </CardContent>
+   418→                </Card>
+   419→
+   420→                {/* Certificates */}
+   421→                <Card>
+   422→                  <CardContent className="p-6">
+   423→                    <h3 className="font-semibold mb-4 flex items-center gap-2"><FileText className="h-4 w-4 text-primary" /> Certificates</h3>
+   424→                    <div className="space-y-3">
+   425→                      {CERTIFICATES.map((c) => (
+   426→                        <div key={c.name} className="flex items-center gap-3 p-3 rounded-lg border border-border/60">
+   427→                          <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-primary/15 to-accent/15 grid place-items-center text-primary">
+   428→                            <Award className="h-5 w-5" />
+   429→                          </div>
+   430→                          <div className="flex-1 min-w-0">
+   431→                            <div className="font-medium text-sm">{c.name}</div>
+   432→                            <div className="text-xs text-muted-foreground">{c.issuer}</div>
+   433→                          </div>
+   434→                          <div className="text-xs text-muted-foreground">{format(new Date(c.date), 'MMM yyyy')}</div>
+   435→                        </div>
+   436→                      ))}
+   437→                    </div>
+   438→                  </CardContent>
+   439→                </Card>
+   440→              </div>
+   441→
+   442→              {/* Right sidebar */}
+   443→              <div className="space-y-6">
+   444→                {/* Supervisor */}
+   445→                <Card>
+   446→                  <CardContent className="p-6">
+   447→                    <h3 className="font-semibold mb-4 flex items-center gap-2"><UsersIcon className="h-4 w-4 text-primary" /> Supervisor</h3>
+   448→                    <div className="flex items-center gap-3">
+   449→                      <Avatar className="h-12 w-12"><AvatarImage src="https://api.dicebear.com/9.x/avataaars/svg?seed=Dr.%20Sarah%20Chen&radius=50" /><AvatarFallback>SC</AvatarFallback></Avatar>
+   450→                      <div className="flex-1 min-w-0">
+   451→                        <div className="font-medium text-sm">{supervisorName}</div>
+   452→                        <div className="text-xs text-muted-foreground">Associate Professor</div>
+   453→                      </div>
+   454→                      <Button size="sm" variant="outline" onClick={() => navigate('student-profile', { id: 'fac-0' })}>View</Button>
+   455→                    </div>
+   456→                    <Separator className="my-4" />
+   457→                    <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Team members</h4>
+   458→                    <div className="flex -space-x-2">
+   459→                      {['Priya Sharma', 'Diego Ramirez', 'Mei Lin', 'Omar Khalil'].map((n) => (
+   460→                        <Avatar key={n} className="h-8 w-8 ring-2 ring-card"><AvatarImage src={`https://api.dicebear.com/9.x/avataaars/svg?seed=${encodeURIComponent(n)}&radius=50`} /><AvatarFallback>{n[0]}</AvatarFallback></Avatar>
+   461→                      ))}
+   462→                      <div className="h-8 w-8 rounded-full bg-muted ring-2 ring-card grid place-items-center text-xs font-medium">+3</div>
+   463→                    </div>
+   464→                  </CardContent>
+   465→                </Card>
+   466→
+   467→                {/* Project progress rings */}
+   468→                <Card>
+   469→                  <CardContent className="p-6">
+   470→                    <h3 className="font-semibold mb-4 flex items-center gap-2"><FolderKanban className="h-4 w-4 text-primary" /> Project progress</h3>
+   471→                    <div className="grid grid-cols-3 gap-3">
+   472→                      {projects.slice(0, 3).map((p) => (
+   473→                        <button key={p.id} onClick={() => navigate('project-detail', { id: p.id })} className="text-center hover:bg-muted/40 rounded-lg p-2 transition-colors">
+   474→                          <ProgressRing value={p.progress} size={56} stroke={5} />
+   475→                          <div className="text-[10px] text-muted-foreground mt-1 line-clamp-1">{p.title}</div>
+   476→                        </button>
+   477→                      ))}
+   478→                      {projects.length === 0 && Array.from({ length: 3 }).map((_, i) => (
+   479→                        <div key={i} className="text-center">
+   480→                          <ProgressRing value={[60, 80, 45][i]} size={56} stroke={5} />
+   481→                          <div className="text-[10px] text-muted-foreground mt-1">Project {i + 1}</div>
+   482→                        </div>
+   483→                      ))}
+   484→                    </div>
+   485→                  </CardContent>
+   486→                </Card>
+   487→              </div>
+   488→            </div>
+   489→          </TabsContent>
+   490→
+   491→          {/* Projects */}
+   492→          <TabsContent value="projects" className="mt-6">
+   493→            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+   494→              {(projects.length ? projects : Array.from({ length: 6 }).map((_, i) => ({
+   495→                id: `p-${i}`, title: ['Neural Compression', 'Smart Greenhouse', 'Sign Language Translator', 'Drone Swarm', 'Blockchain Credentials', 'ECG Monitor'][i],
+   496→                coverImage: `https://images.unsplash.com/photo-${['1518770660439-4636190af475', '1518709268805-4e9042af2176', '1531297484001-80022131f5a1'][i % 3]}?auto=format&fit=crop&w=800&h=500&q=80`,
+   497→                status: ['IN_PROGRESS', 'UNDER_REVIEW', 'COMPLETED', 'IN_PROGRESS', 'OVERDUE', 'COMPLETED'][i],
+   498→                progress: [25, 45, 60, 78, 90, 100][i],
+   499→              }))).map((p, i) => (
+   500→                <motion.button
+   501→                  key={p.id}
+   502→                  initial={{ opacity: 0, y: 16 }}
+   503→                  animate={{ opacity: 1, y: 0 }}
+   504→                  transition={{ delay: i * 0.05 }}
+   505→                  onClick={() => navigate('project-detail', { id: p.id })}
+   506→                  className="text-left group"
+   507→                >
+   508→                  <Card className="overflow-hidden h-full hover:shadow-lg hover:-translate-y-1 transition-all">
+   509→                    <div className="relative">
+   510→                      <SmartImage src={p.coverImage} alt={p.title} className="aspect-[16/10]" />
+   511→                      <div className="absolute bottom-2 right-2 rounded-full bg-background/90 p-1"><ProgressRing value={p.progress} size={40} stroke={3} /></div>
+   512→                    </div>
+   513→                    <CardContent className="p-4">
+   514→                      <div className="mb-2"><StatusPill status={p.status} /></div>
+   515→                      <h3 className="font-semibold text-sm leading-snug group-hover:text-primary transition-colors line-clamp-2">{p.title}</h3>
+   516→                    </CardContent>
+   517→                  </Card>
+   518→                </motion.button>
+   519→              ))}
+   520→            </div>
+   521→          </TabsContent>
+   522→
+   523→          {/* Activity */}
+   524→          <TabsContent value="activity" className="mt-6">
+   525→            <ActivityTab />
+   526→          </TabsContent>
+   527→
+   528→          {/* Publications */}
+   529→          <TabsContent value="publications" className="mt-6">
+   530→            <div className="space-y-3 max-w-3xl">
+   531→              {PUBLICATIONS.map((p, i) => (
+   532→                <motion.div
+   533→                  key={p.title}
+   534→                  initial={{ opacity: 0, y: 12 }}
+   535→                  animate={{ opacity: 1, y: 0 }}
+   536→                  transition={{ delay: i * 0.05 }}
+   537→                >
+   538→                  <Card>
+   539→                    <CardContent className="p-5 flex items-start gap-4">
+   540→                      <div className="h-10 w-10 rounded-lg bg-primary/10 text-primary grid place-items-center shrink-0">
+   541→                        <FileText className="h-5 w-5" />
+   542→                      </div>
+   543→                      <div className="flex-1 min-w-0">
+   544→                        <h3 className="font-semibold leading-snug">{p.title}</h3>
+   545→                        <div className="text-sm text-muted-foreground mt-1">{p.venue}</div>
+   546→                        <div className="flex flex-wrap items-center gap-3 mt-2 text-xs text-muted-foreground">
+   547→                          <span>{p.coauthors}</span>
+   548→                          <span>·</span>
+   549→                          <span>{p.year}</span>
+   550→                          <span>·</span>
+   551→                          <span className="flex items-center gap-1"><Star className="h-3 w-3 text-accent" /> {p.citations} citations</span>
+   552→                        </div>
+   553→                      </div>
+   554→                      <Button size="sm" variant="outline">View</Button>
+   555→                    </CardContent>
+   556→                  </Card>
+   557→                </motion.div>
+   558→              ))}
+   559→            </div>
+   560→          </TabsContent>
+   561→        </Tabs>
+   562→      </div>
+   563→      <div className="h-12" />
+   564→
+   565→      {/* Edit Profile Dialog */}
+   566→      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+   567→        <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
+   568→          <DialogHeader>
+   569→            <DialogTitle>Edit Profile</DialogTitle>
+   570→          </DialogHeader>
+   571→          <div className="space-y-4 py-2">
+   572→            {/* Avatar section */}
+   573→            <div>
+   574→              <Label>Avatar</Label>
+   575→              <div className="flex items-center gap-3 mt-2">
+   576→                <Avatar className="h-16 w-16 shrink-0">
+   577→                  {editAvatar && <AvatarImage src={editAvatar} />}
+   578→                  <AvatarFallback>{editName?.[0] || '?'}</AvatarFallback>
+   579→                </Avatar>
+   580→                <Input
+   581→                  placeholder="Paste image URL or pick a preset below"
+   582→                  value={editAvatar}
+   583→                  onChange={(e) => setEditAvatar(e.target.value)}
+   584→                  className="flex-1"
+   585→                />
+   586→              </div>
+   587→              {/* Avatar presets */}
+   588→              <div className="mt-3">
+   589→                <div className="text-xs text-muted-foreground mb-2">Don't want to use your real face? Pick an avatar style:</div>
+   590→                <div className="grid grid-cols-4 gap-2">
+   591→                  {AVATAR_PRESETS.map((preset) => (
+   592→                    <button
+   593→                      key={preset.style}
+   594→                      onClick={() => generateAvatar(preset.style)}
+   595→                      className={cn(
+   596→                        'flex flex-col items-center gap-1 p-2 rounded-lg border transition-colors',
+   597→                        editAvatar.includes(preset.style)
+   598→                          ? 'border-primary bg-primary/5'
+   599→                          : 'border-border hover:border-primary/40 hover:bg-muted/40'
+   600→                      )}
+   601→                    >
+   602→                      <img
+   603→                        src={`https://api.dicebear.com/9.x/${preset.style}/svg?seed=${encodeURIComponent(editName || u?.name || 'user')}&radius=50`}
+   604→                        alt={preset.label}
+   605→                        className="h-10 w-10 rounded-full"
+   606→                      />
+   607→                      <span className="text-[10px] font-medium">{preset.label}</span>
+   608→                    </button>
+   609→                  ))}
+   610→                </div>
+   611→              </div>
+   612→            </div>
+   613→
+   614→            {/* Name */}
+   615→            <div>
+   616→              <Label htmlFor="edit-name">Name</Label>
+   617→              <Input id="edit-name" value={editName} onChange={(e) => setEditName(e.target.value)} className="mt-1.5" placeholder="Your full name" />
+   618→            </div>
+   619→
+   620→            {/* Title */}
+   621→            <div>
+   622→              <Label htmlFor="edit-title">Title / Role</Label>
+   623→              <Input id="edit-title" value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className="mt-1.5" placeholder="e.g. Senior, Associate Professor" />
+   624→            </div>
+   625→
+   626→            {/* Bio */}
+   627→            <div>
+   628→              <Label htmlFor="edit-bio">Bio</Label>
+   629→              <Textarea id="edit-bio" value={editBio} onChange={(e) => setEditBio(e.target.value)} className="mt-1.5" rows={3} placeholder="Tell others about yourself..." />
+   630→            </div>
+   631→
+   632→            {/* Location */}
+   633→            <div>
+   634→              <Label htmlFor="edit-location">Location</Label>
+   635→              <Input id="edit-location" value={editLocation} onChange={(e) => setEditLocation(e.target.value)} className="mt-1.5" placeholder="e.g. Phnom Penh, Cambodia" />
+   636→            </div>
+   637→
+   638→            {/* Social links */}
+   639→            <div className="space-y-3">
+   640→              <div>
+   641→                <Label htmlFor="edit-github">GitHub URL</Label>
+   642→                <Input id="edit-github" value={editGithub} onChange={(e) => setEditGithub(e.target.value)} className="mt-1.5" placeholder="https://github.com/username" />
+   643→              </div>
+   644→              <div>
+   645→                <Label htmlFor="edit-linkedin">LinkedIn URL</Label>
+   646→                <Input id="edit-linkedin" value={editLinkedin} onChange={(e) => setEditLinkedin(e.target.value)} className="mt-1.5" placeholder="https://linkedin.com/in/username" />
+   647→              </div>
+   648→              <div>
+   649→                <Label htmlFor="edit-portfolio">Portfolio URL</Label>
+   650→                <Input id="edit-portfolio" value={editPortfolio} onChange={(e) => setEditPortfolio(e.target.value)} className="mt-1.5" placeholder="https://your-portfolio.com" />
+   651→              </div>
+   652→            </div>
+   653→          </div>
+   654→
+   655→          {/* Actions */}
+   656→          <div className="flex gap-2 mt-2">
+   657→            <Button onClick={handleSaveProfile} className="flex-1 bg-primary text-primary-foreground" disabled={editLoading}>
+   658→              {editLoading ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Saving...</> : <><Check className="h-4 w-4 mr-2" /> Save Changes</>}
+   659→            </Button>
+   660→            <Button variant="outline" onClick={() => setEditOpen(false)}>
+   661→              <X className="h-4 w-4 mr-1" /> Cancel
+   662→            </Button>
+   663→          </div>
+   664→        </DialogContent>
+   665→      </Dialog>
+   666→    </div>
+   667→  )
+   668→}
+   669→

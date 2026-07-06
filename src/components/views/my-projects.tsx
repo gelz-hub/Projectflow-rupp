@@ -26,9 +26,17 @@ interface Project {
 
 export function MyProjectsView() {
   const { user, navigate } = useAppStore()
-  const { data, loading } = useFetch<{ items: Project[] }>('/api/projects?limit=12')
-  // For demo: treat first 4 projects as "my projects" (in a real app, filter by teamMembers containing user.id)
-  const myProjects = (data?.items ?? []).slice(0, 4)
+  const { data, loading } = useFetch<{ items: Project[] }>('/api/projects?limit=50')
+  // Filter projects where the current user is a team member (matched by name)
+  const myProjects = (data?.items ?? []).filter((p) => {
+    if (!user) return false
+    try {
+      const members = JSON.parse(p.teamMembers || '[]') as Array<{ name?: string }>
+      return members.some((m) => m.name === user.name)
+    } catch {
+      return false
+    }
+  })
 
   const stats = {
     total: myProjects.length,
@@ -120,13 +128,38 @@ export function MyProjectsView() {
 
                   {/* Student-only actions */}
                   <div className="mt-4 flex flex-wrap gap-2 pt-3 border-t border-border/40">
-                    <Button size="sm" onClick={() => toast.success('Weekly report submitted! Your supervisor has been notified.')}>
+                    <Button
+                      size="sm"
+                      onClick={async () => {
+                        try {
+                          const res = await fetch('/api/submissions', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                              type: 'WEEKLY_REPORT',
+                              title: `Weekly report — ${p.title}`,
+                              studentId: user?.id,
+                              studentName: user?.name,
+                              studentAvatar: user?.avatar,
+                              supervisorId: null,
+                              projectId: p.id,
+                              projectName: p.title,
+                              priority: 'NORMAL',
+                            }),
+                          })
+                          if (!res.ok) throw new Error('Failed to submit')
+                          toast.success('Weekly report submitted!', { description: 'Your supervisor has been notified and will review it shortly.' })
+                        } catch {
+                          toast.error('Failed to submit weekly report')
+                        }
+                      }}
+                    >
                       <Upload className="h-3.5 w-3.5 mr-1" /> Submit weekly report
                     </Button>
                     <Button size="sm" variant="outline" onClick={() => navigate('project-detail', { id: p.id })}>
                       <FileText className="h-3.5 w-3.5 mr-1" /> View details
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={() => navigate('meeting-detail', { id: 'm-0' })}>
+                    <Button size="sm" variant="ghost" onClick={() => navigate('meetings')}>
                       <Calendar className="h-3.5 w-3.5 mr-1" /> Request meeting
                     </Button>
                   </div>

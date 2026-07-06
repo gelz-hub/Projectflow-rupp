@@ -4,7 +4,7 @@ import * as React from 'react'
 import { motion } from 'framer-motion'
 import {
   ClipboardCheck, CheckCircle2, XCircle, Clock, FileText, AlertTriangle,
-  ArrowRight,
+  ArrowRight, Loader2,
 } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -16,38 +16,79 @@ import { useFetch } from '@/hooks/use-fetch'
 import { formatDistanceToNow } from 'date-fns'
 import { toast } from 'sonner'
 
-interface Project {
-  id: string; title: string; description: string; coverImage: string
-  status: string; progress: number; deadline: string
-  supervisorName: string; supervisorAvatar: string
-  departmentId: string; teamMembers: string
+interface Submission {
+  id: string
+  type: string
+  title: string
+  studentId: string
+  studentName: string
+  studentAvatar: string | null
+  supervisorId: string | null
+  projectId: string | null
+  projectName: string | null
+  priority: string
+  status: string
+  feedback: string | null
+  submittedAt: string
+  reviewedAt: string | null
 }
 
-// Mock pending items — in a real app these would come from a submissions API
-const PENDING_ITEMS = [
-  { id: 'sub-1', type: 'Weekly Report', projectId: 'p-0', studentName: 'Sophea Chhay', studentAvatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Sophea%20Chhay&radius=50', submittedAt: new Date(Date.now() - 2 * 3600000).toISOString(), title: 'Week 12 — Progress on Neural Compression', priority: 'NORMAL' },
-  { id: 'sub-2', type: 'Project Proposal', projectId: 'p-1', studentName: 'Priya Sharma', studentAvatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Priya%20Sharma&radius=50', submittedAt: new Date(Date.now() - 5 * 3600000).toISOString(), title: 'Microgrid Controller — Final Proposal Draft', priority: 'IMPORTANT' },
-  { id: 'sub-3', type: 'Defense Request', projectId: 'p-2', studentName: 'Diego Ramirez', studentAvatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Diego%20Ramirez&radius=50', submittedAt: new Date(Date.now() - 26 * 3600000).toISOString(), title: 'Request to schedule defense for Bimanual Surgical Robot', priority: 'URGENT' },
-  { id: 'sub-4', type: 'Weekly Report', projectId: 'p-3', studentName: 'Mei Lin', studentAvatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Mei%20Lin&radius=50', submittedAt: new Date(Date.now() - 48 * 3600000).toISOString(), title: 'Week 12 — CRISPR Diagnostic progress', priority: 'NORMAL' },
-]
+const TYPE_LABELS: Record<string, string> = {
+  WEEKLY_REPORT: 'Weekly Report',
+  PROJECT_PROPOSAL: 'Project Proposal',
+  DEFENSE_REQUEST: 'Defense Request',
+  FINAL_REPORT: 'Final Report',
+}
 
 export function ReviewQueueView() {
   const { user, navigate } = useAppStore()
-  const { data } = useFetch<{ items: Project[] }>('/api/projects?limit=12')
-  const projects = data?.items ?? []
+  const { data, loading, refetch } = useFetch<{ items: Submission[] }>(
+    user ? `/api/submissions?supervisorId=${user.id}&status=PENDING` : null
+  )
+  const items = data?.items ?? []
+  const [actioning, setActioning] = React.useState<string | null>(null)
 
-  const approve = (item: typeof PENDING_ITEMS[0]) => {
-    toast.success(`Approved: ${item.title}`, { description: `${item.studentName} has been notified.` })
+  const handleApprove = async (item: Submission) => {
+    setActioning(item.id)
+    try {
+      const res = await fetch('/api/submissions', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: item.id, action: 'APPROVE' }),
+      })
+      if (!res.ok) throw new Error('Failed to approve')
+      toast.success(`Approved: ${item.title}`, { description: `${item.studentName} has been notified.` })
+      refetch()
+    } catch {
+      toast.error('Failed to approve submission')
+    } finally {
+      setActioning(null)
+    }
   }
-  const reject = (item: typeof PENDING_ITEMS[0]) => {
-    toast.error(`Requested changes: ${item.title}`, { description: `${item.studentName} has been notified.` })
+
+  const handleReject = async (item: Submission) => {
+    setActioning(item.id)
+    try {
+      const res = await fetch('/api/submissions', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: item.id, action: 'REJECT' }),
+      })
+      if (!res.ok) throw new Error('Failed to request changes')
+      toast.error(`Changes requested: ${item.title}`, { description: `${item.studentName} has been notified.` })
+      refetch()
+    } catch {
+      toast.error('Failed to request changes')
+    } finally {
+      setActioning(null)
+    }
   }
 
   const stats = {
-    pending: PENDING_ITEMS.length,
-    urgent: PENDING_ITEMS.filter((i) => i.priority === 'URGENT').length,
-    important: PENDING_ITEMS.filter((i) => i.priority === 'IMPORTANT').length,
-    today: PENDING_ITEMS.filter((i) => Date.now() - new Date(i.submittedAt).getTime() < 86400000).length,
+    pending: items.length,
+    urgent: items.filter((i) => i.priority === 'URGENT').length,
+    important: items.filter((i) => i.priority === 'IMPORTANT').length,
+    today: items.filter((i) => Date.now() - new Date(i.submittedAt).getTime() < 86400000).length,
   }
 
   return (
@@ -73,7 +114,11 @@ export function ReviewQueueView() {
 
       {/* Pending items */}
       <div className="mt-8 space-y-3">
-        {PENDING_ITEMS.length === 0 && (
+        {loading && Array.from({ length: 4 }).map((_, i) => (
+          <Card key={i}><CardContent className="p-4"><div className="h-16 animate-shimmer rounded" /></CardContent></Card>
+        ))}
+
+        {!loading && items.length === 0 && (
           <EmptyState
             title="Queue is empty"
             description="No submissions awaiting your review. You're all caught up!"
@@ -81,7 +126,7 @@ export function ReviewQueueView() {
           />
         )}
 
-        {PENDING_ITEMS.map((item, i) => (
+        {items.map((item, i) => (
           <motion.div
             key={item.id}
             initial={{ opacity: 0, y: 8 }}
@@ -93,28 +138,41 @@ export function ReviewQueueView() {
                 {/* Top row: avatar + info (stacks vertically on mobile) */}
                 <div className="flex items-start gap-3">
                   <Avatar className="h-10 w-10 shrink-0">
-                    <AvatarImage src={item.studentAvatar} />
+                    <AvatarImage src={item.studentAvatar || undefined} />
                     <AvatarFallback>{item.studentName[0]}</AvatarFallback>
                   </Avatar>
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 mb-1">
-                      <Badge variant="outline" className="text-[10px]">{item.type}</Badge>
+                      <Badge variant="outline" className="text-[10px]">{TYPE_LABELS[item.type] || item.type}</Badge>
                       {item.priority === 'URGENT' && <Badge variant="destructive" className="text-[9px] h-4">Urgent</Badge>}
                       {item.priority === 'IMPORTANT' && <Badge className="bg-warning/15 text-warning text-[9px] h-4">Important</Badge>}
                     </div>
                     <div className="font-medium text-sm truncate">{item.title}</div>
                     <div className="text-xs text-muted-foreground mt-0.5">
                       {item.studentName} · {formatDistanceToNow(new Date(item.submittedAt), { addSuffix: true })}
+                      {item.projectName && <span className="hidden sm:inline"> · {item.projectName}</span>}
                     </div>
                   </div>
                 </div>
                 {/* Actions row — wraps below content on mobile */}
                 <div className="flex gap-2 mt-3 sm:mt-0 sm:justify-end">
-                  <Button size="sm" onClick={() => approve(item)} className="bg-success text-success-foreground hover:bg-success/90 flex-1 sm:flex-initial">
-                    <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> <span className="sm:hidden">Approve</span><span className="hidden sm:inline">Approve</span>
+                  <Button
+                    size="sm"
+                    onClick={() => handleApprove(item)}
+                    disabled={actioning === item.id}
+                    className="bg-success text-success-foreground hover:bg-success/90 flex-1 sm:flex-initial"
+                  >
+                    {actioning === item.id ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5 mr-1" />}
+                    <span>Approve</span>
                   </Button>
-                  <Button size="sm" variant="outline" onClick={() => reject(item)} className="border-destructive/30 text-destructive hover:bg-destructive/5 flex-1 sm:flex-initial">
-                    <XCircle className="h-3.5 w-3.5 mr-1" /> <span className="sm:hidden">Changes</span><span className="hidden sm:inline">Request changes</span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => handleReject(item)}
+                    disabled={actioning === item.id}
+                    className="border-destructive/30 text-destructive hover:bg-destructive/5 flex-1 sm:flex-initial"
+                  >
+                    <XCircle className="h-3.5 w-3.5 mr-1" /> <span>Request changes</span>
                   </Button>
                 </div>
               </CardContent>
@@ -133,7 +191,7 @@ export function ReviewQueueView() {
             <h4 className="font-semibold text-sm">Supervisor responsibilities</h4>
             <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
               Review submissions within 48 hours. Urgent items (defense requests) should be reviewed within 24 hours.
-              When you approve a weekly report, the student's progress is automatically updated. Use "Request changes" to send feedback.
+              When you approve a weekly report, the student&apos;s progress is automatically updated. Use &quot;Request changes&quot; to send feedback.
             </p>
           </div>
         </CardContent>
