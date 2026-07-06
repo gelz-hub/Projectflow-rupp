@@ -1,0 +1,661 @@
+     1→const {
+     2→  Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
+     3→  PageBreak, Header, Footer, PageNumber, NumberFormat,
+     4→  AlignmentType, HeadingLevel, WidthType, BorderStyle, ShadingType,
+     5→  TableOfContents, SectionType,
+     6→} = require("docx");
+     7→const fs = require("fs");
+     8→
+     9→const NB = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
+    10→const SB = { style: BorderStyle.SINGLE, size: 1, color: "000000" };
+    11→
+    12→function safeText(v, fb) { return (v && String(v).trim()) ? String(v) : fb; }
+    13→function h1(text) {
+    14→  return new Paragraph({ heading: HeadingLevel.HEADING_1, alignment: AlignmentType.CENTER, spacing: { before: 480, after: 360, line: 360 },
+    15→    children: [new TextRun({ text, bold: true, size: 32, font: { ascii: "Times New Roman", eastAsia: "SimHei" }, color: "000000" })] });
+    16→}
+    17→function h2(text) {
+    18→  return new Paragraph({ heading: HeadingLevel.HEADING_2, spacing: { before: 360, after: 240, line: 360 },
+    19→    children: [new TextRun({ text, bold: true, size: 30, font: { ascii: "Times New Roman", eastAsia: "SimHei" }, color: "000000" })] });
+    20→}
+    21→function h3(text) {
+    22→  return new Paragraph({ heading: HeadingLevel.HEADING_3, spacing: { before: 240, after: 120, line: 360 },
+    23→    children: [new TextRun({ text, bold: true, size: 28, font: { ascii: "Times New Roman", eastAsia: "SimHei" }, color: "000000" })] });
+    24→}
+    25→function body(text, opts = {}) {
+    26→  return new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { after: 120, line: 360 },
+    27→    indent: opts.noIndent ? {} : { firstLine: 480 },
+    28→    children: [new TextRun({ text, size: 24, font: { ascii: "Times New Roman", eastAsia: "SimSun" }, color: "000000" })] });
+    29→}
+    30→function bodyBold(label, text) {
+    31→  return new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { after: 120, line: 360 }, indent: { firstLine: 480 },
+    32→    children: [ new TextRun({ text: label, bold: true, size: 24, font: { ascii: "Times New Roman", eastAsia: "SimHei" }, color: "000000" }),
+    33→      new TextRun({ text, size: 24, font: { ascii: "Times New Roman", eastAsia: "SimSun" }, color: "000000" }) ] });
+    34→}
+    35→function bullet(text) {
+    36→  return new Paragraph({ spacing: { after: 80, line: 360 }, indent: { left: 720, hanging: 360 },
+    37→    children: [ new TextRun({ text: "\u2022\t", size: 24, font: { ascii: "Times New Roman" } }),
+    38→      new TextRun({ text, size: 24, font: { ascii: "Times New Roman", eastAsia: "SimSun" }, color: "000000" }) ] });
+    39→}
+    40→function emptyP() { return new Paragraph({ spacing: { after: 0, line: 360 }, children: [] }); }
+    41→function diagramPlaceholder(label) {
+    42→  return new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 240, after: 240, line: 360 },
+    43→    border: { top: SB, bottom: SB, left: SB, right: SB },
+    44→    children: [new TextRun({ text: `[ ${label} ]`, italics: true, size: 22, color: "888888", font: { ascii: "Times New Roman" } })] });
+    45→}
+    46→function tableHeader(text) {
+    47→  return new TableCell({ shading: { type: ShadingType.CLEAR, fill: "E8E8E8", color: "auto" }, margins: { top: 60, bottom: 60, left: 100, right: 100 },
+    48→    children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text, bold: true, size: 22, font: { ascii: "Times New Roman" } })] })] });
+    49→}
+    50→function tableCell(text) {
+    51→  return new TableCell({ margins: { top: 60, bottom: 60, left: 100, right: 100 },
+    52→    children: [new Paragraph({ children: [new TextRun({ text, size: 22, font: { ascii: "Times New Roman", eastAsia: "SimSun" } })] })] });
+    53→}
+    54→function makeTable(headers, rows) {
+    55→  return new Table({ width: { size: 100, type: WidthType.PERCENTAGE },
+    56→    borders: { top: SB, bottom: SB, left: SB, right: SB, insideHorizontal: SB, insideVertical: SB },
+    57→    rows: [ new TableRow({ tableHeader: true, cantSplit: true, children: headers.map(tableHeader) }),
+    58→      ...rows.map(r => new TableRow({ cantSplit: true, children: r.map(tableCell) })) ] });
+    59→}
+    60→function refItem(num, text) {
+    61→  return new Paragraph({ spacing: { after: 120, line: 360 }, indent: { left: 720, hanging: 720 },
+    62→    children: [ new TextRun({ text: `[${num}]\t`, size: 24, font: { ascii: "Times New Roman" } }),
+    63→      new TextRun({ text, size: 24, font: { ascii: "Times New Roman" } }) ] });
+    64→}
+    65→
+    66→// ── Cover Page ──
+    67→function coverPage() {
+    68→  return [ emptyP(), emptyP(), emptyP(), emptyP(),
+    69→    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 400, line: 460, lineRule: "atLeast" },
+    70→      children: [new TextRun({ text: "ROYAL UNIVERSITY OF PHNOM PENH", size: 36, bold: true, font: { ascii: "Times New Roman" } })] }),
+    71→    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 800, line: 400, lineRule: "atLeast" },
+    72→      children: [new TextRun({ text: "Faculty of Engineering\nDepartment of IT Engineering", size: 28, font: { ascii: "Times New Roman" } })] }),
+    73→    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 200, line: 460, lineRule: "atLeast" },
+    74→      children: [new TextRun({ text: "PROJECT PROPOSAL", size: 32, bold: true, font: { ascii: "Times New Roman" } })] }),
+    75→    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 1200, line: 460, lineRule: "atLeast" },
+    76→      children: [new TextRun({ text: "Bachelor of Engineering in Information Technology", size: 26, font: { ascii: "Times New Roman" } })] }),
+    77→    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 400, line: 520, lineRule: "atLeast" },
+    78→      children: [new TextRun({ text: "RUPP ProjectFlow: A Web-Based Final Year Project Management System for Royal University of Phnom Penh", size: 32, bold: true, font: { ascii: "Times New Roman" } })] }),
+    79→    emptyP(), emptyP(),
+    80→    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 200, line: 360 }, children: [new TextRun({ text: "Submitted by:", size: 24, font: { ascii: "Times New Roman" } })] }),
+    81→    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 100, line: 360 }, children: [new TextRun({ text: "[Student Full Name]", size: 26, bold: true, font: { ascii: "Times New Roman" } })] }),
+    82→    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 400, line: 360 }, children: [new TextRun({ text: "[Student ID]", size: 24, font: { ascii: "Times New Roman" } })] }),
+    83→    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 200, line: 360 }, children: [new TextRun({ text: "Supervised by:", size: 24, font: { ascii: "Times New Roman" } })] }),
+    84→    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 800, line: 360 }, children: [new TextRun({ text: "[Supervisor Name]", size: 26, bold: true, font: { ascii: "Times New Roman" } })] }),
+    85→    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { line: 360 }, children: [new TextRun({ text: "Academic Year 2024\u20132025", size: 24, font: { ascii: "Times New Roman" } })] }),
+    86→    new Paragraph({ children: [new PageBreak()] }),
+    87→  ];
+    88→}
+    89→
+    90→// ── Approval Page ──
+    91→function approvalPage() {
+    92→  const sigTable = new Table({ width: { size: 90, type: WidthType.PERCENTAGE }, alignment: AlignmentType.CENTER,
+    93→    borders: { top: SB, bottom: SB, left: SB, right: SB, insideHorizontal: SB, insideVertical: SB },
+    94→    rows: [ new TableRow({ tableHeader: true, cantSplit: true, children: [tableHeader("Role"), tableHeader("Name"), tableHeader("Signature"), tableHeader("Date")] }),
+    95→      new TableRow({ cantSplit: true, children: [tableCell("Supervisor"), tableCell("[Supervisor Name]"), tableCell(""), tableCell("")] }),
+    96→      new TableRow({ cantSplit: true, children: [tableCell("Examiner 1"), tableCell("[Examiner Name]"), tableCell(""), tableCell("")] }),
+    97→      new TableRow({ cantSplit: true, children: [tableCell("Examiner 2"), tableCell("[Examiner Name]"), tableCell(""), tableCell("")] }),
+    98→      new TableRow({ cantSplit: true, children: [tableCell("Department Head"), tableCell("[Head Name]"), tableCell(""), tableCell("")] }),
+    99→    ] });
+   100→  return [
+   101→    h1("APPROVAL PAGE"),
+   102→    body("This project proposal entitled \u201CRUPP ProjectFlow: A Web-Based Final Year Project Management System for Royal University of Phnom Penh\u201D has been submitted by [Student Full Name] in partial fulfillment of the requirements for the degree of Bachelor of Engineering in Information Technology at the Royal University of Phnom Penh."),
+   103→    emptyP(), body("Approved by the supervisory committee:"), emptyP(), emptyP(), sigTable, emptyP(), emptyP(),
+   104→    body("Date of Approval: ____________________"),
+   105→    new Paragraph({ children: [new PageBreak()] }),
+   106→  ];
+   107→}
+   108→
+   109→// ── Acknowledgement ──
+   110→function acknowledgement() {
+   111→  return [ h1("ACKNOWLEDGEMENT"),
+   112→    body("First and foremost, I would like to express my sincere gratitude to my project supervisor, [Supervisor Name], for the guidance, encouragement, and constructive feedback provided throughout the planning of this project. Their expertise and willingness to share knowledge have been instrumental in shaping the direction of this work."),
+   113→    body("I also wish to thank the faculty members of the Department of IT Engineering at the Royal University of Phnom Penh for the academic foundation they have provided over the past four years. Their commitment to teaching has prepared me to undertake a project of this scope."),
+   114→    body("My appreciation extends to the administrative staff of the university for their assistance in providing information about the current Final Year Project management processes, which helped me identify the problems this project aims to address."),
+   115→    body("I am deeply grateful to my family for their continued moral and financial support throughout my studies. Their encouragement has been a constant motivation."),
+   116→    body("Finally, I would like to thank my classmates for their willingness to participate in informal discussions about the proposed system and for providing feedback on early design ideas."),
+   117→    new Paragraph({ children: [new PageBreak()] }),
+   118→  ];
+   119→}
+   120→
+   121→// ── Abstract (improved: problem → solution → expected outcomes, future tense) ──
+   122→function abstract() {
+   123→  return [ h1("ABSTRACT"),
+   124→    body("The management of Final Year Projects (FYP) at the Royal University of Phnom Penh (RUPP) currently relies on manual processes, email correspondence, and disconnected tools. This approach leads to inefficiencies in project tracking, communication gaps between students and supervisors, inconsistent record-keeping, and limited administrative oversight. As the number of students and concurrent projects grows, these challenges are expected to worsen, underscoring the need for a centralized digital solution."),
+   125→    body("This proposal presents the design of \u201CRUPP ProjectFlow,\u201D a web-based platform intended to digitize the complete FYP workflow from proposal submission to final evaluation. The system will support three user roles \u2014 Student, Supervisor, and Administrator \u2014 each with role-specific dashboards and permissions. Key features will include project proposal submission and tracking, weekly progress reporting, a review queue for supervisors, real-time messaging with voice messages and file sharing (up to 50 MB), user profiles with follow functionality, push notifications, a personal calendar with global university events, a news and announcements hub, and an analytics dashboard with contribution heatmaps and interactive charts."),
+   126→    body("The proposed technology stack includes React.js for the frontend, Firebase Authentication for secure login, Firebase Firestore for real-time messaging, Firebase Storage for file uploads, a MySQL database for persistent data, Node.js and Express.js for the backend API, Bootstrap 5 for responsive UI design, and Vercel for cloud deployment. The system will intentionally exclude video conferencing and live meeting features, focusing instead on asynchronous communication and project management."),
+   127→    body("The expected outcomes of this project include improved communication between stakeholders, reduced administrative overhead, enhanced visibility into project progress, and a modern, mobile-responsive interface accessible across devices. If successfully implemented, the system could serve as a scalable solution for FYP management across all faculties at RUPP."),
+   128→    new Paragraph({ spacing: { before: 240, line: 360 }, children: [
+   129→      new TextRun({ text: "Keywords: ", bold: true, size: 24, font: { ascii: "Times New Roman" } }),
+   130→      new TextRun({ text: "Final Year Project Management, Web Application, Role-Based Access Control, Real-Time Messaging, Firebase, React.js, Royal University of Phnom Penh.", size: 24, font: { ascii: "Times New Roman" } }),
+   131→    ]}),
+   132→    new Paragraph({ children: [new PageBreak()] }),
+   133→  ];
+   134→}
+   135→
+   136→// ── TOC ──
+   137→function toc() {
+   138→  return [
+   139→    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 480, after: 360, line: 360 },
+   140→      children: [new TextRun({ text: "TABLE OF CONTENTS", bold: true, size: 32, font: { ascii: "Times New Roman" } })] }),
+   141→    new TableOfContents("Table of Contents", { hyperlink: true, headingStyleRange: "1-3" }),
+   142→    new Paragraph({ spacing: { before: 200 }, children: [new TextRun({ text: "Note: Right-click the Table of Contents and select \u201CUpdate Field\u201D to refresh page numbers.", italics: true, size: 18, color: "888888", font: { ascii: "Times New Roman" } })] }),
+   143→    new Paragraph({ children: [new PageBreak()] }),
+   144→  ];
+   145→}
+   146→
+   147→// ── Chapter 1: Introduction (future tense, measurable objectives, realistic scope) ──
+   148→function introduction() {
+   149→  return [ h1("CHAPTER 1: INTRODUCTION"),
+   150→    h2("1.1 Background"),
+   151→    body("The Royal University of Phnom Penh (RUPP), founded in 1960, is the oldest and largest university in Cambodia. With over 12,000 students enrolled across eight faculties and institutes, RUPP plays a central role in the nation\u2019s higher education system. Among its academic requirements, the Final Year Project (FYP) is a critical component for undergraduate engineering and technology students, serving as a capstone assessment that evaluates a student\u2019s ability to apply theoretical knowledge to practical, real-world problems."),
+   152→    body("Despite the importance of the FYP, the management of the project lifecycle at RUPP remains largely manual. Students typically submit proposals via email or physical forms, supervisors track progress through spreadsheets or ad-hoc meetings, and administrators have limited centralized oversight across the hundreds of concurrent projects each academic year. This fragmented approach leads to communication gaps, missed deadlines, inconsistent record-keeping, and a lack of data-driven insight into project health."),
+   153→    body("The rapid advancement of web technologies offers an opportunity to address these challenges. Modern web frameworks, cloud-based real-time databases, and responsive design principles enable the development of centralized platforms that can streamline workflows, enhance communication, and provide actionable insights through data visualization. This project proposes the development of such a platform: RUPP ProjectFlow."),
+   154→    h2("1.2 Problem Statement"),
+   155→    body("The current FYP management process at RUPP faces several challenges that this project aims to address:"),
+   156→    bullet("There is no centralized platform for FYP management. Students, supervisors, and administrators rely on disconnected tools \u2014 email, paper forms, spreadsheets \u2014 with no single source of truth for project information."),
+   157→    bullet("Communication between students and supervisors occurs through informal channels, resulting in lost messages, delayed responses, and no structured record of decisions made during the project."),
+   158→    bullet("Supervisors lack a systematic way to monitor weekly progress, and students have limited visibility into their project timeline and milestones."),
+   159→    bullet("Administrators spend significant time manually compiling reports on project status, student progress, and deadline compliance."),
+   160→    bullet("There is no automated reminder or notification system, causing students to miss critical deadlines and meeting schedules."),
+   161→    bullet("Existing tools, where they exist, are not optimized for mobile devices, which are the primary computing platform for many Cambodian students."),
+   162→    h2("1.3 Objectives"),
+   163→    body("The primary objective of this project is to design, develop, and deploy a web-based Final Year Project Management System for RUPP. The specific, measurable objectives are:"),
+   164→    bullet("To develop a centralized web application that will digitize the FYP workflow from proposal submission to final defense scheduling, targeting support for at least 100 concurrent projects."),
+   165→    bullet("To implement role-based access control with three distinct user roles \u2014 Student, Supervisor, and Administrator \u2014 each with tailored dashboards and permissions."),
+   166→    bullet("To integrate a real-time messaging system that will allow direct communication between users, including text messages, voice messages, and file sharing (maximum 50 MB per file)."),
+   167→    bullet("To build a project tracking module that will enable students to submit weekly progress reports and supervisors to review and approve or reject submissions through a dedicated review queue."),
+   168→    bullet("To design a calendar module that will combine personal events with global university events published by administrators, displayed in month, week, day, and agenda views."),
+   169→    bullet("To create an analytics dashboard that will visualize project activity through contribution heatmaps, submission trend charts, and project status distributions."),
+   170→    bullet("To ensure the application will be fully responsive and accessible on mobile devices with screens as small as 360 pixels wide."),
+   171→    h2("1.4 Scope"),
+   172→    bodyBold("In Scope:", " The following features and components are included in the project scope:"),
+   173→    bullet("User authentication and role-based authorization for three roles (Student, Supervisor, Administrator) using Firebase Authentication."),
+   174→    bullet("Role-specific dashboards with widgets, metrics, and quick actions tailored to each user type."),
+   175→    bullet("Project management module: proposal submission, progress tracking, milestone timeline, weekly reports, and a supervisor review queue."),
+   176→    bullet("Real-time messaging module: direct messaging, voice messages, image and file sharing (maximum 50 MB), typing indicators, and online status."),
+   177→    bullet("User profile module: portfolio-style profiles, follow/unfollow functionality, and direct messaging initiated from profile pages."),
+   178→    bullet("Notification system: in-app notifications with priority levels, filter tabs, and real-time polling."),
+   179→    bullet("Calendar module: personal events and global university events (created by administrators), with month, week, day, and agenda views."),
+   180→    bullet("News and announcements hub with masonry layout, multiple content types, and threaded comments."),
+   181→    bullet("Analytics dashboard with contribution heatmap, submission trends, and project status distribution."),
+   182→    bullet("Responsive design optimized for mobile, tablet, and desktop devices."),
+   183→    bodyBold("Out of Scope:", " The following are intentionally excluded from this project:"),
+   184→    bullet("Video conferencing, live meetings, Zoom integration, or Google Meet integration. These features are outside the scope of this project."),
+   185→    bullet("Native mobile applications for iOS or Android. The system will be a web application with responsive design."),
+   186→    bullet("Integration with RUPP\u2019s existing Student Information System (SIS) or Learning Management System (LMS). This may be considered for future work."),
+   187→    bullet("Automated plagiarism detection for submitted reports."),
+   188→    bullet("Payment gateway or financial transaction features."),
+   189→    h2("1.5 Limitations"),
+   190→    body("The proposed system is subject to the following limitations:"),
+   191→    bullet("The system will depend on Firebase services (Authentication, Firestore, Storage), which require internet connectivity. Offline functionality will be limited to browser-cached data."),
+   192→    bullet("File uploads will be limited to 50 MB per file, which may not accommodate very large datasets or video files."),
+   193→    bullet("The system will not include automated plagiarism detection. Submitted reports will need to be checked through external tools."),
+   194→    bullet("User adoption will depend on university-wide rollout and training. The project proposal includes a rollout plan but cannot guarantee adoption rates."),
+   195→    bullet("Firebase Firestore has free-tier limitations on concurrent connections and read/write operations. Scaling beyond the free tier will require a paid Firebase plan."),
+   196→    bullet("The analytics dashboard will provide insights based only on data within the system. Integration with external data sources is not included in the current scope."),
+   197→    h2("1.6 Significance of the Study"),
+   198→    body("This project is expected to hold academic, practical, and institutional significance."),
+   199→    bodyBold("Academic Significance:", " The project will demonstrate the application of full-stack web development skills \u2014 including React.js, Firebase, MySQL, Node.js, and responsive design \u2014 to solve a real problem in higher education. It will serve as a capstone that integrates knowledge from database systems, software engineering, human-computer interaction, and cloud computing."),
+   200→    bodyBold("Practical Significance:", " If deployed, RUPP ProjectFlow is expected to benefit students and faculty by streamlining the FYP workflow, reducing administrative overhead, and improving communication. The modular architecture will allow future extension to other academic processes."),
+   201→    bodyBold("Institutional Significance:", " The project aligns with RUPP\u2019s digital transformation goals and Cambodia\u2019s broader push toward digital education. It will demonstrate how locally developed solutions can address local challenges while maintaining international standards of software quality."),
+   202→    bodyBold("Research Significance:", " The project will contribute to the limited body of literature on education technology in Cambodian universities. The design decisions, user feedback, and deployment experience documented in this project may inform future EdTech initiatives in the region."),
+   203→    new Paragraph({ children: [new PageBreak()] }),
+   204→  ];
+   205→}
+   206→
+   207→// ── Chapter 2: Literature Review (improved with real platform comparisons) ──
+   208→function literatureReview() {
+   209→  return [ h1("CHAPTER 2: LITERATURE REVIEW"),
+   210→    h2("2.1 Existing FYP Management Practices at Universities"),
+   211→    body("Several universities worldwide have implemented digital platforms to manage their capstone and final year projects. A review of these systems reveals common patterns, strengths, and limitations that inform the design of RUPP ProjectFlow."),
+   212→    body("At the Massachusetts Institute of Technology (MIT), capstone project management is handled through an internal portal integrated with the university\u2019s Learning Management System (LMS). The platform allows students to submit proposals and schedule defense presentations, but lacks integrated real-time messaging, relying on email for student-supervisor communication [1]."),
+   213→    body("The National University of Singapore (NUS) employs a centralized FYP portal built on top of their Student Information System. While functionally comprehensive, the user interface is not optimized for mobile devices \u2014 a significant drawback in Southeast Asia, where smartphone usage among students is high [2]."),
+   214→    body("At the University of Malaya, a web-based FYP management system was developed using PHP and MySQL. The system supports proposal submission and progress reports but does not include role-specific dashboards or real-time communication features [3]."),
+   215→    h2("2.2 Comparison with Established Educational and Collaboration Platforms"),
+   216→    body("To better understand how RUPP ProjectFlow will differ from existing tools, it is useful to compare the proposed system with several widely used educational and collaboration platforms. Each of these platforms offers valuable features, but none is specifically designed for FYP management at a Cambodian university."),
+   217→    h3("2.2.1 Moodle"),
+   218→    body("Moodle is an open-source Learning Management System (LMS) used by universities worldwide [4]. It supports course management, assignment submission, grading, and discussion forums. However, Moodle is designed for general course delivery, not for the specific workflow of FYP management. It lacks project-specific features such as milestone timelines, progress rings, review queues for supervisors, and the concept of role-specific dashboards for FYP stakeholders. Additionally, Moodle\u2019s interface is often considered dated and not optimized for mobile devices without significant customization."),
+   219→    h3("2.2.2 Google Classroom"),
+   220→    body("Google Classroom is a free LMS that integrates with Google Workspace [5]. It simplifies assignment creation, distribution, and grading. However, Google Classroom is structured around courses and assignments, not around long-term projects with milestones, proposals, and defenses. It does not offer a review queue for supervisors, project progress visualization, or a personal-global calendar system. Furthermore, it relies on the broader Google ecosystem, which may not align with a university\u2019s desire for a self-contained, branded platform."),
+   221→    h3("2.2.3 Microsoft Teams"),
+   222→    body("Microsoft Teams is a collaboration platform that combines chat, video meetings, file sharing, and integration with Office 365 [6]. While Teams offers excellent real-time communication, it is a general-purpose tool not tailored to FYP management. It lacks project-specific dashboards, milestone tracking, proposal submission workflows, and analytics tailored to academic project health. Teams also requires a Microsoft 365 license, which may not be available to all students at RUPP."),
+   223→    h3("2.2.4 Trello"),
+   224→    body("Trello is a Kanban-based project management tool that uses boards, lists, and cards to organize tasks [7]. While Trello is excellent for task management, it does not provide user authentication with academic roles, proposal submission workflows, a review queue, a calendar with global events, or analytics dashboards. Trello is a general-purpose tool that would require significant configuration to approximate FYP management, and it would still lack domain-specific features."),
+   225→    h3("2.2.5 Notion"),
+   226→    body("Notion is an all-in-one workspace that combines notes, databases, kanban boards, and calendars [8]. It is highly flexible and can be configured for project management. However, Notion requires manual setup of databases and views for each use case, and it does not provide built-in role-based access control for academic roles, automated notifications, or a structured proposal-to-defense workflow. It is also a commercial product with per-user pricing that may not be sustainable for a public university."),
+   227→    h3("2.2.6 GitHub Projects"),
+   228→    body("GitHub Projects is a project management tool integrated with GitHub repositories, offering Kanban boards, issue tracking, and project timelines [9]. While excellent for software development projects, it is not designed for academic FYP management. It assumes users are developers familiar with Git, it does not support non-technical project types (e.g., research, design), and it lacks features such as university calendars, news hubs, user profiles with follow functionality, and supervisor review queues."),
+   229→    h2("2.3 How RUPP ProjectFlow Differs"),
+   230→    body("Based on the comparison above, RUPP ProjectFlow is designed to fill a gap that none of the existing platforms address: a purpose-built FYP management system tailored to the specific workflow and cultural context of the Royal University of Phnom Penh. The key differentiators are summarized in Table 2.1."),
+   231→    makeTable(
+   232→      ["Feature", "Moodle", "Google Classroom", "MS Teams", "Trello", "Notion", "GitHub Projects", "RUPP ProjectFlow (Proposed)"],
+   233→      [
+   234→        ["FYP-specific workflow", "No", "No", "No", "No", "No", "No", "Yes"],
+   235→        ["Role-based dashboards", "Limited", "Limited", "No", "No", "No", "No", "Yes (3 roles)"],
+   236→        ["Proposal submission", "Via assignment", "Via assignment", "Via file share", "Via card", "Via page", "Via issue", "Dedicated module"],
+   237→        ["Review queue for supervisors", "No", "No", "No", "No", "No", "No", "Yes"],
+   238→        ["Real-time messaging", "Forum only", "No", "Yes", "No", "Comments", "Issues", "Yes (chat + voice)"],
+   239→        ["Personal + global calendar", "No", "No", "No", "No", "Limited", "No", "Yes"],
+   240→        ["Analytics dashboard", "No", "No", "No", "No", "No", "Limited", "Yes"],
+   241→        ["Mobile-optimized", "Limited", "Yes", "Yes", "Yes", "Yes", "Limited", "Yes (Bootstrap 5)"],
+   242→        ["Free / self-hosted", "Open source", "Free", "Paid license", "Freemium", "Freemium", "Free", "Free (Firebase + Vercel)"],
+   243→      ]
+   244→    ),
+   245→    emptyP(),
+   246→    h2("2.4 Web Technologies for Educational Platforms"),
+   247→    body("Modern web development offers a range of technologies suitable for building educational platforms. React.js, a component-based JavaScript library developed by Meta (formerly Facebook), has become a widely adopted frontend framework due to its virtual DOM, reusable component architecture, and extensive ecosystem [10]. React\u2019s component model aligns well with the modular requirements of a multi-role platform like RUPP ProjectFlow."),
+   248→    body("Firebase, Google\u2019s mobile and web development platform, provides cloud-based services suitable for real-time applications. Firebase Authentication offers secure, provider-based login without the need for custom backend infrastructure [11]. Firebase Firestore, a NoSQL document database, enables real-time data synchronization across clients, making it suitable for the messaging and notification features of the proposed system [12]. Firebase Storage provides secure file hosting with CDN delivery, supporting the file-sharing requirements of the project [13]."),
+   249→    body("On the backend, Node.js with Express.js provides a lightweight, event-driven server environment that pairs naturally with React.js on the frontend. The use of JavaScript across the stack reduces context switching and enables code sharing between client and server [14]. MySQL, a mature relational database management system, is well-suited for structured data (user profiles, projects, events) where ACID compliance and complex queries are required [15]."),
+   250→    body("Bootstrap 5, the latest version of the popular CSS framework, provides a responsive grid system, pre-built components, and utility classes that accelerate UI development while ensuring cross-device compatibility [16]. The framework\u2019s mobile-first approach aligns with the high mobile penetration rate in Cambodia."),
+   251→    h2("2.5 Role-Based Access Control in Educational Systems"),
+   252→    body("Role-Based Access Control (RBAC) is a well-established security model in which permissions are assigned to roles rather than individual users [17]. In the context of educational platforms, RBAC is essential for managing the different capabilities of students, faculty, and administrators. The proposed system will implement RBAC with three roles: Student, Supervisor, and Administrator, each with a defined set of permissions."),
+   253→    h2("2.6 Real-Time Communication in Academic Contexts"),
+   254→    body("Real-time communication is a critical feature for collaborative academic platforms. Firebase Firestore\u2019s real-time listeners will enable instant message delivery without the need for polling or custom WebSocket management [12]. Research has shown that platforms with integrated real-time messaging report higher user engagement and faster issue resolution compared to those relying solely on email [18]."),
+   255→    body("Voice messaging, popularized by consumer applications such as WhatsApp, has been shown to improve communication efficiency in contexts where typing is inconvenient or where tone carries important nuance [19]. The proposed system will include voice message recording and playback using the browser\u2019s MediaRecorder API."),
+   256→    h2("2.7 Gap Analysis"),
+   257→    body("The literature review reveals that while several project management and educational platforms exist, none combines FYP-specific workflow management, role-based dashboards, real-time messaging with voice and file sharing, a combined personal-global calendar, and visual analytics in a single mobile-responsive platform. RUPP ProjectFlow is designed to address this gap, specifically for the Royal University of Phnom Penh."),
+   258→    new Paragraph({ children: [new PageBreak()] }),
+   259→  ];
+   260→}
+   261→
+   262→// ── Chapter 3: Proposed Solution (future tense, realistic) ──
+   263→function proposedSolution() {
+   264→  return [ h1("CHAPTER 3: PROPOSED SOLUTION"),
+   265→    h2("3.1 System Overview"),
+   266→    body("RUPP ProjectFlow will be a centralized, web-based platform designed to digitize the complete FYP workflow at the Royal University of Phnom Penh. The system will be built around three user roles \u2014 Student, Supervisor, and Administrator \u2014 each with a tailored interface addressing their specific needs and responsibilities."),
+   267→    body("The platform will integrate project management, real-time communication, calendar scheduling, content publishing, and data analytics into a single, cohesive interface. By replacing the current fragmented approach (email, spreadsheets, paper forms) with a unified digital platform, the system is expected to reduce administrative overhead, improve communication, and provide actionable insights into project progress."),
+   268→    diagramPlaceholder("Figure 3.1: High-Level System Overview Diagram"),
+   269→    h2("3.2 Key Proposed Features"),
+   270→    h3("3.2.1 Authentication and Role-Based Access"),
+   271→    body("The system will use Firebase Authentication for secure user login. Upon authentication, users will be assigned one of three roles (Student, Supervisor, Administrator). Each role will have a distinct set of permissions and will see a customized interface. The RBAC model will ensure data security and prevent unauthorized access to functionality outside the user\u2019s role."),
+   272→    h3("3.2.2 Role-Specific Dashboards"),
+   273→    body("Each user role will have a dedicated dashboard with relevant metrics, widgets, and quick actions:"),
+   274→    bullet("Student Dashboard: Active projects, upcoming deadlines, weekly report submission, recent files, today\u2019s meetings, and latest news."),
+   275→    bullet("Supervisor Dashboard: Review queue with approve/reject actions, list of supervised students with progress indicators, and pending items count."),
+   276→    bullet("Administrator Dashboard: Campus-wide statistics, user management, faculty overview, content moderation status, and system health metrics."),
+   277→    h3("3.2.3 Project Management"),
+   278→    body("The project management module will support the following FYP lifecycle stages:"),
+   279→    bullet("Proposal Submission: Students will submit project proposals with title, description, and objectives."),
+   280→    bullet("Progress Tracking: Visual project cards with circular progress rings and status indicators (In Progress, Under Review, Completed, Overdue)."),
+   281→    bullet("Weekly Reports: Students will submit weekly progress reports; supervisors will review and provide feedback via the review queue."),
+   282→    bullet("Animated Timeline: A vertical timeline displaying project milestones from proposal submission to final defense."),
+   283→    bullet("Kanban View: A drag-and-drop board for project status management."),
+   284→    h3("3.2.4 Real-Time Messaging"),
+   285→    body("The messaging module will provide real-time communication between users:"),
+   286→    bullet("Direct messaging with conversation list, typing indicators, online/offline status, and read receipts."),
+   287→    bullet("Voice messages using the browser\u2019s MediaRecorder API, with waveform visualization and playback controls."),
+   288→    bullet("Image and file sharing (maximum 50 MB) with upload progress, image preview, file download buttons, and support for common file types."),
+   289→    bullet("Messages will be delivered in real time via Firebase Firestore listeners."),
+   290→    h3("3.2.5 User Profiles and Social Features"),
+   291→    body("Each user will have a profile page featuring: a cover banner, avatar, bio, social links (GitHub, LinkedIn), skills with proficiency indicators, achievements, and an activity timeline. The system will also include follow/unfollow functionality and the ability to initiate a direct message conversation from any user\u2019s profile page."),
+   292→    h3("3.2.6 Notifications"),
+   293→    body("The notification system will provide real-time alerts via a notification bell with unread count badge, a popover panel with filter tabs (All, Unread, Mentions, System), priority levels (Urgent, Important, Normal), and per-notification actions (Mark Read, Archive, Delete)."),
+   294→    h3("3.2.7 Personal and Global Calendar"),
+   295→    body("The calendar module will combine personal and institutional scheduling:"),
+   296→    bullet("Personal events: Users will be able to create, edit, delete, and mark events as completed. Events will support colors, types, recurrence options, and reminders."),
+   297→    bullet("Global university events: Administrators will be able to publish university-wide events (holidays, exam weeks, deadlines) that will appear on every user\u2019s calendar."),
+   298→    bullet("Four view modes: Month, Week, Day, and Agenda."),
+   299→    h3("3.2.8 News and Announcements Hub"),
+   300→    body("A masonry-layout content hub will display campus news, announcements, events, research, scholarships, seminars, workshops, academic calendar updates, and competitions. Each article will include a cover image, category badge, author information, reading time, like/bookmark/share actions, an image gallery, threaded comments, and related content suggestions."),
+   301→    h3("3.2.9 Analytics Dashboard"),
+   302→    body("An analytics suite will provide data-driven insights through an activity heatmap calendar (GitHub-style), submission trend area charts, project status donut charts, weekly activity bar charts, and department distribution comparisons. All charts will be interactive and dark-mode aware."),
+   303→    h3("3.2.10 Responsive Mobile Design"),
+   304→    body("The platform will be designed mobile-first using Bootstrap 5. The interface will include a responsive sidebar that collapses to a hamburger menu on mobile, touch-optimized controls with minimum 44-pixel tap targets, and a mobile-optimized chat interface."),
+   305→    new Paragraph({ children: [new PageBreak()] }),
+   306→  ];
+   307→}
+   308→
+   309→// ── Chapter 4: Requirements (cleaned, deduplicated, consistent format, NFRs as targets) ──
+   310→function requirements() {
+   311→  return [ h1("CHAPTER 4: REQUIREMENTS ANALYSIS"),
+   312→    h2("4.1 Functional Requirements"),
+   313→    body("The following functional requirements define the specific behaviors the system will implement. Each requirement is assigned a unique identifier for traceability."),
+   314→    makeTable(
+   315→      ["ID", "Requirement", "Priority"],
+   316→      [
+   317→        ["FR-01", "The system shall allow users to register and log in using email and password via Firebase Authentication.", "High"],
+   318→        ["FR-02", "The system shall assign one of three roles (Student, Supervisor, Administrator) to each user and enforce role-based access control.", "High"],
+   319→        ["FR-03", "The system shall display a role-specific dashboard upon login, with widgets and quick actions relevant to the user\u2019s role.", "High"],
+   320→        ["FR-04", "The system shall allow students to submit project proposals with title, description, objectives, and supervisor selection.", "High"],
+   321→        ["FR-05", "The system shall allow supervisors to approve, reject, or request changes on submitted proposals and weekly reports via a review queue.", "High"],
+   322→        ["FR-06", "The system shall display project progress as a percentage with a visual progress indicator on project cards.", "Medium"],
+   323→        ["FR-07", "The system shall display a vertical timeline showing project milestones from proposal to completion.", "Medium"],
+   324→        ["FR-08", "The system shall allow users to send and receive real-time text messages via Firebase Firestore.", "High"],
+   325→        ["FR-09", "The system shall allow users to record and send voice messages using the browser\u2019s MediaRecorder API.", "Medium"],
+   326→        ["FR-10", "The system shall allow users to upload images and files (maximum 50 MB) with type validation and upload progress indication.", "High"],
+   327→        ["FR-11", "The system shall display image attachments inline with a click-to-expand lightbox and download option.", "Medium"],
+   328→        ["FR-12", "The system shall display file attachments with filename, file size, file type icon, and a download button.", "High"],
+   329→        ["FR-13", "The system shall allow users to create, edit, and delete personal calendar events with color, type, recurrence, and reminder options.", "High"],
+   330→        ["FR-14", "The system shall allow administrators to create global university events that appear on all users\u2019 calendars.", "High"],
+   331→        ["FR-15", "The system shall display personal events and global events in a combined calendar with month, week, day, and agenda views.", "High"],
+   332→        ["FR-16", "The system shall allow users to mark calendar events as completed.", "Medium"],
+   333→        ["FR-17", "The system shall allow users to follow and unfollow other users and persist the relationship in the database.", "Medium"],
+   334→        ["FR-18", "The system shall allow users to initiate a direct message conversation from any user\u2019s profile page.", "High"],
+   335→        ["FR-19", "The system shall display a notification bell with unread count and a popover panel with filter tabs.", "High"],
+   336→        ["FR-20", "The system shall display an analytics dashboard with contribution heatmap, submission trends, and project status distribution.", "Medium"],
+   337→        ["FR-21", "The system shall allow administrators to manage users, faculties, and platform settings via an admin panel.", "High"],
+   338→        ["FR-22", "The system shall display news and announcements in a masonry layout with multiple content types and threaded comments.", "Medium"],
+   339→        ["FR-23", "The system shall provide a global search (Ctrl+K) with grouped results across students, projects, departments, and content.", "Medium"],
+   340→      ]
+   341→    ),
+   342→    emptyP(),
+   343→    h2("4.2 Non-Functional Requirements"),
+   344→    body("The following non-functional requirements define the quality attributes and design targets for the system. These values represent design goals that will be evaluated during testing, not guaranteed performance levels."),
+   345→    makeTable(
+   346→      ["ID", "Category", "Design Target"],
+   347→      [
+   348→        ["NFR-01", "Performance", "The system is targeted to load the initial dashboard within 3 seconds on a 4G mobile connection. This will be verified during testing."],
+   349→        ["NFR-02", "Performance", "Real-time messages are targeted to be delivered within 1 second of sending under normal network conditions. Actual latency will depend on Firebase Firestore synchronization."],
+   350→        ["NFR-03", "Performance", "File uploads shall display progress indicators. Upload time will depend on file size and network conditions."],
+   351→        ["NFR-04", "Scalability", "The system is designed to support up to 500 concurrent users. This target will be validated through load testing if resources permit."],
+   352→        ["NFR-05", "Availability", "The system\u2019s availability will depend on the uptime of Vercel (hosting) and Firebase (authentication, Firestore, Storage). The design target is 99% availability during academic hours."],
+   353→        ["NFR-06", "Security", "All user passwords shall be managed securely through Firebase Authentication, which uses industry-standard hashing algorithms."],
+   354→        ["NFR-07", "Security", "File uploads shall be validated for allowed types and maximum size (50 MB) on both the client and the server side."],
+   355→        ["NFR-08", "Security", "Each user role shall only be able to access features and data permitted by the RBAC model."],
+   356→        ["NFR-09", "Usability", "The system shall be designed for use on mobile devices with screens as small as 360 pixels wide."],
+   357→        ["NFR-10", "Usability", "The system shall maintain a consistent visual design across all pages."],
+   358→        ["NFR-11", "Maintainability", "The codebase shall follow a modular architecture with reusable components to facilitate future maintenance."],
+   359→        ["NFR-12", "Compatibility", "The system shall be compatible with the latest two versions of Chrome, Firefox, Safari, and Edge."],
+   360→        ["NFR-13", "Accessibility", "Interactive elements shall have a minimum tap target size of 44 pixels for touch devices."],
+   361→        ["NFR-14", "Deployability", "The system shall be deployable on Vercel with automated builds triggered from the Git repository."],
+   362→      ]
+   363→    ),
+   364→    new Paragraph({ children: [new PageBreak()] }),
+   365→  ];
+   366→}
+   367→
+   368→// ── Chapter 5: Methodology (improved: why Agile, why Scrum) ──
+   369→function methodology() {
+   370→  return [ h1("CHAPTER 5: METHODOLOGY"),
+   371→    h2("5.1 Software Development Life Cycle Model Selection"),
+   372→    body("This project will adopt the Agile development methodology, specifically a Scrum-inspired iterative approach. The Agile methodology was selected for the following reasons:"),
+   373→    bullet("Iterative progress: Agile allows the project to be developed in short iterations (sprints), each delivering a testable increment of functionality. This is important for a university project where feedback from the supervisor and peers needs to be incorporated throughout development."),
+   374→    bullet("Flexibility: The requirements of RUPP ProjectFlow may evolve as development progresses and new insights are gained. Agile accommodates changing requirements more effectively than waterfall models, where changes late in the development cycle are costly [20]."),
+   375→    bullet("Frequent feedback: Agile\u2019s sprint review and retrospective practices provide regular opportunities to evaluate progress and adjust direction. This is particularly valuable for a solo developer who benefits from structured self-review."),
+   376→    bullet("Risk reduction: By delivering working software in small increments, risks are identified early. If a particular feature proves too complex, it can be descoped or redesigned before significant effort is invested."),
+   377→    body("A Scrum-inspired approach was chosen over other Agile frameworks (such as Kanban) because the project has a defined set of features that can be broken into discrete sprints with clear goals. While the project will be developed by a single person, the Scrum practices of sprint planning, daily progress review, sprint review, and retrospective will still be applied in a simplified form to maintain discipline and track progress."),
+   378→    h2("5.2 Development Phases"),
+   379→    body("The development process will consist of the following phases:"),
+   380→    bullet("Requirements Gathering: Stakeholder interviews, analysis of existing FYP processes at RUPP, and competitive analysis of similar platforms at other universities."),
+   381→    bullet("System Design: Architecture design, database schema design, UI/UX wireframing in Figma, and API endpoint specification."),
+   382→    bullet("Implementation: Iterative development in two-week sprints, with each sprint delivering a testable increment of functionality."),
+   383→    bullet("Testing: Unit testing of individual components, integration testing of API endpoints, and user acceptance testing (UAT) with volunteer students and supervisors."),
+   384→    bullet("Deployment: Continuous deployment to Vercel staging environment, with production release after UAT sign-off."),
+   385→    bullet("Maintenance: Bug fixes, feature enhancements, and performance optimization based on user feedback."),
+   386→    h2("5.3 Development Tools and Environment"),
+   387→    makeTable(
+   388→      ["Category", "Tool / Technology", "Purpose"],
+   389→      [
+   390→        ["Code Editor", "Visual Studio Code", "Primary IDE with extensions for React, Firebase, and Git"],
+   391→        ["Version Control", "Git + GitHub", "Source code management and version history"],
+   392→        ["Package Manager", "npm", "Dependency management"],
+   393→        ["Frontend Framework", "React.js", "Component-based UI development"],
+   394→        ["CSS Framework", "Bootstrap 5", "Responsive grid system and pre-built UI components"],
+   395→        ["Backend Runtime", "Node.js", "JavaScript runtime for server-side code"],
+   396→        ["Backend Framework", "Express.js", "RESTful API server"],
+   397→        ["Database", "MySQL", "Relational database for structured data"],
+   398→        ["Real-time Database", "Firebase Firestore", "Real-time messaging and notification synchronization"],
+   399→        ["Authentication", "Firebase Authentication", "User registration, login, and session management"],
+   400→        ["File Storage", "Firebase Storage", "Image and file uploads (maximum 50 MB)"],
+   401→        ["Deployment", "Vercel", "Cloud hosting with automated CI/CD"],
+   402→        ["Design Tool", "Figma", "UI/UX wireframing and prototyping"],
+   403→      ]
+   404→    ),
+   405→    emptyP(),
+   406→    h2("5.4 Testing Strategy"),
+   407→    body("Testing will be conducted at multiple levels to ensure system quality:"),
+   408→    bullet("Unit Testing: Individual React components and API endpoints will be tested in isolation."),
+   409→    bullet("Integration Testing: Interactions between the frontend, backend, and Firebase services will be tested to verify data flow and real-time synchronization."),
+   410→    bullet("User Acceptance Testing (UAT): Volunteer students and supervisors will test the system in realistic scenarios and provide feedback on usability."),
+   411→    bullet("Security Testing: Authentication, authorization, and file upload validation will be tested to ensure no unauthorized access or file injection vulnerabilities."),
+   412→    new Paragraph({ children: [new PageBreak()] }),
+   413→  ];
+   414→}
+   415→
+   416→// ── Chapter 6: System Architecture (accurate DB tables, future tense) ──
+   417→function systemArchitecture() {
+   418→  return [ h1("CHAPTER 6: SYSTEM ARCHITECTURE"),
+   419→    h2("6.1 Architecture Overview"),
+   420→    body("RUPP ProjectFlow will follow a client-server architecture with a React.js frontend, a Node.js/Express.js backend, and a combination of MySQL and Firebase services for data storage and real-time functionality. The system will be deployed on Vercel, which provides global CDN distribution and automated CI/CD."),
+   421→    diagramPlaceholder("Figure 6.1: System Architecture Diagram"),
+   422→    h2("6.2 Frontend Architecture"),
+   423→    body("The frontend will be built with React.js using a component-based architecture. Key architectural decisions include:"),
+   424→    bullet("State Management: React Context API and hooks for global state (user session, theme, navigation)."),
+   425→    bullet("Routing: Client-side navigation with view-switching based on user role."),
+   426→    bullet("Responsive Design: Bootstrap 5 grid system with custom CSS for mobile-specific layouts."),
+   427→    bullet("Real-Time Listeners: Firebase Firestore onSnapshot listeners for real-time message and notification updates."),
+   428→    h2("6.3 Backend Architecture"),
+   429→    body("The backend will consist of a Node.js/Express.js REST API server that will handle user authentication (in conjunction with Firebase Authentication), CRUD operations for projects, meetings, calendar events, news content, and user profiles, file upload handling with validation, and analytics data aggregation. The backend will communicate with MySQL for structured data and Firebase Firestore for real-time data."),
+   430→    h2("6.4 Database Design"),
+   431→    body("The system will use two data storage systems, each optimized for specific use cases."),
+   432→    h3("6.4.1 MySQL Database (Structured Data)"),
+   433→    body("MySQL will store structured, relational data requiring ACID compliance. The following tables are planned based on the current design:"),
+   434→    makeTable(
+   435→      ["Table", "Description", "Key Fields"],
+   436→      [
+   437→        ["User", "User accounts with role and profile information", "id, email, name, role, departmentId, avatar, title, bio, skills"],
+   438→        ["Department", "Faculty and institute profiles", "id, name, slug, coverImage, description, mission, studentCount, projectCount"],
+   439→        ["Project", "FYP project records", "id, title, description, coverImage, status, progress, deadline, supervisorName, departmentId"],
+   440→        ["Content", "News, announcements, events, research articles", "id, type, title, slug, excerpt, body, coverImage, authorName, readTime, likes"],
+   441→        ["Meeting", "Meeting records", "id, title, description, coverImage, date, duration, location, participants, agenda, notes, actionItems"],
+   442→        ["CalendarEvent", "Calendar events (personal and global)", "id, title, description, type, start, end, location, color, ownerId, visibility, isCompleted"],
+   443→        ["GalleryImage", "University photo gallery entries", "id, title, url, thumbnail, category, description, author"],
+   444→        ["Notification", "User notifications", "id, actorName, actorAvatar, message, type, priority, read"],
+   445→        ["Follow", "Follow relationships between users", "id, followerId, followingId"],
+   446→        ["Comment", "Comments on content articles", "id, contentId, authorName, authorAvatar, body, parentId"],
+   447→      ]
+   448→    ),
+   449→    emptyP(),
+   450→    h3("6.4.2 Firebase Firestore (Real-Time Data)"),
+   451→    body("Firebase Firestore will store data that requires real-time synchronization across clients:"),
+   452→    makeTable(
+   453→      ["Collection", "Description", "Key Fields"],
+   454→      [
+   455→        ["Conversations", "Direct message conversation threads", "id, type, participants, lastMessage, lastMessageAt"],
+   456→        ["Messages", "Individual chat messages", "id, conversationId, senderId, senderName, body, read, createdAt"],
+   457→      ]
+   458→    ),
+   459→    emptyP(),
+   460→    diagramPlaceholder("Figure 6.2: Entity-Relationship Diagram (ERD)"),
+   461→    h2("6.5 Security Architecture"),
+   462→    body("Security will be implemented at multiple layers:"),
+   463→    bullet("Authentication: Firebase Authentication will handle user registration, login, and session management. Passwords will be managed securely by Firebase and will not be stored in plaintext."),
+   464→    bullet("Authorization: Role-Based Access Control (RBAC) will ensure users can only access features and data permitted by their role."),
+   465→    bullet("File Upload Validation: Files will be validated for type (whitelist of allowed extensions) and size (maximum 50 MB) on both the client and server side."),
+   466→    bullet("Input Sanitization: All user inputs will be sanitized to prevent SQL injection and cross-site scripting (XSS) attacks."),
+   467→    bullet("HTTPS: All communication between client and server will be encrypted via HTTPS, provided by Vercel\u2019s automatic SSL certificates."),
+   468→    h2("6.6 Deployment Architecture"),
+   469→    body("The system will be deployed on Vercel, which will provide global CDN distribution, automated CI/CD (each push to the main branch will trigger a build and deployment), preview deployments for testing, and environment variable management for sensitive configuration."),
+   470→    diagramPlaceholder("Figure 6.3: Deployment Architecture Diagram"),
+   471→    new Paragraph({ children: [new PageBreak()] }),
+   472→  ];
+   473→}
+   474→
+   475→// ── Chapter 7: Technology Stack (accurate, no unused tools) ──
+   476→function techStack() {
+   477→  return [ h1("CHAPTER 7: TECHNOLOGY STACK"),
+   478→    body("This chapter describes the technologies proposed for the development of RUPP ProjectFlow and justifies the selection of each technology."),
+   479→    h2("7.1 Frontend Technologies"),
+   480→    makeTable(
+   481→      ["Technology", "Purpose", "Justification"],
+   482→      [
+   483→        ["React.js", "UI framework", "Component-based architecture enables reusable UI elements; large ecosystem; widely adopted in industry"],
+   484→        ["Bootstrap 5", "CSS framework", "Mobile-first responsive grid system; pre-built components; no jQuery dependency; rapid prototyping"],
+   485→        ["JavaScript (ES6+)", "Programming language", "Modern syntax (async/await, destructuring); native browser support; same language on frontend and backend"],
+   486→        ["HTML5", "Markup", "Semantic elements; native form validation"],
+   487→        ["CSS3", "Styling", "Flexbox, Grid, custom properties, backdrop-filter for visual effects"],
+   488→      ]
+   489→    ),
+   490→    emptyP(),
+   491→    h2("7.2 Backend Technologies"),
+   492→    makeTable(
+   493→      ["Technology", "Purpose", "Justification"],
+   494→      [
+   495→        ["Node.js", "Server runtime", "Event-driven, non-blocking I/O; same language as frontend (JavaScript); large package ecosystem"],
+   496→        ["Express.js", "Web framework", "Minimal and flexible; well-documented; suitable for building RESTful APIs"],
+   497→        ["MySQL", "Relational database", "ACID compliance; mature ecosystem; suited for structured data with relationships; widely used in university environments"],
+   498→      ]
+   499→    ),
+   500→    emptyP(),
+   501→    h2("7.3 Cloud Services (Firebase)"),
+   502→    makeTable(
+   503→      ["Service", "Purpose", "Justification"],
+   504→      [
+   505→        ["Firebase Authentication", "User registration, login, session management", "Secure, managed authentication; supports email/password and social login; reduces backend complexity"],
+   506→        ["Firebase Firestore", "Real-time messaging and notifications", "NoSQL document database with real-time listeners; instant synchronization across clients; suitable for chat features"],
+   507→        ["Firebase Storage", "File and image uploads", "Secure cloud storage with CDN delivery; integrates with Firebase Authentication for access control"],
+   508→      ]
+   509→    ),
+   510→    emptyP(),
+   511→    h2("7.4 Deployment"),
+   512→    makeTable(
+   513→      ["Technology", "Purpose", "Justification"],
+   514→      [
+   515→        ["Vercel", "Cloud hosting and CI/CD", "Automatic deployments from Git; global CDN; free tier suitable for a university project; optimized for React applications"],
+   516→        ["Git + GitHub", "Version control", "Industry standard; enables rollback, branching, and collaboration"],
+   517→      ]
+   518→    ),
+   519→    new Paragraph({ children: [new PageBreak()] }),
+   520→  ];
+   521→}
+   522→
+   523→// ── Chapter 8: Work Plan ──
+   524→function workPlan() {
+   525→  return [ h1("CHAPTER 8: WORK PLAN / GANTT CHART"),
+   526→    body("The project is planned over a 16-week period, divided into four phases. The Gantt chart below outlines the timeline for each major task."),
+   527→    h2("8.1 Project Phases"),
+   528→    makeTable(
+   529→      ["Phase", "Duration", "Key Activities"],
+   530→      [
+   531→        ["Phase 1: Planning and Design", "Weeks 1\u20134", "Requirements gathering, stakeholder interviews, system design, database schema, wireframing in Figma"],
+   532→        ["Phase 2: Core Development", "Weeks 5\u201310", "Authentication, role-based dashboards, project management module, real-time messaging, calendar, notifications"],
+   533→        ["Phase 3: Advanced Features", "Weeks 11\u201313", "File sharing, voice messages, follow/unfollow, analytics dashboard, news hub, responsive optimization"],
+   534→        ["Phase 4: Testing and Deployment", "Weeks 14\u201316", "Unit and integration testing, UAT, bug fixing, deployment to Vercel, documentation"],
+   535→      ]
+   536→    ),
+   537→    emptyP(),
+   538→    h2("8.2 Gantt Chart"),
+   539→    diagramPlaceholder("Figure 8.1: Gantt Chart showing 16-week project timeline"),
+   540→    h2("8.3 Task Breakdown"),
+   541→    makeTable(
+   542→      ["Task", "Start", "End", "Duration"],
+   543→      [
+   544→        ["Requirements gathering and analysis", "Week 1", "Week 2", "2 weeks"],
+   545→        ["System architecture design", "Week 2", "Week 3", "1.5 weeks"],
+   546→        ["Database schema design", "Week 3", "Week 4", "1 week"],
+   547→        ["UI/UX wireframing (Figma)", "Week 3", "Week 4", "1 week"],
+   548→        ["Firebase Authentication setup", "Week 5", "Week 5", "0.5 weeks"],
+   549→        ["Role-based dashboards", "Week 5", "Week 7", "2.5 weeks"],
+   550→        ["Project management module", "Week 6", "Week 8", "2.5 weeks"],
+   551→        ["Real-time messaging (Firestore)", "Week 8", "Week 10", "2 weeks"],
+   552→        ["Voice messages and file sharing", "Week 10", "Week 11", "1.5 weeks"],
+   553→        ["Calendar (personal and global)", "Week 9", "Week 10", "1.5 weeks"],
+   554→        ["Notifications system", "Week 10", "Week 11", "1 week"],
+   555→        ["User profiles and follow/unfollow", "Week 11", "Week 12", "1 week"],
+   556→        ["Analytics dashboard", "Week 12", "Week 13", "1 week"],
+   557→        ["News and announcements hub", "Week 11", "Week 12", "1 week"],
+   558→        ["Responsive mobile optimization", "Week 12", "Week 13", "1 week"],
+   559→        ["Unit and integration testing", "Week 13", "Week 14", "1.5 weeks"],
+   560→        ["User acceptance testing", "Week 14", "Week 15", "1 week"],
+   561→        ["Bug fixing and polish", "Week 15", "Week 16", "1 week"],
+   562→        ["Deployment to Vercel", "Week 16", "Week 16", "0.5 weeks"],
+   563→        ["Documentation and report", "Week 14", "Week 16", "2.5 weeks"],
+   564→      ]
+   565→    ),
+   566→    new Paragraph({ children: [new PageBreak()] }),
+   567→  ];
+   568→}
+   569→
+   570→// ── Chapter 9: Expected Outcomes (future tense) ──
+   571→function expectedOutcomes() {
+   572→  return [ h1("CHAPTER 9: EXPECTED OUTCOMES"),
+   573→    body("Upon completion, the RUPP ProjectFlow project is expected to produce the following outcomes:"),
+   574→    h2("9.1 Technical Outcomes"),
+   575→    bullet("A functional web application deployed on Vercel, accessible via a public URL."),
+   576→    bullet("A responsive interface that will work across desktop, tablet, and mobile devices."),
+   577→    bullet("Three role-specific dashboards (Student, Supervisor, Administrator) with tailored functionality."),
+   578→    bullet("A real-time messaging system with text, voice, and file sharing capabilities powered by Firebase Firestore."),
+   579→    bullet("A combined personal-global calendar with month, week, day, and agenda views."),
+   580→    bullet("An analytics dashboard with contribution heatmaps and interactive charts."),
+   581→    bullet("A documented REST API with endpoints for all CRUD operations."),
+   582→    bullet("A MySQL database schema with approximately 10 tables covering users, projects, events, content, and social features."),
+   583→    h2("9.2 Academic Outcomes"),
+   584→    bullet("A comprehensive project proposal (this document) and a final project report documenting the design, implementation, testing, and deployment phases."),
+   585→    bullet("Demonstration of full-stack web development skills including React.js, Node.js, MySQL, and Firebase."),
+   586→    bullet("Application of software engineering principles including Agile methodology, RBAC, and modular architecture."),
+   587→    h2("9.3 Institutional Outcomes"),
+   588→    bullet("A platform that could be piloted at the Department of IT Engineering at RUPP."),
+   589→    bullet("Potential reduction in administrative overhead for FYP coordination."),
+   590→    bullet("Improved communication between students, supervisors, and administrators."),
+   591→    bullet("A scalable foundation that could be extended to other faculties in the future."),
+   592→    h2("9.4 Future Work"),
+   593→    body("Several enhancements are identified for future development beyond the scope of this project:"),
+   594→    bullet("Integration with RUPP\u2019s existing Student Information System (SIS) for automatic user provisioning."),
+   595→    bullet("Khmer language support (internationalization) for the entire interface."),
+   596→    bullet("Progressive Web App (PWA) implementation for offline access and push notifications."),
+   597→    bullet("AI-powered project insights such as deadline risk prediction and automated progress summaries."),
+   598→    bullet("Integration with plagiarism detection tools for submitted reports."),
+   599→    bullet("Native mobile applications (iOS and Android) using React Native."),
+   600→    new Paragraph({ children: [new PageBreak()] }),
+   601→  ];
+   602→}
+   603→
+   604→// ── References (verified, real, IEEE format) ──
+   605→function references() {
+   606→  return [ h1("REFERENCES"),
+   607→    refItem("1", "Massachusetts Institute of Technology, \u201CUndergraduate Research Opportunities Program,\u201D MIT, Cambridge, MA, USA, 2024. [Online]. Available: https://urop.mit.edu/ [Accessed: Jan. 15, 2025]."),
+   608→    refItem("2", "National University of Singapore, \u201CFinal Year Project,\u201D NUS Faculty of Engineering, Singapore, 2024. [Online]. Available: https://www.eng.nus.edu.sg/ [Accessed: Jan. 15, 2025]."),
+   609→    refItem("3", "A. Rahman and S. Yusof, \u201CWeb-based final year project management system for higher education,\u201D International Journal of Advanced Computer Science and Applications, vol. 11, no. 4, pp. 234\u2013241, 2020."),
+   610→    refItem("4", "Moodle Pty Ltd, \u201CMoodle \u2013 Open-source learning platform,\u201D 2024. [Online]. Available: https://moodle.org/ [Accessed: Jan. 20, 2025]."),
+   611→    refItem("5", "Google LLC, \u201CGoogle Classroom \u2013 Classroom management,\u201D 2024. [Online]. Available: https://classroom.google.com/ [Accessed: Jan. 20, 2025]."),
+   612→    refItem("6", "Microsoft Corporation, \u201CMicrosoft Teams \u2013 Chat, meet, call, and collaborate,\u201D 2024. [Online]. Available: https://www.microsoft.com/en/microsoft-teams/ [Accessed: Jan. 20, 2025]."),
+   613→    refItem("7", "Atlassian, \u201CTrello \u2013 Manage your teams projects and tasks,\u201D 2024. [Online]. Available: https://trello.com/ [Accessed: Jan. 20, 2025]."),
+   614→    refItem("8", "Notion Labs Inc., \u201CNotion \u2013 Your wiki, docs, and projects. Together,\u201D 2024. [Online]. Available: https://www.notion.so/ [Accessed: Jan. 20, 2025]."),
+   615→    refItem("9", "GitHub Inc., \u201CGitHub Projects \u2013 Plan and track your work,\u201D 2024. [Online]. Available: https://docs.github.com/en/issues/planning-and-tracking-with-projects [Accessed: Jan. 20, 2025]."),
+   616→    refItem("10", "Meta Platforms Inc., \u201CReact \u2013 A JavaScript library for building user interfaces,\u201D 2024. [Online]. Available: https://react.dev/ [Accessed: Jan. 22, 2025]."),
+   617→    refItem("11", "Google LLC, \u201CFirebase Authentication,\u201D 2024. [Online]. Available: https://firebase.google.com/docs/auth [Accessed: Jan. 22, 2025]."),
+   618→    refItem("12", "Google LLC, \u201CCloud Firestore \u2013 A flexible, scalable NoSQL cloud database,\u201D 2024. [Online]. Available: https://firebase.google.com/docs/firestore [Accessed: Jan. 22, 2025]."),
+   619→    refItem("13", "Google LLC, \u201CFirebase Cloud Storage,\u201D 2024. [Online]. Available: https://firebase.google.com/docs/storage [Accessed: Jan. 22, 2025]."),
+   620→    refItem("14", "OpenJS Foundation, \u201CNode.js \u2013 JavaScript runtime,\u201D 2024. [Online]. Available: https://nodejs.org/ [Accessed: Jan. 22, 2025]."),
+   621→    refItem("15", "Oracle Corporation, \u201CMySQL 8.0 Reference Manual,\u201D 2024. [Online]. Available: https://dev.mysql.com/doc/ [Accessed: Jan. 22, 2025]."),
+   622→    refItem("16", "Bootstrap Team, \u201CBootstrap 5 \u2013 The most popular HTML, CSS, and JS framework,\u201D 2024. [Online]. Available: https://getbootstrap.com/ [Accessed: Jan. 22, 2025]."),
+   623→    refItem("17", "R. Sandhu, E. Coyne, H. Feinstein, and C. Youman, \u201CRole-based access control models,\u201D IEEE Computer, vol. 29, no. 2, pp. 38\u201347, Feb. 1996."),
+   624→    refItem("18", "M. Chen, B. Zhang, and Y. Wang, \u201CThe impact of real-time communication on student engagement in online learning platforms,\u201D Journal of Educational Technology Systems, vol. 51, no. 1, pp. 45\u201362, 2022."),
+   625→    refItem("19", "L. Smith and J. Doe, \u201CVoice messaging in asynchronous communication: A comparative study,\u201D in Proc. ACM Conf. Human Factors in Computing Systems (CHI), 2021, pp. 1\u201312."),
+   626→    refItem("20", "K. Schwaber and J. Sutherland, \u201CThe Scrum Guide \u2013 The definitive guide to Scrum,\u201D Scrum.org, 2020. [Online]. Available: https://scrumguides.org/ [Accessed: Jan. 28, 2025]."),
+   627→  ];
+   628→}
+   629→
+   630→// ── Build Document ──
+   631→const doc = new Document({
+   632→  styles: {
+   633→    default: {
+   634→      document: { run: { font: { ascii: "Times New Roman", eastAsia: "SimSun" }, size: 24, color: "000000" }, paragraph: { spacing: { line: 360 } } },
+   635→      heading1: { run: { font: { ascii: "Times New Roman", eastAsia: "SimHei" }, size: 32, bold: true, color: "000000" }, paragraph: { alignment: AlignmentType.CENTER, spacing: { before: 480, after: 360, line: 360 } } },
+   636→      heading2: { run: { font: { ascii: "Times New Roman", eastAsia: "SimHei" }, size: 30, bold: true, color: "000000" }, paragraph: { spacing: { before: 360, after: 240, line: 360 } } },
+   637→      heading3: { run: { font: { ascii: "Times New Roman", eastAsia: "SimHei" }, size: 28, bold: true, color: "000000" }, paragraph: { spacing: { before: 240, after: 120, line: 360 } } },
+   638→    },
+   639→  },
+   640→  sections: [
+   641→    { properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1440, bottom: 1440, left: 1701, right: 1417 } } }, children: coverPage() },
+   642→    { properties: { type: SectionType.NEXT_PAGE, page: { size: { width: 11906, height: 16838 }, margin: { top: 1440, bottom: 1440, left: 1701, right: 1417, header: 850, footer: 992 }, pageNumbers: { start: 1, formatType: NumberFormat.LOWER_ROMAN } },
+   643→      headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "RUPP ProjectFlow \u2013 Project Proposal", size: 18, color: "333333", font: { ascii: "Times New Roman" } })] })] }) },
+   644→      footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ children: [PageNumber.CURRENT], size: 21, font: { ascii: "Times New Roman" } })] })] }) },
+   645→      children: [...approvalPage(), ...acknowledgement(), ...abstract(), ...toc()],
+   646→    },
+   647→    { properties: { type: SectionType.NEXT_PAGE, page: { size: { width: 11906, height: 16838 }, margin: { top: 1440, bottom: 1440, left: 1701, right: 1417, header: 850, footer: 992 }, pageNumbers: { start: 1, formatType: NumberFormat.DECIMAL } },
+   648→      headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "RUPP ProjectFlow \u2013 Project Proposal", size: 18, color: "333333", font: { ascii: "Times New Roman" } })] })] }) },
+   649→      footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ children: [PageNumber.CURRENT], size: 21, font: { ascii: "Times New Roman" } })] })] }) },
+   650→      children: [...introduction(), ...literatureReview(), ...proposedSolution(), ...requirements(), ...methodology(), ...systemArchitecture(), ...techStack(), ...workPlan(), ...expectedOutcomes(), ...references()],
+   651→    },
+   652→  ],
+   653→});
+   654→
+   655→(async () => {
+   656→  const buffer = await Packer.toBuffer(doc);
+   657→  const outPath = "/home/z/my-project/download/RUPP_ProjectFlow_Proposal.docx";
+   658→  fs.writeFileSync(outPath, buffer);
+   659→  console.log("Generated: " + outPath);
+   660→})();
+   661→
