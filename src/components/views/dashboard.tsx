@@ -23,6 +23,8 @@ import {
   FileArchive,
   Bell,
   Settings2,
+  FileDown,
+  Loader2,
   ArrowUp,
   ArrowDown,
   ArrowRight,
@@ -56,6 +58,7 @@ import {
   EmptyState,
 } from '@/components/ui-shared'
 import { cn } from '@/lib/utils'
+import { toast } from 'sonner'
 import {
   Card,
   CardContent,
@@ -1377,6 +1380,61 @@ function RolePanel() {
 }
 
 /* ------------------------------------------------------------------ */
+/* Proposal Download Button — generates a full FYP proposal DOCX       */
+/* ------------------------------------------------------------------ */
+
+function ProposalDownloadButton() {
+  const [loading, setLoading] = React.useState(false)
+
+  const handleDownload = async () => {
+    if (loading) return
+    setLoading(true)
+    const toastId = toast.loading('Generating proposal document…', {
+      description: 'Building the full 9-chapter FYP proposal as a .docx file.',
+    })
+    try {
+      const res = await fetch('/api/proposals/generate')
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        throw new Error(data.error || `Server returned ${res.status}`)
+      }
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'RUPP_ProjectFlow_Proposal.docx'
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+      toast.success('Proposal downloaded', {
+        id: toastId,
+        description: 'RUPP_ProjectFlow_Proposal.docx — open in Microsoft Word or Google Docs.',
+      })
+    } catch (err) {
+      toast.error('Failed to generate proposal', {
+        id: toastId,
+        description: err instanceof Error ? err.message : 'Unknown error',
+      })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <Button onClick={handleDownload} disabled={loading} className="bg-primary text-primary-foreground hover:bg-primary/90">
+      {loading ? (
+        <Loader2 className="size-4 animate-spin" />
+      ) : (
+        <FileDown className="size-4" />
+      )}
+      <span className="hidden sm:inline">{loading ? 'Generating…' : 'Proposal'}</span>
+      <span className="sm:hidden">{loading ? '…' : 'DOCX'}</span>
+    </Button>
+  )
+}
+
+/* ------------------------------------------------------------------ */
 
 export function DashboardView() {
   const { widgets, hiddenWidgets, user } = useAppStore()
@@ -1412,10 +1470,13 @@ export function DashboardView() {
               Here&apos;s what&apos;s happening across your workspace today.
             </p>
           </div>
-          <Button variant="outline" onClick={() => setCustomizeOpen(true)} className="self-start sm:self-auto">
-            <Settings2 className="size-4" />
-            Customize
-          </Button>
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            <ProposalDownloadButton />
+            <Button variant="outline" onClick={() => setCustomizeOpen(true)}>
+              <Settings2 className="size-4" />
+              <span className="hidden sm:inline">Customize</span>
+            </Button>
+          </div>
         </motion.div>
 
         {/* Favourites bar */}

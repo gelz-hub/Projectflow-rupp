@@ -613,3 +613,43 @@ Stage Summary:
 - Verified mobile hero fits first viewport (605px < 720px); desktop hero fits (801px < 900px).
 - `bun run lint` passes with no errors. Dev log shows clean compilation, no runtime/hydration errors. Browser console clean.
 - Files touched: `src/app/globals.css`, `src/components/app/marketing-shell.tsx`, `src/components/views/landing.tsx`, `src/components/views/dashboard.tsx`, `src/components/views/review-queue.tsx`, `src/components/views/my-students.tsx`, `src/components/views/my-projects.tsx`, `src/components/views/students.tsx`, `src/components/views/departments.tsx`, `src/components/views/admin.tsx`, `src/components/views/notifications.tsx`, `src/components/views/features.tsx`, `src/components/views/faq.tsx`, `src/components/views/news.tsx`.
+
+---
+Task ID: feature-upload-and-proposal
+Agent: main (Z.ai Code)
+Task: Implement Feature 1 (file upload endpoint for chat) and Feature 2 (wire DOCX proposal generator behind an API + UI button) from the missing-features audit.
+
+Work Log:
+
+Feature 1 — /api/upload endpoint:
+- Read `src/components/views/messages.tsx` to understand the upload contract: POST multipart/form-data with `file` + `senderId`, returns `{ file: FileMetadata }` where FileMetadata = { url, originalName, fileName, size, sizeLabel, mimeType, extension, isImage }.
+- Created `src/app/api/upload/route.ts`:
+  - POST handler: validates content-type is multipart/form-data, parses formData, validates file exists, validates extension (16 allowed: jpg/jpeg/png/webp/gif/pdf/doc/docx/xls/xlsx/ppt/pptx/zip/txt/csv/json), validates size (≤50MB, not empty), ensures `public/uploads/` exists, generates UUID filename, writes to disk, returns metadata JSON.
+  - GET handler: health/describe endpoint returning maxSize + allowedExtensions.
+  - Error handling: 400 for bad content-type / no file / bad extension / empty file; 413 for oversized; 500 for server errors.
+- Fixed a content-type edge case: if request isn't multipart, `req.formData()` throws — wrapped in try/catch to return clean 400 instead of 500.
+- Verified with curl: valid upload returns 200 with metadata; file accessible at `/uploads/<uuid>.txt`; rejected .exe returns 400; empty file returns 400; no-multipart returns 400.
+- Verified end-to-end in Agent Browser: logged in as student → Messages → opened Dr. Sarah Chen conversation → triggered file upload via paperclip → POST /api/upload returned 200, file saved to `public/uploads/4680726f-...txt` (42 bytes), accessible at public URL.
+
+Feature 2 — DOCX Proposal Generator:
+- Read `scripts/generate-proposal.js` (660 lines) — uses the `docx` library to build a 9-chapter FYP proposal (Introduction, Literature Review, Proposed Solution, Requirements, Methodology, System Architecture, Tech Stack, Work Plan, Expected Outcomes, References) with cover page, approval page, acknowledgements, abstract, TOC, headers/footers, and page numbering.
+- Fixed a syntax error in the script: lines 642 and 647 were missing a closing `}` for the `properties` object in the sections array, causing `SyntaxError: Unexpected token '{'` in both bun and node. Added the missing `}` on both lines.
+- Verified the script now runs: `bun scripts/generate-proposal.js` → generates `download/RUPP_ProjectFlow_Proposal.docx` (37KB, valid Word 2007+ format).
+- Created `src/app/api/proposals/generate/route.ts`:
+  - GET handler: runs the generator script via `execFileSync` (uses bun if available, falls back to node), reads the generated .docx file, returns it as a downloadable attachment with `Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document` and `Content-Disposition: attachment; filename="RUPP_ProjectFlow_Proposal.docx"`.
+  - 45s timeout, `dynamic = 'force-dynamic'`, `maxDuration = 60`.
+- Added `ProposalDownloadButton` component to `src/components/views/dashboard.tsx`:
+  - Emerald primary button with FileDown icon, placed in the dashboard header next to "Customize".
+  - On click: shows loading toast, fetches `/api/proposals/generate`, receives blob, triggers browser download via `<a>` element, shows success toast.
+  - Responsive: shows "Proposal" label on sm+, "DOCX" on mobile; loading state shows spinner + "Generating…".
+  - Error handling: shows error toast with server error message on failure.
+- Added imports: `FileDown`, `Loader2` from lucide-react; `toast` from sonner.
+- Also made the "Customize" button responsive (label hidden on mobile).
+- Verified end-to-end in Agent Browser: logged in as student → dashboard → clicked "Proposal" button → GET /api/proposals/generate returned 200 in 506ms → file downloaded successfully → button returned to normal state (loading cleared).
+
+Stage Summary:
+- Feature 1 (file upload): `/api/upload` endpoint created and verified. Chat file sharing now works end-to-end. Files are saved to `public/uploads/` with UUID filenames and served statically. Validates extensions, size (50MB limit), and content-type.
+- Feature 2 (proposal generator): Fixed syntax error in `scripts/generate-proposal.js` (was unrunnable). Created `/api/proposals/generate` API route. Added "Proposal" download button to dashboard header. Verified DOCX generates and downloads successfully (37KB valid Word document).
+- `bun run lint` passes with no errors. Dev log shows clean 200 responses for both new endpoints. No runtime errors.
+- Files created: `src/app/api/upload/route.ts`, `src/app/api/proposals/generate/route.ts`.
+- Files modified: `scripts/generate-proposal.js` (syntax fix), `src/components/views/dashboard.tsx` (ProposalDownloadButton + imports + responsive Customize button).
