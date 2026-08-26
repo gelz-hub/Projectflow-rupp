@@ -3,13 +3,12 @@
 import * as React from 'react'
 import { motion } from 'framer-motion'
 import {
-  Newspaper, FolderKanban, BarChart3, CalendarDays, Bell, Building2,
-  Check, ArrowRight, Zap, Users, FileText, Award, GitBranch, Sparkles,
+  Newspaper, FolderKanban, BarChart3, CalendarDays, Bell,
+  Check, ArrowRight, Users, Award, GitBranch, Sparkles,
   LayoutDashboard, Images, Video, GraduationCap,
 } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { MarketingShell } from '@/components/app/marketing-shell'
 import { SectionHeading, SmartImage } from '@/components/ui-shared'
 

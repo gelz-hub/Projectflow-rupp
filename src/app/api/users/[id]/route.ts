@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { requireRole, isServerIdentity } from '@/lib/auth-server'
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const item = await db.user.findUnique({ where: { id } })
+  const item = await db.user.findUnique({ where: { id }, omit: { password: true } })
   if (!item) return NextResponse.json({ error: 'not found' }, { status: 404 })
 
   // Fetch projects where this user is a team member OR is the supervisor
@@ -34,4 +35,33 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const submissionsCount = await db.submission.count({ where: { studentId: id } })
 
   return NextResponse.json({ item, projects, supervisor, followersCount, followingCount, submissionsCount })
+}
+
+/**
+ * Assigns (or clears) a student's supervisor — an Admin's "Assign
+ * supervisors" action (formerly a dedicated Coordinator role's responsibility;
+ * that role was removed and this action folded into Admin). Intentionally
+ * narrow (only supervisorId), unlike the broader self-service
+ * PUT /api/users/[id]/profile.
+ */
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const identity = requireRole(req, ['ADMIN'])
+  if (!isServerIdentity(identity)) return identity
+
+  const { id } = await params
+  const body = await req.json().catch(() => ({}))
+  const { supervisorId } = body as { supervisorId?: string | null }
+
+  if (supervisorId === undefined) {
+    return NextResponse.json({ error: 'supervisorId is required (use null to unassign)' }, { status: 400 })
+  }
+  if (supervisorId) {
+    const sup = await db.user.findUnique({ where: { id: supervisorId } })
+    if (!sup || !['SUPERVISOR', 'ADMIN'].includes(sup.role)) {
+      return NextResponse.json({ error: 'supervisorId must reference a real supervisor' }, { status: 400 })
+    }
+  }
+
+  const item = await db.user.update({ where: { id }, data: { supervisorId }, omit: { password: true } })
+  return NextResponse.json({ item })
 }

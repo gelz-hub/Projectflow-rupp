@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 
 /** Animated counter that counts up on mount / scroll into view */
 export function AnimatedCounter({
@@ -216,6 +217,35 @@ export function EmptyState({
       <h3 className="text-lg font-semibold">{title}</h3>
       {description && <p className="mt-1 text-sm text-muted-foreground max-w-sm">{description}</p>}
       {action && <div className="mt-4">{action}</div>}
+    </div>
+  )
+}
+
+/** Overlapping row of member avatars with a "+N" overflow badge */
+export function AvatarStack({
+  members,
+  max = 4,
+}: {
+  members: { name: string; avatar?: string | null }[]
+  max?: number
+}) {
+  const visible = members.slice(0, max)
+  const overflow = members.length - visible.length
+  return (
+    <div className="flex items-center -space-x-2">
+      {visible.map((m, i) => (
+        <Avatar key={i} className="size-7 border-2 border-background">
+          {m.avatar ? <AvatarImage src={m.avatar} alt={m.name} /> : null}
+          <AvatarFallback className="text-[10px]">
+            {m.name.split(' ').map((p) => p[0]).slice(0, 2).join('')}
+          </AvatarFallback>
+        </Avatar>
+      ))}
+      {overflow > 0 && (
+        <div className="size-7 rounded-full border-2 border-background bg-muted text-[10px] font-medium flex items-center justify-center">
+          +{overflow}
+        </div>
+      )}
     </div>
   )
 }

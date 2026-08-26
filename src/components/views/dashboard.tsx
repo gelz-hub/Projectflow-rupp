@@ -21,7 +21,6 @@ import {
   FileImage,
   FileSpreadsheet,
   FileArchive,
-  Bell,
   Settings2,
   FileDown,
   Loader2,
@@ -32,7 +31,6 @@ import {
   XCircle,
   MessageSquare,
   Upload,
-  GitCommitHorizontal,
   ChevronRight,
   RefreshCw,
   CalendarClock,
@@ -147,14 +145,6 @@ interface CalendarEventItem {
   end: string
   location?: string | null
   color: string
-}
-
-const parse = <T,>(v: string | null | undefined, fallback: T): T => {
-  try {
-    return v ? (JSON.parse(v) as T) : fallback
-  } catch {
-    return fallback
-  }
 }
 
 function daysLeft(date: string | Date): number {
@@ -671,7 +661,7 @@ function WidgetShell({
 /* 1. Weather --------------------------------------------------------- */
 
 // Weather icon mapping
-const WEATHER_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+const WEATHER_ICONS: Record<string, React.ComponentType<{ className?: string; strokeWidth?: number }>> = {
   'sun': Sun,
   'cloud-sun': CloudSun,
   'cloud': Cloud,
@@ -1446,7 +1436,9 @@ export function DashboardView() {
     weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
   })
 
-  const firstName = user?.name?.split(' ')[0] || 'there'
+  const HONORIFICS = new Set(['dr.', 'dr', 'prof.', 'prof', 'mr.', 'mr', 'mrs.', 'mrs', 'ms.', 'ms'])
+  const nameParts = user?.name?.split(' ').filter(Boolean) ?? []
+  const firstName = nameParts.find((p) => !HONORIFICS.has(p.toLowerCase())) || nameParts[0] || 'there'
 
   return (
     <TooltipProvider>

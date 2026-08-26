@@ -3,12 +3,12 @@
 import * as React from 'react'
 import { motion } from 'framer-motion'
 import {
-  ChevronLeft, ChevronRight, Plus, Calendar as CalIcon, Download, Clock, MapPin,
-  Trash2, Edit2, CheckCircle2, Globe, Lock, X,
+  ChevronLeft, ChevronRight, Plus, Calendar as CalIcon, Clock, MapPin,
+  Trash2, CheckCircle2, Globe, Lock,
 } from 'lucide-react'
 import {
-  addDays, addMonths, addWeeks, eachDayOfInterval, endOfDay, endOfMonth, endOfWeek,
-  format, isSameDay, isSameMonth, isToday, startOfDay, startOfMonth, startOfWeek, subMonths,
+  addDays, addMonths, addWeeks, eachDayOfInterval, endOfMonth, endOfWeek,
+  format, isSameDay, isSameMonth, isToday, startOfMonth, startOfWeek,
 } from 'date-fns'
 import { useAppStore } from '@/lib/store'
 import { useFetch } from '@/hooks/use-fetch'
@@ -59,10 +59,9 @@ const TYPE_LABELS: Record<string, string> = {
 const EVENT_TYPES = ['PERSONAL', 'SUPERVISOR_MEETING', 'PROJECT_DEADLINE', 'DEFENSE', 'SEMINAR', 'WORKSHOP', 'SUBMISSION_DEADLINE', 'UNIVERSITY_EVENT', 'ACADEMIC_HOLIDAY']
 const EVENT_COLORS = ['emerald', 'amber', 'rose', 'violet', 'cyan', 'orange', 'pink', 'slate']
 
-function MonthView({ date, events, onSelectDate, onEditEvent, onDeleteEvent, onCompleteEvent, userId }: {
+function MonthView({ date, events, onSelectDate, onEditEvent }: {
   date: Date; events: CalEvent[]; onSelectDate: (d: Date) => void
-  onEditEvent: (e: CalEvent) => void; onDeleteEvent: (e: CalEvent) => void; onCompleteEvent: (e: CalEvent) => void
-  userId: string | undefined
+  onEditEvent: (e: CalEvent) => void
 }) {
   const start = startOfWeek(startOfMonth(date), { weekStartsOn: 1 })
   const end = endOfWeek(endOfMonth(date), { weekStartsOn: 1 })
@@ -120,7 +119,7 @@ function MonthView({ date, events, onSelectDate, onEditEvent, onDeleteEvent, onC
   )
 }
 
-function WeekView({ date, events, onEditEvent, userId }: { date: Date; events: CalEvent[]; onEditEvent: (e: CalEvent) => void; userId: string | undefined }) {
+function WeekView({ date, events, onEditEvent }: { date: Date; events: CalEvent[]; onEditEvent: (e: CalEvent) => void }) {
   const start = startOfWeek(date, { weekStartsOn: 1 })
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i))
   const hours = Array.from({ length: 14 }, (_, i) => i + 7)
@@ -202,7 +201,7 @@ function DayView({ date, events, onEditEvent }: { date: Date; events: CalEvent[]
   )
 }
 
-function AgendaView({ events, onEditEvent, userId }: { events: CalEvent[]; onEditEvent: (e: CalEvent) => void; userId: string | undefined }) {
+function AgendaView({ events, onEditEvent }: { events: CalEvent[]; onEditEvent: (e: CalEvent) => void }) {
   const sorted = [...events].sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime())
   const groups: Record<string, CalEvent[]> = {}
   sorted.forEach((e) => {
@@ -245,9 +244,10 @@ function AgendaView({ events, onEditEvent, userId }: { events: CalEvent[]; onEdi
   )
 }
 
-function EventDialog({ open, onOpenChange, event, userId, isAdmin, defaultDate }: {
+function EventDialog({ open, onOpenChange, event, userId, isAdmin, defaultDate, onSaved }: {
   open: boolean; onOpenChange: (o: boolean) => void
   event: CalEvent | null; userId: string | undefined; isAdmin: boolean; defaultDate: Date
+  onSaved: () => void
 }) {
   const { user } = useAppStore()
   const [title, setTitle] = React.useState('')
@@ -287,7 +287,7 @@ function EventDialog({ open, onOpenChange, event, userId, isAdmin, defaultDate }
   }, [event, defaultDate, isAdmin])
 
   const canEdit = event ? (event.visibility === 'PERSONAL' && event.ownerId === userId) || (event.visibility === 'GLOBAL' && isAdmin) || !event : true
-  const isReadOnly = event && !canEdit
+  const isReadOnly = !!event && !canEdit
 
   const handleSave = async () => {
     if (!title.trim() || !user) return
@@ -304,14 +304,16 @@ function EventDialog({ open, onOpenChange, event, userId, isAdmin, defaultDate }
     try {
       if (event) {
         payload.id = event.id
-        await fetch('/api/calendar', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+        const res = await fetch('/api/calendar', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+        if (!res.ok) throw new Error('Failed')
         toast.success('Event updated')
       } else {
-        await fetch('/api/calendar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+        const res = await fetch('/api/calendar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+        if (!res.ok) throw new Error('Failed')
         toast.success(visibility === 'GLOBAL' ? 'Global event created — visible to all users' : 'Event created')
       }
       onOpenChange(false)
-      window.location.reload()
+      onSaved()
     } catch {
       toast.error('Failed to save event')
     }
@@ -319,18 +321,28 @@ function EventDialog({ open, onOpenChange, event, userId, isAdmin, defaultDate }
 
   const handleDelete = async () => {
     if (!event) return
-    await fetch(`/api/calendar?id=${event.id}`, { method: 'DELETE' })
-    toast.success('Event deleted')
-    onOpenChange(false)
-    window.location.reload()
+    try {
+      const res = await fetch(`/api/calendar?id=${event.id}`, { method: 'DELETE' })
+      if (!res.ok) throw new Error('Failed')
+      toast.success('Event deleted')
+      onOpenChange(false)
+      onSaved()
+    } catch {
+      toast.error('Failed to delete event')
+    }
   }
 
   const handleComplete = async () => {
     if (!event) return
-    await fetch('/api/calendar', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: event.id, isCompleted: !event.isCompleted }) })
-    toast.success(event.isCompleted ? 'Marked as incomplete' : 'Marked as complete')
-    onOpenChange(false)
-    window.location.reload()
+    try {
+      const res = await fetch('/api/calendar', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: event.id, isCompleted: !event.isCompleted }) })
+      if (!res.ok) throw new Error('Failed')
+      toast.success(event.isCompleted ? 'Marked as incomplete' : 'Marked as complete')
+      onOpenChange(false)
+      onSaved()
+    } catch {
+      toast.error('Failed to update event')
+    }
   }
 
   return (
@@ -474,7 +486,7 @@ export function CalendarView() {
   const rangeEnd = endOfMonth(date)
   const isAdmin = user?.role === 'ADMIN'
 
-  const { data, loading } = useFetch<{ items: CalEvent[] }>(
+  const { data, loading, refetch } = useFetch<{ items: CalEvent[] }>(
     `/api/calendar?from=${rangeStart.toISOString()}&to=${rangeEnd.toISOString()}&userId=${user?.id || ''}&facultyId=${user?.departmentId || ''}`,
     [date, user?.id]
   )
@@ -550,10 +562,10 @@ export function CalendarView() {
                 <div className="h-96 animate-shimmer rounded-lg" />
               ) : (
                 <motion.div key={view + date.toISOString()} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
-                  {view === 'month' && <MonthView date={date} events={events} onSelectDate={(d) => openNewEvent(d)} onEditEvent={openEditEvent} onDeleteEvent={() => {}} onCompleteEvent={() => {}} userId={user?.id} />}
-                  {view === 'week' && <WeekView date={date} events={events} onEditEvent={openEditEvent} userId={user?.id} />}
+                  {view === 'month' && <MonthView date={date} events={events} onSelectDate={(d) => openNewEvent(d)} onEditEvent={openEditEvent} />}
+                  {view === 'week' && <WeekView date={date} events={events} onEditEvent={openEditEvent} />}
                   {view === 'day' && <DayView date={date} events={events} onEditEvent={openEditEvent} />}
-                  {view === 'agenda' && <AgendaView events={events} onEditEvent={openEditEvent} userId={user?.id} />}
+                  {view === 'agenda' && <AgendaView events={events} onEditEvent={openEditEvent} />}
                 </motion.div>
               )}
             </CardContent>
@@ -625,6 +637,7 @@ export function CalendarView() {
         userId={user?.id}
         isAdmin={isAdmin}
         defaultDate={selectedDate}
+        onSaved={refetch}
       />
     </div>
   )

@@ -2,12 +2,12 @@
 
 import * as React from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { format, formatDistanceToNow } from 'date-fns'
+import { format } from 'date-fns'
 import { toast } from 'sonner'
 import {
   Search, Bookmark, BookmarkCheck, Heart, Share2, ArrowRight,
   Newspaper, TrendingUp, Clock, ChevronDown, Sparkles, RefreshCw,
-  LayoutGrid, List, MapPin,
+  MapPin,
 } from 'lucide-react'
 
 import { useAppStore } from '@/lib/store'
@@ -26,10 +26,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { SmartImage, EmptyState, AnimatedCounter } from '@/components/ui-shared'
 
 // ---------- helpers ----------
-const parse = <T,>(v: string | null | undefined, fallback: T): T => {
-  try { return v ? (JSON.parse(v) as T) : fallback } catch { return fallback }
-}
-
 type ContentItem = {
   id: string; type: string; title: string; slug: string; excerpt: string
   body: string; coverImage: string; gallery?: string | null; category?: string | null

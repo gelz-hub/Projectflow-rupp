@@ -2,15 +2,12 @@
 
 import * as React from 'react'
 import { motion } from 'framer-motion'
-import { Building2, Users, FolderKanban, FileText, ArrowRight, Search, Mail, MapPin } from 'lucide-react'
+import { Users, FolderKanban, FileText, ArrowRight, Search } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
 import { useFetch } from '@/hooks/use-fetch'
 import { Card, CardContent } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { AnimatedCounter, SmartImage, SectionHeading } from '@/components/ui-shared'
+import { SmartImage } from '@/components/ui-shared'
 
 interface Dept {
   id: string; name: string; slug: string; coverImage: string

@@ -2,9 +2,10 @@
 
 import * as React from 'react'
 import { motion } from 'framer-motion'
-import { Search, MessageSquare, UserPlus, MapPin, Github, Linkedin } from 'lucide-react'
+import { Search, MessageSquare, UserPlus, GraduationCap, Users, BookOpen } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
 import { useFetch } from '@/hooks/use-fetch'
+import { FACULTY_ROLE_LABEL } from '@/lib/constants'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -12,6 +13,7 @@ import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { SmartImage, EmptyState } from '@/components/ui-shared'
+import { parseJson } from '@/lib/utils'
 
 interface UserItem {
   id: string; name: string; avatar: string; role: string; title: string
@@ -19,13 +21,26 @@ interface UserItem {
   skills: string; languages: string
 }
 
-const parse = <T,>(v: string | null | undefined, fallback: T): T => {
-  try { return v ? JSON.parse(v) as T : fallback } catch { return fallback }
+type Category = 'ALL' | 'STUDENT' | 'SUPERVISOR' | 'FACULTY'
+
+/** Role display metadata for the directory — kept local since `FACULTY` isn't part of the app-wide `Role` union in src/lib/store.ts. */
+const ROLE_META: Record<string, { label: string; className: string }> = {
+  STUDENT: { label: 'Student', className: 'bg-info/15 text-info' },
+  SUPERVISOR: { label: 'Supervisor', className: 'bg-accent/15 text-accent-foreground' },
+  FACULTY: { label: FACULTY_ROLE_LABEL, className: 'bg-muted text-muted-foreground' },
 }
+
+const CATEGORY_TABS: { value: Category; label: string; icon: typeof Users }[] = [
+  { value: 'ALL', label: 'All people', icon: Users },
+  { value: 'STUDENT', label: 'Students', icon: GraduationCap },
+  { value: 'SUPERVISOR', label: 'Supervisors', icon: Users },
+  { value: 'FACULTY', label: `${FACULTY_ROLE_LABEL}s`, icon: BookOpen },
+]
 
 function UserCard({ u }: { u: UserItem }) {
   const { navigate } = useAppStore()
-  const skills = parse<{ name: string; level: number }[]>(u.skills, [])
+  const skills = parseJson<{ name: string; level: number }[]>(u.skills, [])
+  const meta = ROLE_META[u.role] ?? { label: u.role, className: 'bg-muted text-muted-foreground' }
   return (
     <motion.div
       layout
@@ -42,6 +57,7 @@ function UserCard({ u }: { u: UserItem }) {
         <div className="relative h-20">
           <SmartImage src={u.coverImage} alt={u.name} className="absolute inset-0 h-full w-full" />
           <div className="absolute inset-0 bg-gradient-to-t from-card via-card/40 to-transparent" />
+          <Badge className={'absolute top-2 right-2 text-[10px] py-0 h-5 shadow-sm ' + meta.className}>{meta.label}</Badge>
         </div>
         <CardContent className="p-4 pt-0 -mt-10">
           <Avatar className="h-16 w-16 ring-4 ring-card mb-2">
@@ -73,32 +89,56 @@ function UserCard({ u }: { u: UserItem }) {
 }
 
 export function StudentsView() {
-  const [role, setRole] = React.useState<'STUDENT' | 'FACULTY'>('STUDENT')
+  const [category, setCategory] = React.useState<Category>('ALL')
   const [q, setQ] = React.useState('')
-  const { data, loading } = useFetch<{ items: UserItem[] }>(`/api/users?role=${role}`)
-  const items = (data?.items ?? []).filter((u) => u.name.toLowerCase().includes(q.toLowerCase()))
+
+  // Fetched independently (the API has no multi-role filter) and merged client-side —
+  // this is what makes "All people" a real combined view rather than just students,
+  // so a search for "Sarah" finds her whether she's a student or a supervisor.
+  const { data: studentsData, loading: studentsLoading } = useFetch<{ items: UserItem[] }>('/api/users?role=STUDENT')
+  const { data: supervisorsData, loading: supervisorsLoading } = useFetch<{ items: UserItem[] }>('/api/users?role=SUPERVISOR')
+  const { data: facultyData, loading: facultyLoading } = useFetch<{ items: UserItem[] }>('/api/users?role=FACULTY')
+  const loading = studentsLoading || supervisorsLoading || facultyLoading
+
+  const byCategory: Record<Category, UserItem[]> = {
+    ALL: [...(studentsData?.items ?? []), ...(supervisorsData?.items ?? []), ...(facultyData?.items ?? [])],
+    STUDENT: studentsData?.items ?? [],
+    SUPERVISOR: supervisorsData?.items ?? [],
+    FACULTY: facultyData?.items ?? [],
+  }
+
+  const items = byCategory[category].filter((u) => u.name.toLowerCase().includes(q.toLowerCase()))
+  const categoryLabel = CATEGORY_TABS.find((t) => t.value === category)!.label
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 lg:py-12">
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
         <div className="flex items-center gap-2 text-xs text-muted-foreground mb-3">
-          <span>Home</span><span>/</span><span className="text-foreground">{role === 'STUDENT' ? 'Students' : 'Faculty'}</span>
+          <span>Home</span><span>/</span><span className="text-foreground">People</span>
         </div>
         <h1 className="saas-page-title">People directory</h1>
         <p className="mt-2 text-muted-foreground max-w-2xl">
-          Connect with students and faculty across departments. Click any profile to see their portfolio, projects, and publications.
+          Find students, supervisors, and lecturers across departments. Search by name — role is shown on every result, so you never have to guess which tab someone is in.
         </p>
 
         <div className="mt-6 flex flex-col sm:flex-row gap-3 sm:items-center">
-          <Tabs value={role} onValueChange={(v) => setRole(v as 'STUDENT' | 'FACULTY')}>
+          <Tabs value={category} onValueChange={(v) => setCategory(v as Category)}>
             <TabsList>
-              <TabsTrigger value="STUDENT">Students</TabsTrigger>
-              <TabsTrigger value="FACULTY">Faculty</TabsTrigger>
+              {CATEGORY_TABS.map((t) => (
+                <TabsTrigger key={t.value} value={t.value} className="gap-1.5">
+                  <t.icon className="h-3.5 w-3.5" /> {t.label}
+                </TabsTrigger>
+              ))}
             </TabsList>
           </Tabs>
           <div className="relative flex-1 max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${role.toLowerCase()}…`} className="pl-9" />
+            <Input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search by name — students, supervisors, and lecturers…"
+              className="pl-9"
+            />
           </div>
         </div>
       </motion.div>
@@ -114,14 +154,18 @@ export function StudentsView() {
             </CardContent>
           </Card>
         ))}
-        {items.map((u) => <UserCard key={u.id} u={u} />)}
+        {!loading && items.map((u) => <UserCard key={u.id} u={u} />)}
       </div>
 
       {!loading && items.length === 0 && (
         <EmptyState
           title="No matches found"
-          description={`We couldn't find any ${role.toLowerCase()} matching your search. Try a different query.`}
-          action={<Button onClick={() => setQ('')}>Clear search</Button>}
+          description={
+            q
+              ? `No one named "${q}" was found${category !== 'ALL' ? ` in ${categoryLabel}` : ''}. Try “All people” or a different name.`
+              : `There's no one in ${categoryLabel} yet.`
+          }
+          action={q ? <Button onClick={() => setQ('')}>Clear search</Button> : undefined}
         />
       )}
     </div>

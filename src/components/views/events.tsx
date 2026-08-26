@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { motion } from 'framer-motion'
 import {
-  CalendarDays, MapPin, Clock, ArrowRight, Sparkles, ChevronRight,
+  CalendarDays, MapPin, Clock, ArrowRight, ChevronRight,
 } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
 import { Button } from '@/components/ui/button'

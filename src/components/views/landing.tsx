@@ -4,16 +4,13 @@ import * as React from 'react'
 import { motion } from 'framer-motion'
 import {
   Sparkles, ArrowRight, FileText, TrendingUp, MessageSquare, FolderLock,
-  Bell, BarChart3, Check, ChevronRight, Quote, LayoutDashboard, Circle,
+  Bell, BarChart3, Check, LayoutDashboard, Circle,
   Building2, MapPin, Globe, Calendar, Users, Award,
 } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { AnimatedCounter, SmartImage } from '@/components/ui-shared'
-import { useFetch } from '@/hooks/use-fetch'
+import { SmartImage } from '@/components/ui-shared'
 import { MarketingShell } from '@/components/app/marketing-shell'
 import { cn } from '@/lib/utils'
-import { format } from 'date-fns'
 
 const img = (q: string, w = 1200, h = 800) =>
   `https://images.unsplash.com/photo-${q}?auto=format&fit=crop&w=${w}&h=${h}&q=80`

@@ -26,6 +26,7 @@ import {
   SmartImage,
   EmptyState,
   SectionHeading,
+  AvatarStack,
 } from '@/components/ui-shared'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -38,7 +39,8 @@ import {
   TooltipTrigger,
   TooltipContent,
 } from '@/components/ui/tooltip'
-import { cn } from '@/lib/utils'
+import { cn, parseJson } from '@/lib/utils'
+import { ProjectFormDialog } from '@/components/views/project-form-dialog'
 import {
   DndContext,
   PointerSensor,
@@ -77,14 +79,6 @@ interface Project {
   featured?: boolean
 }
 
-const parse = <T,>(v: string | null | undefined, fallback: T): T => {
-  try {
-    return v ? (JSON.parse(v) as T) : fallback
-  } catch {
-    return fallback
-  }
-}
-
 const STATUS_FILTERS = [
   { id: 'ALL', label: 'All' },
   { id: 'IN_PROGRESS', label: 'In Progress' },
@@ -109,38 +103,11 @@ function deadlineUrgency(dateStr: string) {
   return { tone: 'text-muted-foreground', ring: 'bg-muted-foreground' }
 }
 
-/* ---------- Avatar stack ---------- */
-function AvatarStack({ members, max = 3 }: { members: TeamMember[]; max?: number }) {
-  const visible = members.slice(0, max)
-  const overflow = members.length - visible.length
-  return (
-    <div className="flex items-center -space-x-2">
-      {visible.map((m, i) => (
-        <Avatar key={i} className="size-7 border-2 border-background">
-          {m.avatar ? <AvatarImage src={m.avatar} alt={m.name} /> : null}
-          <AvatarFallback className="text-[10px]">
-            {m.name
-              .split(' ')
-              .map((p) => p[0])
-              .slice(0, 2)
-              .join('')}
-          </AvatarFallback>
-        </Avatar>
-      ))}
-      {overflow > 0 && (
-        <div className="size-7 rounded-full border-2 border-background bg-muted text-[10px] font-medium flex items-center justify-center">
-          +{overflow}
-        </div>
-      )}
-    </div>
-  )
-}
-
 /* ---------- Project card (grid) ---------- */
 function ProjectCard({ p, index }: { p: Project; index: number }) {
   const { navigate } = useAppStore()
-  const members = parse<TeamMember[]>(p.teamMembers, [])
-  const tags = parse<string[]>(p.tags, [])
+  const members = parseJson<TeamMember[]>(p.teamMembers, [])
+  const tags = parseJson<string[]>(p.tags, [])
   const urgency = deadlineUrgency(p.deadline)
   return (
     <motion.div
@@ -247,7 +214,7 @@ function ProjectCard({ p, index }: { p: Project; index: number }) {
                 · {formatDistanceToNow(new Date(p.deadline), { addSuffix: true })}
               </span>
             </div>
-            <AvatarStack members={members} />
+            <AvatarStack members={members} max={3} />
           </div>
         </CardContent>
       </Card>
@@ -258,7 +225,7 @@ function ProjectCard({ p, index }: { p: Project; index: number }) {
 /* ---------- Compact kanban card (draggable) ---------- */
 function KanbanCard({ p }: { p: Project }) {
   const { navigate } = useAppStore()
-  const members = parse<TeamMember[]>(p.teamMembers, [])
+  const members = parseJson<TeamMember[]>(p.teamMembers, [])
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: p.id,
   })
@@ -304,12 +271,10 @@ function KanbanCard({ p }: { p: Project }) {
 
 /* ---------- Kanban column ---------- */
 function KanbanColumn({
-  columnId,
   label,
   dot,
   projects,
 }: {
-  columnId: string
   label: string
   dot: string
   projects: Project[]
@@ -401,6 +366,7 @@ export function ProjectsView() {
   const [search, setSearch] = React.useState('')
   const [statusFilter, setStatusFilter] = React.useState<string>('ALL')
   const [viewMode, setViewMode] = React.useState<'grid' | 'kanban'>('grid')
+  const [createOpen, setCreateOpen] = React.useState(false)
   const { data, loading, refetch } = useFetch<{ items: Project[] }>('/api/projects', [])
   const items = data?.items ?? []
 
@@ -538,7 +504,7 @@ export function ProjectsView() {
               </TabsTrigger>
             </TabsList>
           </Tabs>
-          <Button onClick={() => toast.info('Coming soon', { description: 'New project creation form' })}>
+          <Button onClick={() => setCreateOpen(true)}>
             <Plus className="size-4" /> New
           </Button>
         </div>
@@ -570,9 +536,14 @@ export function ProjectsView() {
           title="No projects found"
           description="Try adjusting your search or filters, or create a new project to get started."
           action={
-            <Button onClick={() => navigate('dashboard')}>
-              <ArrowRight className="size-4" /> Back to Dashboard
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button onClick={() => setCreateOpen(true)}>
+                <Plus className="size-4" /> New project
+              </Button>
+              <Button variant="outline" onClick={() => navigate('dashboard')}>
+                <ArrowRight className="size-4" /> Back to Dashboard
+              </Button>
+            </div>
           }
           className="my-16"
         />
@@ -601,7 +572,6 @@ export function ProjectsView() {
             {KANBAN_COLUMNS.map((col) => (
               <KanbanColumn
                 key={col.id}
-                columnId={col.id}
                 label={col.label}
                 dot={col.dot}
                 projects={
@@ -618,6 +588,13 @@ export function ProjectsView() {
           </div>
         </DndContext>
       )}
+
+      <ProjectFormDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        mode="create"
+        onSaved={() => refetch()}
+      />
     </div>
   )
 }

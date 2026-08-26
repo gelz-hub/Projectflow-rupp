@@ -14,7 +14,7 @@ import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
-  AnimatedCounter, Sparkline, SectionHeading,
+  AnimatedCounter, Sparkline,
 } from '@/components/ui-shared'
 import { useFetch } from '@/hooks/use-fetch'
 import { toast } from 'sonner'

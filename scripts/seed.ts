@@ -1,5 +1,6 @@
- 
+
 import { db } from '../src/lib/db'
+import { hashPassword } from '../src/lib/password'
 
 const img = (q: string, w = 1200, h = 800) =>
   `https://images.unsplash.com/photo-${q}?auto=format&fit=crop&w=${w}&h=${h}&q=80`
@@ -213,7 +214,15 @@ const projectTitles = [
 ]
 projectTitles.forEach((title, i) => {
   const sup = facultyNames[i % facultyNames.length]
-  const members = studentNames.slice(i * 2, i * 2 + 3).map((n) => ({ name: n, avatar: avatar(n) }))
+  // Wrap around with modulo so every project gets 3 team members, regardless of index.
+  const members = Array.from({ length: 3 }, (_, k) => studentNames[(i * 2 + k) % studentNames.length])
+    .map((n) => ({ name: n, avatar: avatar(n) }))
+  // The flagship demo project (p-0) is supervised by the demo-supervisor account and
+  // includes the demo-student as a team member, so the "student submits a weekly report ->
+  // supervisor reviews it" flow works end-to-end when logged in as the two demo accounts.
+  if (i === 0) {
+    members.unshift({ name: 'Sophea Chhay', avatar: avatar('Sophea Chhay') })
+  }
   projects.push({
     id: `p-${i}`,
     title,
@@ -222,6 +231,7 @@ projectTitles.forEach((title, i) => {
     status: projectStatuses[i % 4],
     progress: [25, 45, 60, 78, 90, 100, 35, 55, 70, 88, 42, 65][i % 12],
     deadline: new Date(Date.now() + (i + 1) * 5 * 86400000),
+    supervisorId: i === 0 ? 'demo-supervisor' : `fac-${i % facultyNames.length}`,
     supervisorName: sup,
     supervisorAvatar: avatar(sup),
     departmentId: departments[i % departments.length].slug,
@@ -265,19 +275,23 @@ const gallery: any[] = galleryPhotos.map(([id, title], i) => ({
 }))
 
 const notifications: any[] = []
-const notifTemplates: [string, string, string, string][] = [
-  ['Sarah Chen', 'approved your weekly report', 'APPROVAL', 'IMPORTANT'],
-  ['Marcus Lin', 'mentioned you in the Quantum project', 'MENTION', 'URGENT'],
-  ['System', 'Project deadline approaching in 2 days', 'DEADLINE', 'URGENT'],
-  ['Elena Rodriguez', 'commented on your submission', 'COMMENT', 'NORMAL'],
-  ['James Okoro', 'assigned you a new task', 'ASSIGNMENT', 'IMPORTANT'],
-  ['System', 'Your defense has been scheduled', 'SYSTEM', 'NORMAL'],
-  ['Liam Bennett', 'uploaded a new file to Shared Docs', 'SYSTEM', 'NORMAL'],
-  ['Sofia Conti', 'rejected the proposal draft', 'SYSTEM', 'URGENT'],
+// recipientId: null means a global/system broadcast visible to every user;
+// a real user id scopes the notification to that user's personal feed only
+// (see GET/PATCH /api/notifications, which filter and bulk-act strictly on this column).
+const notifTemplates: [string, string, string, string, string | null][] = [
+  ['Sarah Chen', 'approved your weekly report', 'APPROVAL', 'IMPORTANT', 'demo-student'],
+  ['Marcus Lin', 'mentioned you in the Quantum project', 'MENTION', 'URGENT', 'demo-student'],
+  ['System', 'Project deadline approaching in 2 days', 'DEADLINE', 'URGENT', null],
+  ['Elena Rodriguez', 'commented on your submission', 'COMMENT', 'NORMAL', 'demo-student'],
+  ['James Okoro', 'assigned you a new task', 'ASSIGNMENT', 'IMPORTANT', 'demo-supervisor'],
+  ['System', 'Your defense has been scheduled', 'SYSTEM', 'NORMAL', 'demo-student'],
+  ['Liam Bennett', 'uploaded a new file to Shared Docs', 'SYSTEM', 'NORMAL', 'demo-supervisor'],
+  ['Sofia Conti', 'rejected the proposal draft', 'SYSTEM', 'URGENT', 'demo-student'],
 ]
-notifTemplates.forEach(([name, msg, type, prio], i) => {
+notifTemplates.forEach(([name, msg, type, prio, recipientId], i) => {
   notifications.push({
     id: `n-${i}`,
+    recipientId,
     actorName: name,
     actorAvatar: name === 'System' ? null : avatar(name),
     message: msg,
@@ -559,7 +573,7 @@ async function main() {
   await db.submission.deleteMany()
 
   for (const d of departments) await db.department.create({ data: { ...d, id: d.slug } as any })
-  for (const u of users) await db.user.create({ data: u })
+  for (const u of users) await db.user.create({ data: { ...u, password: u.password ? hashPassword(u.password) : u.password } })
   for (const c of contents) await db.content.create({ data: c })
   for (const p of projects) await db.project.create({ data: p })
   for (const g of gallery) await db.galleryImage.create({ data: g })

@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { execFileSync } from 'child_process'
 import { readFile, mkdir } from 'fs/promises'
 import { existsSync } from 'fs'
@@ -24,7 +24,7 @@ const SCRIPT_PATH = path.join(process.cwd(), 'scripts', 'generate-proposal.js')
 const OUTPUT_PATH = path.join(process.cwd(), 'download', 'RUPP_ProjectFlow_Proposal.docx')
 const DOWNLOAD_DIR = path.join(process.cwd(), 'download')
 
-export async function GET(req: NextRequest) {
+export async function GET() {
   try {
     // Ensure the download directory exists
     if (!existsSync(DOWNLOAD_DIR)) {

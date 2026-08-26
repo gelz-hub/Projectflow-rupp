@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { requireRole, isServerIdentity } from '@/lib/auth-server'
 
 /* ------------------------------------------------------------------ */
 /* Submissions API — used by the Review Queue (Supervisor)             */
@@ -44,6 +45,9 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  const identity = requireRole(req, ['SUPERVISOR', 'ADMIN'])
+  if (!isServerIdentity(identity)) return identity
+
   const body = await req.json()
   const { id, action, feedback } = body as { id: string; action: 'APPROVE' | 'REJECT' | 'DELETE'; feedback?: string }
 

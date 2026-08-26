@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { useAppStore, type ViewId } from '@/lib/store'
+import { useAppStore, homeViewForRole, type ViewId } from '@/lib/store'
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
@@ -10,12 +10,12 @@ import { Search, Clock, ArrowRight, CornerDownLeft } from 'lucide-react'
 import { NAV_ITEMS } from '@/lib/constants'
 import {
   Home, LayoutDashboard, Newspaper, Images, Building2, GraduationCap,
-  FolderKanban, BarChart3, CalendarDays, Video, Bell,
+  FolderKanban, BarChart3, CalendarDays, Video, Bell, Users,
 } from 'lucide-react'
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   Home, LayoutDashboard, Newspaper, Images, Building2, GraduationCap,
-  FolderKanban, BarChart3, CalendarDays, Video, Bell,
+  FolderKanban, BarChart3, CalendarDays, Video, Bell, Users,
 }
 
 interface SearchResult {
@@ -24,7 +24,7 @@ interface SearchResult {
 }
 
 export function CommandPalette() {
-  const { commandOpen, setCommandOpen, navigate } = useAppStore()
+  const { commandOpen, setCommandOpen, navigate, user } = useAppStore()
   const [query, setQuery] = React.useState('')
   const [results, setResults] = React.useState<SearchResult[]>([])
   const [recent, setRecent] = React.useState<string[]>([])
@@ -112,10 +112,15 @@ export function CommandPalette() {
               <CommandGroup heading="Quick navigation">
                 {NAV_ITEMS.map((item) => {
                   const Icon = ICONS[item.icon] ?? Home
+                  // "Dashboard" always means the role's own home view — for Admin
+                  // that's the Admin Panel, not the generic personal dashboard
+                  // (see homeViewForRole), so this stays consistent with the
+                  // sidebar's "Dashboard" item and where login lands.
+                  const targetView = item.id === 'dashboard' ? homeViewForRole(user?.role) : item.id
                   return (
                     <CommandItem
                       key={item.id}
-                      onSelect={() => go(item.id, {}, item.label)}
+                      onSelect={() => go(targetView, {}, item.label)}
                       className="flex items-center"
                     >
                       <Icon className="mr-2 h-4 w-4" />

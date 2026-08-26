@@ -3,10 +3,11 @@
 import * as React from 'react'
 import { motion } from 'framer-motion'
 import {
-  ArrowLeft, Mail, Users, FolderKanban, FileText, MapPin, Quote, ChevronRight,
+  ArrowLeft, Mail, Users, FolderKanban, FileText, Quote, ChevronRight,
 } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
 import { useFetch } from '@/hooks/use-fetch'
+import { FACULTY_ROLE_LABEL } from '@/lib/constants'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -104,10 +105,10 @@ export function DepartmentDetailView() {
           </Card>
         </div>
 
-        {/* Faculty */}
+        {/* Lecturers (FACULTY role) */}
         {data?.faculty && data.faculty.length > 0 && (
           <section>
-            <SectionHeading eyebrow="People" title="Faculty members" />
+            <SectionHeading eyebrow="People" title={`${FACULTY_ROLE_LABEL}s`} />
             <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
               {data.faculty.map((f, i) => (
                 <motion.div

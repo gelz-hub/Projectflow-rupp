@@ -26,7 +26,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
-import { cn } from '@/lib/utils'
+import { cn, parseJson } from '@/lib/utils'
 
 interface SupervisorInfo {
   id: string
@@ -37,7 +37,7 @@ interface SupervisorInfo {
 
 interface UserDetail {
   item: {
-    id: string; name: string; avatar: string; role: string; title: string
+    id: string; name: string; email: string; avatar: string; role: string; title: string
     bio: string; coverImage: string; departmentId: string; location: string
     github: string; linkedin: string; portfolio: string
     skills: string; languages: string
@@ -47,10 +47,6 @@ interface UserDetail {
   followersCount: number
   followingCount: number
   submissionsCount: number
-}
-
-const parse = <T,>(v: string | null | undefined, fallback: T): T => {
-  try { return v ? JSON.parse(v) as T : fallback } catch { return fallback }
 }
 
 function ActivityTab() {
@@ -103,8 +99,8 @@ export function StudentProfileView() {
 
   // Follow state
   const [isFollowing, setIsFollowing] = React.useState(false)
-  const [followerCount, setFollowerCount] = React.useState(0)
-  const [followingCount, setFollowingCount] = React.useState(0)
+  const [, setFollowerCount] = React.useState(0)
+  const [, setFollowingCount] = React.useState(0)
   const [followLoading, setFollowLoading] = React.useState(false)
 
   // Fetch follow status
@@ -265,8 +261,8 @@ export function StudentProfileView() {
     )
   }
 
-  const skills = parse<{ name: string; level: number }[]>(u.skills, [])
-  const languages = parse<string[]>(u.languages, [])
+  const skills = parseJson<{ name: string; level: number }[]>(u.skills, [])
+  const languages = parseJson<string[]>(u.languages, [])
   const projects = data?.projects ?? []
   const supervisor = data?.supervisor ?? null
   // Derive team members from the user's projects' teamMembers JSON, deduplicated,
@@ -275,7 +271,7 @@ export function StudentProfileView() {
     const seen = new Set<string>()
     const out: { name: string; avatar?: string }[] = []
     for (const p of projects) {
-      const members = parse<{ name?: string; avatar?: string }[]>(p.teamMembers, [])
+      const members = parseJson<{ name?: string; avatar?: string }[]>(p.teamMembers, [])
       for (const member of members) {
         if (!member.name || member.name === u.name) continue
         if (seen.has(member.name)) continue
@@ -342,11 +338,12 @@ export function StudentProfileView() {
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button size="icon" variant="outline" className="h-9 w-9"><MoreHorizontal className="h-4 w-4" /></Button>
+                  <Button size="icon" variant="outline" className="h-9 w-9" aria-label="More actions"><MoreHorizontal className="h-4 w-4" /></Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem><Mail className="h-4 w-4 mr-2" /> Email</DropdownMenuItem>
-                  <DropdownMenuItem>Report profile</DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <a href={`mailto:${u.email}`}><Mail className="h-4 w-4 mr-2" /> Email</a>
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>

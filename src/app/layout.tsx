@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
-import { Toaster } from "@/components/ui/toaster";
 import { Toaster as SonnerToaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme-provider";
 
@@ -53,7 +52,6 @@ export default function RootLayout({
           disableTransitionOnChange={false}
         >
           {children}
-          <Toaster />
           <SonnerToaster richColors closeButton position="bottom-right" />
         </ThemeProvider>
       </body>

@@ -3,24 +3,23 @@
 import * as React from 'react'
 import { motion } from 'framer-motion'
 import {
-  FolderKanban, Clock, CheckCircle2, AlertCircle, Upload, FileText,
-  TrendingUp, Calendar,
+  FolderKanban, Upload, FileText,
+  Calendar,
 } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Progress } from '@/components/ui/progress'
-import { ProgressRing, StatusPill, SmartImage, EmptyState, SectionHeading } from '@/components/ui-shared'
+import { StatusPill, SmartImage, EmptyState } from '@/components/ui-shared'
 import { useFetch } from '@/hooks/use-fetch'
-import { format, formatDistanceToNow } from 'date-fns'
+import { format } from 'date-fns'
 import { toast } from 'sonner'
 
 interface Project {
   id: string; title: string; description: string; coverImage: string
   status: string; progress: number; deadline: string
-  supervisorName: string; supervisorAvatar: string
+  supervisorId: string | null; supervisorName: string; supervisorAvatar: string
   departmentId: string; teamMembers: string; tags: string
 }
 
@@ -141,7 +140,7 @@ export function MyProjectsView() {
                               studentId: user?.id,
                               studentName: user?.name,
                               studentAvatar: user?.avatar,
-                              supervisorId: null,
+                              supervisorId: p.supervisorId,
                               projectId: p.id,
                               projectName: p.title,
                               priority: 'NORMAL',

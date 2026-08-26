@@ -5,6 +5,7 @@ const {
   TableOfContents, SectionType,
 } = require("docx");
 const fs = require("fs");
+const path = require("path");
 
 const NB = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
 const SB = { style: BorderStyle.SINGLE, size: 1, color: "000000" };
@@ -654,7 +655,7 @@ const doc = new Document({
 
 (async () => {
   const buffer = await Packer.toBuffer(doc);
-  const outPath = "/home/z/my-project/download/RUPP_ProjectFlow_Proposal.docx";
+  const outPath = path.join(process.cwd(), "download", "RUPP_ProjectFlow_Proposal.docx");
   fs.writeFileSync(outPath, buffer);
   console.log("Generated: " + outPath);
 })();

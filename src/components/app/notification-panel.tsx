@@ -9,7 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { useFetch } from '@/hooks/use-fetch'
 import { cn } from '@/lib/utils'
-import { Bell, CheckCheck, Trash2, Archive, Inbox, AtSign, Cog } from 'lucide-react'
+import { Bell, CheckCheck, Trash2, Inbox, AtSign, Cog } from 'lucide-react'
 import { toast } from 'sonner'
 import { formatDistanceToNow } from 'date-fns'
 
@@ -33,11 +33,11 @@ const FILTERS = [
 ] as const
 
 export function NotificationPanel() {
-  const { notifPanelOpen, setNotifPanelOpen, navigate } = useAppStore()
+  const { notifPanelOpen, setNotifPanelOpen, navigate, user } = useAppStore()
   const [filter, setFilter] = React.useState<'ALL' | 'UNREAD' | 'MENTIONS' | 'SYSTEM'>('ALL')
   const { data, refetch } = useFetch<{ items: Notif[]; unreadCount: number }>(
-    notifPanelOpen ? `/api/notifications?filter=${filter}` : null,
-    [filter, notifPanelOpen]
+    notifPanelOpen ? `/api/notifications?filter=${filter}&userId=${user?.id ?? ''}` : null,
+    [filter, notifPanelOpen, user?.id]
   )
 
   const items = data?.items ?? []
@@ -56,7 +56,7 @@ export function NotificationPanel() {
     await fetch('/api/notifications', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: kind }),
+      body: JSON.stringify({ action: kind, userId: user?.id }),
     })
     toast.success(kind === 'READ_ALL' ? 'All marked as read' : 'All cleared')
     refetch()

@@ -37,7 +37,6 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Separator } from '@/components/ui/separator'
 import { Textarea } from '@/components/ui/textarea'
-import { Input } from '@/components/ui/input'
 import {
   Breadcrumb,
   BreadcrumbList,
@@ -51,9 +50,19 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu'
-import { cn } from '@/lib/utils'
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
+} from '@/components/ui/alert-dialog'
+import { cn, parseJson } from '@/lib/utils'
+import { ProjectFormDialog } from '@/components/views/project-form-dialog'
 import { format, formatDistanceToNow, differenceInDays } from 'date-fns'
 
 /* ---------- helpers ---------- */
@@ -69,21 +78,15 @@ interface Project {
   status: string
   progress: number
   deadline: string
+  supervisorId?: string | null
   supervisorName: string
   supervisorAvatar?: string | null
   departmentId?: string | null
   teamMembers?: string | null
   tags?: string | null
   featured?: boolean
+  archived?: boolean
   createdAt?: string
-}
-
-const parse = <T,>(v: string | null | undefined, fallback: T): T => {
-  try {
-    return v ? (JSON.parse(v) as T) : fallback
-  } catch {
-    return fallback
-  }
 }
 
 /* ---------- Timeline model ---------- */
@@ -193,29 +196,6 @@ function buildTimeline(progress: number, deadlineISO: string, createdAt?: string
     ...m,
     status: i < currentIndex ? 'completed' : i === currentIndex ? 'current' : 'future',
   }))
-}
-
-/* ---------- Avatar stack ---------- */
-function AvatarStack({ members, max = 4 }: { members: TeamMember[]; max?: number }) {
-  const visible = members.slice(0, max)
-  const overflow = members.length - visible.length
-  return (
-    <div className="flex items-center -space-x-2">
-      {visible.map((m, i) => (
-        <Avatar key={i} className="size-7 border-2 border-background">
-          <AvatarImage src={m.avatar} alt={m.name} />
-          <AvatarFallback className="text-[10px]">
-            {m.name.split(' ').map((p) => p[0]).slice(0, 2).join('')}
-          </AvatarFallback>
-        </Avatar>
-      ))}
-      {overflow > 0 && (
-        <div className="size-7 rounded-full border-2 border-background bg-muted text-[10px] font-medium flex items-center justify-center">
-          +{overflow}
-        </div>
-      )}
-    </div>
-  )
 }
 
 /* ---------- Timeline node ---------- */
@@ -346,45 +326,9 @@ interface Comment {
   createdAt: string
   replies?: Comment[]
 }
-const MOCK_COMMENTS: Comment[] = [
-  {
-    id: 'cm-1',
-    author: 'Dr. Sarah Chen',
-    avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Sarah+Chen&radius=50',
-    body: 'Excellent progress on the prototype. Let us sync next week on the evaluation plan.',
-    createdAt: new Date(Date.now() - 2 * 86400000).toISOString(),
-    replies: [
-      {
-        id: 'cm-1-r',
-        author: 'Alex Morgan',
-        avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Alex+Morgan&radius=50',
-        body: 'Sounds good — I will prepare the metrics deck.',
-        createdAt: new Date(Date.now() - 1 * 86400000).toISOString(),
-      },
-    ],
-  },
-  {
-    id: 'cm-2',
-    author: 'Priya Sharma',
-    avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Priya+Sharma&radius=50',
-    body: 'I have a question about the data pipeline — are we using the new GPU node for training?',
-    createdAt: new Date(Date.now() - 5 * 3600000).toISOString(),
-  },
-  {
-    id: 'cm-3',
-    author: 'Diego Ramirez',
-    avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Diego+Ramirez&radius=50',
-    body: 'I pushed the latest commit to the experimental branch. CI is green.',
-    createdAt: new Date(Date.now() - 2 * 3600000).toISOString(),
-  },
-  {
-    id: 'cm-4',
-    author: 'Mei Lin',
-    avatar: 'https://api.dicebear.com/9.x/avataaars/svg?seed=Mei+Lin&radius=50',
-    body: 'Reminder: weekly demo is on Friday — please update the showcase deck.',
-    createdAt: new Date(Date.now() - 50 * 60000).toISOString(),
-  },
-]
+// Project-level discussion threads and file storage are not backed by a
+// database table yet — show an honest empty state instead of fake data.
+const MOCK_COMMENTS: Comment[] = []
 
 function CommentThread({ c }: { c: Comment }) {
   return (
@@ -421,16 +365,9 @@ function CommentThread({ c }: { c: Comment }) {
   )
 }
 
-/* ---------- Mock files ---------- */
-const MOCK_FILES = [
-  { name: 'proposal_v3.pdf', size: '420 KB', modified: new Date(Date.now() - 1 * 86400000).toISOString(), type: 'pdf' },
-  { name: 'evaluation_metrics.xlsx', size: '180 KB', modified: new Date(Date.now() - 2 * 86400000).toISOString(), type: 'xls' },
-  { name: 'architecture_diagram.png', size: '720 KB', modified: new Date(Date.now() - 3 * 86400000).toISOString(), type: 'img' },
-  { name: 'dataset_metadata.json', size: '12 KB', modified: new Date(Date.now() - 4 * 86400000).toISOString(), type: 'json' },
-  { name: 'interim_report.docx', size: '1.4 MB', modified: new Date(Date.now() - 5 * 86400000).toISOString(), type: 'doc' },
-  { name: 'training_logs.csv', size: '3.8 MB', modified: new Date(Date.now() - 6 * 86400000).toISOString(), type: 'csv' },
-  { name: 'demo_video.mp4', size: '24 MB', modified: new Date(Date.now() - 7 * 86400000).toISOString(), type: 'video' },
-]
+// Project file storage is not backed by a database table yet — show an
+// honest empty state instead of a fake, always-identical file list.
+const MOCK_FILES: { name: string; size: string; modified: string; type: string }[] = []
 
 const FILE_ICON: Record<string, React.ReactNode> = {
   pdf: <FileIcon className="size-4 text-destructive" />,
@@ -446,11 +383,14 @@ const FILE_ICON: Record<string, React.ReactNode> = {
 export function ProjectDetailView() {
   const { params, navigate } = useAppStore()
   const id = (params.id as string) || 'p-0'
-  const { data, loading, error } = useFetch<{ item: Project }>(`/api/projects/${id}`, [id])
+  const { data, loading, error, refetch } = useFetch<{ item: Project }>(`/api/projects/${id}`, [id])
   const [tab, setTab] = React.useState('overview')
   const [expandedMilestone, setExpandedMilestone] = React.useState<string | null>(null)
-  const [dragOver, setDragOver] = React.useState(false)
   const [commentInput, setCommentInput] = React.useState('')
+  const [editOpen, setEditOpen] = React.useState(false)
+  const [deleteOpen, setDeleteOpen] = React.useState(false)
+  const [deleting, setDeleting] = React.useState(false)
+  const [archiving, setArchiving] = React.useState(false)
 
   if (loading) {
     return (
@@ -483,11 +423,45 @@ export function ProjectDetailView() {
   }
 
   const p = data.item
-  const members = parse<TeamMember[]>(p.teamMembers, [])
-  const tags = parse<string[]>(p.tags, [])
+  const members = parseJson<TeamMember[]>(p.teamMembers, [])
+  const tags = parseJson<string[]>(p.tags, [])
   const timeline = buildTimeline(p.progress, p.deadline, p.createdAt)
   const daysLeft = differenceInDays(new Date(p.deadline), new Date())
   const isOverdue = daysLeft < 0
+
+  async function handleDelete() {
+    setDeleting(true)
+    try {
+      const res = await fetch(`/api/projects/${p.id}`, { method: 'DELETE' })
+      if (!res.ok) throw new Error('Failed')
+      toast.success('Project deleted', { description: p.title })
+      setDeleteOpen(false)
+      navigate('projects')
+    } catch {
+      toast.error('Failed to delete project')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  async function handleArchive() {
+    setArchiving(true)
+    try {
+      const res = await fetch(`/api/projects/${p.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ archived: !p.archived }),
+      })
+      if (!res.ok) throw new Error('Failed')
+      toast.success(p.archived ? 'Project unarchived' : 'Project archived', { description: p.title })
+      if (!p.archived) navigate('projects')
+      else refetch()
+    } catch {
+      toast.error('Failed to update project')
+    } finally {
+      setArchiving(false)
+    }
+  }
 
   return (
     <div className="pb-10">
@@ -601,24 +575,20 @@ export function ProjectDetailView() {
             <Button variant="outline" size="sm" onClick={() => toast.success('Link copied', { description: 'Share with your team' })}>
               <Share2 className="size-4" /> Share
             </Button>
-            <Button variant="outline" size="sm" onClick={() => toast.info('Edit mode', { description: 'Coming soon' })}>
+            <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
               <Pencil className="size-4" /> Edit
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" className="size-9">
+                <Button variant="outline" size="icon" className="size-9" aria-label="More actions">
                   <MoreHorizontal className="size-4" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => toast.info('Archived')}>
-                  Archive project
+                <DropdownMenuItem onClick={handleArchive} disabled={archiving}>
+                  {archiving ? 'Working…' : p.archived ? 'Unarchive project' : 'Archive project'}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => toast.info('Export started')}>
-                  Export as PDF
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem className="text-destructive" onClick={() => toast.info('Cannot delete from preview')}>
+                <DropdownMenuItem className="text-destructive" onClick={() => setDeleteOpen(true)}>
                   Delete project
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -814,75 +784,58 @@ export function ProjectDetailView() {
           {/* Files tab */}
           <TabsContent value="files" className="mt-6">
             <div className="space-y-6">
-              {/* Drop zone */}
+              {/* Drop zone — file storage for projects is not available yet */}
               <div
-                onDragOver={(e) => {
-                  e.preventDefault()
-                  setDragOver(true)
-                }}
-                onDragLeave={() => setDragOver(false)}
-                onDrop={(e) => {
-                  e.preventDefault()
-                  setDragOver(false)
-                  toast.success('Files queued', {
-                    description: `${e.dataTransfer.files.length} file(s) ready to upload`,
-                  })
-                }}
-                className={cn(
-                  'rounded-xl border-2 border-dashed p-8 text-center transition-colors',
-                  dragOver
-                    ? 'border-primary bg-primary/5'
-                    : 'border-muted-foreground/30 hover:border-primary/50'
-                )}
+                className="rounded-xl border-2 border-dashed p-8 text-center border-muted-foreground/20 bg-muted/20 cursor-not-allowed"
+                aria-disabled="true"
               >
-                <Upload className={cn('size-10 mx-auto mb-2', dragOver ? 'text-primary' : 'text-muted-foreground')} />
-                <h3 className="font-medium">
-                  {dragOver ? 'Drop to upload' : 'Drag & drop files here'}
-                </h3>
+                <Upload className="size-10 mx-auto mb-2 text-muted-foreground/50" />
+                <h3 className="font-medium text-muted-foreground">File uploads not available yet</h3>
                 <p className="text-sm text-muted-foreground mt-1">
-                  or click to browse — max 50 MB per file
+                  Project file storage is coming in a future update.
                 </p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="mt-3"
-                  onClick={() => toast.info('File picker', { description: 'Upload not enabled in preview' })}
-                >
-                  <Upload className="size-4" /> Browse files
-                </Button>
               </div>
               {/* File list */}
               <Card>
                 <CardHeader>
                   <CardTitle>Project Files ({MOCK_FILES.length})</CardTitle>
                 </CardHeader>
-                <CardContent className="p-0">
-                  <div className="max-h-96 overflow-y-auto scrollbar-thin divide-y">
-                    {MOCK_FILES.map((f, i) => (
-                      <div
-                        key={i}
-                        className="flex items-center gap-3 px-4 py-3 hover:bg-muted/40 transition-colors"
-                      >
-                        <div className="size-9 rounded-md bg-muted flex items-center justify-center shrink-0">
-                          {FILE_ICON[f.type] ?? <FileIcon className="size-4" />}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="text-sm font-medium truncate">{f.name}</div>
-                          <div className="text-xs text-muted-foreground">
-                            {f.size} · Modified {formatDistanceToNow(new Date(f.modified), { addSuffix: true })}
-                          </div>
-                        </div>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-8"
-                          onClick={() => toast.info('Download started', { description: f.name })}
+                <CardContent>
+                  {MOCK_FILES.length === 0 ? (
+                    <EmptyState
+                      icon={<FileIcon className="size-12" />}
+                      title="No files yet"
+                      description="Files shared for this project will appear here."
+                      className="border-0 p-6"
+                    />
+                  ) : (
+                    <div className="max-h-96 overflow-y-auto scrollbar-thin divide-y">
+                      {MOCK_FILES.map((f, i) => (
+                        <div
+                          key={i}
+                          className="flex items-center gap-3 px-4 py-3 hover:bg-muted/40 transition-colors"
                         >
-                          <Download className="size-4" />
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
+                          <div className="size-9 rounded-md bg-muted flex items-center justify-center shrink-0">
+                            {FILE_ICON[f.type] ?? <FileIcon className="size-4" />}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-sm font-medium truncate">{f.name}</div>
+                            <div className="text-xs text-muted-foreground">
+                              {f.size} · Modified {formatDistanceToNow(new Date(f.modified), { addSuffix: true })}
+                            </div>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-8"
+                            onClick={() => toast.info('Download started', { description: f.name })}
+                          >
+                            <Download className="size-4" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </div>
@@ -897,32 +850,35 @@ export function ProjectDetailView() {
                     <CardTitle>Discussion ({MOCK_COMMENTS.length})</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-5">
-                    {MOCK_COMMENTS.map((c) => (
-                      <CommentThread key={c.id} c={c} />
-                    ))}
+                    {MOCK_COMMENTS.length === 0 ? (
+                      <EmptyState
+                        icon={<Send className="size-12" />}
+                        title="No discussion yet"
+                        description="Project discussion threads are coming in a future update."
+                        className="border-0 p-6"
+                      />
+                    ) : (
+                      MOCK_COMMENTS.map((c) => (
+                        <CommentThread key={c.id} c={c} />
+                      ))
+                    )}
                   </CardContent>
                 </Card>
                 <Card>
                   <CardContent className="p-4 space-y-3">
                     <div className="text-sm font-medium">Add a comment</div>
                     <Textarea
-                      placeholder="Share your thoughts, ask a question, or post an update…"
+                      placeholder="Project discussion is not available yet"
                       value={commentInput}
                       onChange={(e) => setCommentInput(e.target.value)}
                       rows={3}
+                      disabled
                     />
                     <div className="flex items-center justify-between">
                       <div className="text-xs text-muted-foreground">
-                        Markdown supported · Be respectful
+                        Coming in a future update
                       </div>
-                      <Button
-                        size="sm"
-                        disabled={!commentInput.trim()}
-                        onClick={() => {
-                          toast.success('Comment posted', { description: 'Your comment has been added' })
-                          setCommentInput('')
-                        }}
-                      >
+                      <Button size="sm" disabled>
                         <Send className="size-4" /> Post comment
                       </Button>
                     </div>
@@ -958,6 +914,35 @@ export function ProjectDetailView() {
           </TabsContent>
         </Tabs>
       </div>
+
+      <ProjectFormDialog
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        mode="edit"
+        project={p}
+        onSaved={() => refetch()}
+      />
+
+      <AlertDialog open={deleteOpen} onOpenChange={(v) => !deleting && setDeleteOpen(v)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this project?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete &ldquo;{p.title}&rdquo; and cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDelete}
+              disabled={deleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleting ? 'Deleting…' : 'Delete project'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

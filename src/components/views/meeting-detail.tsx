@@ -14,8 +14,6 @@ import {
   File as FileIcon,
   Save,
   Play,
-  CheckCircle2,
-  Circle,
   Loader2,
   ListTodo,
   Paperclip,
@@ -24,6 +22,7 @@ import {
   ExternalLink,
 } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
+import { RSVP_DOT } from '@/lib/constants'
 import { useFetch } from '@/hooks/use-fetch'
 import { SmartImage, EmptyState, StatusPill } from '@/components/ui-shared'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -42,7 +41,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb'
-import { cn } from '@/lib/utils'
+import { cn, parseJson } from '@/lib/utils'
 import { format, formatDistanceToNow } from 'date-fns'
 
 /* ---------- helpers ---------- */
@@ -84,19 +83,6 @@ interface Meeting {
   status: string
 }
 
-const parse = <T,>(v: string | null | undefined, fallback: T): T => {
-  try {
-    return v ? (JSON.parse(v) as T) : fallback
-  } catch {
-    return fallback
-  }
-}
-
-const RSVP_DOT: Record<string, string> = {
-  YES: 'bg-success',
-  MAYBE: 'bg-warning',
-  NO: 'bg-destructive',
-}
 const RSVP_LABEL: Record<string, string> = {
   YES: 'Going',
   MAYBE: 'Maybe',
@@ -137,7 +123,7 @@ export function MeetingDetailView() {
   React.useEffect(() => {
     if (data?.item) {
       setNotes(data.item.notes || '')
-      setActionItems(parse<ActionItem[]>(data.item.actionItems, []))
+      setActionItems(parseJson<ActionItem[]>(data.item.actionItems, []))
     }
   }, [data])
 
@@ -211,9 +197,9 @@ export function MeetingDetailView() {
   }
 
   const m = data.item
-  const participants = parse<Participant[]>(m.participants, [])
-  const agenda = parse<AgendaItem[]>(m.agenda, [])
-  const attachments = parse<Attachment[]>(m.attachments, [])
+  const participants = parseJson<Participant[]>(m.participants, [])
+  const agenda = parseJson<AgendaItem[]>(m.agenda, [])
+  const attachments = parseJson<Attachment[]>(m.attachments, [])
   const totalAgendaMinutes = agenda.reduce((s, a) => s + a.minutes, 0) || m.duration
   const totalAction = actionItems.length
   const doneAction = actionItems.filter((a) => a.status === 'DONE').length

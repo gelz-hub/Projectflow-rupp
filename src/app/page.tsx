@@ -1,9 +1,9 @@
 'use client'
 
 import * as React from 'react'
-import { useAppStore, canAccess } from '@/lib/store'
-import { Sidebar, Topbar } from '@/components/app/sidebar'
-import { Footer } from '@/components/app/footer'
+import { useAppStore, canAccess, homeViewForRole } from '@/lib/store'
+import { UserPortalShell } from '@/components/portals/user-portal/shell'
+import { AdminPortalShell } from '@/components/portals/admin-portal/shell'
 import { NotificationPanel } from '@/components/app/notification-panel'
 import { CommandPalette } from '@/components/app/command-palette'
 
@@ -35,6 +35,10 @@ import { ReviewQueueView } from '@/components/views/review-queue'
 import { MyStudentsView } from '@/components/views/my-students'
 import { MessagesView } from '@/components/views/messages'
 import { AdminView } from '@/components/views/admin'
+import { SettingsView } from '@/components/views/settings'
+import { ProposalsView } from '@/components/views/proposals'
+import { ProposalDetailView } from '@/components/views/proposal-detail'
+import { AuditLogsView } from '@/components/views/audit-logs'
 
 const PUBLIC_VIEWS: Record<string, React.ComponentType> = {
   landing: LandingView,
@@ -65,14 +69,24 @@ const APP_VIEWS: Record<string, React.ComponentType> = {
   'my-students': MyStudentsView,
   messages: MessagesView,
   admin: AdminView,
+  settings: SettingsView,
+  proposals: ProposalsView,
+  'proposal-detail': ProposalDetailView,
+  'audit-logs': AuditLogsView,
+}
+
+/** Admin uses the management-console shell; everyone else uses the standard portal. */
+function isAdminPortalRole(role: string | undefined) {
+  return role === 'ADMIN'
 }
 
 export default function Page() {
-  const { view, user, navigate, back, canGoBack } = useAppStore()
+  const { view, user, navigate, back, canGoBack, setUser } = useAppStore()
+  const [sessionChecked, setSessionChecked] = React.useState(false)
 
   // Wire up browser back button to our in-app navigation history
   React.useEffect(() => {
-    const onPopState = (e: PopStateEvent) => {
+    const onPopState = () => {
       if (canGoBack) {
         back()
       }
@@ -81,17 +95,41 @@ export default function Page() {
     return () => window.removeEventListener('popstate', onPopState)
   }, [canGoBack, back])
 
-  // Redirect to login if trying to access an app view without auth (after render)
+  // Reconcile the persisted (localStorage) user against the real, server-verified
+  // session cookie on load — a stale/tampered client user object is corrected
+  // (or cleared) rather than trusted blindly, since it's the only real
+  // enforcement point available in a single-route client-rendered SPA.
   React.useEffect(() => {
-    if (!user && !PUBLIC_VIEWS[view] && view !== 'login') {
+    fetch('/api/auth/me')
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.user) {
+          if (!user || user.id !== data.user.id) setUser(data.user)
+        } else if (user) {
+          setUser(null)
+        }
+      })
+      .catch(() => {})
+      .finally(() => setSessionChecked(true))
+    // Only run once on mount — setUser intentionally excluded from deps so
+    // this doesn't re-fire in response to its own state updates.
+  }, [])
+
+  // Redirect to login if trying to access an app view without auth (after render).
+  // Waits for the session check above so a hard refresh doesn't flash to the
+  // login screen while /api/auth/me is still confirming a valid cookie.
+  React.useEffect(() => {
+    if (sessionChecked && !user && !PUBLIC_VIEWS[view] && view !== 'login') {
       navigate('login')
     }
-  }, [user, view, navigate])
+  }, [sessionChecked, user, view, navigate])
 
-  // Redirect to dashboard if authenticated but lacks permission for current view
+  // Redirect to the role's home dashboard if authenticated but lacks permission for
+  // the current view — Admin's home is the Admin Panel, matching its own sidebar's
+  // "Dashboard" item, not the generic personal dashboard (see homeViewForRole).
   React.useEffect(() => {
     if (user && !PUBLIC_VIEWS[view] && view !== 'login' && !canAccess(user.role, view)) {
-      navigate('dashboard')
+      navigate(homeViewForRole(user.role))
     }
   }, [user, view, navigate])
 
@@ -107,6 +145,15 @@ export default function Page() {
     )
   }
 
+  // Still confirming the session cookie — avoid flashing stale persisted state
+  if (!sessionChecked) {
+    return (
+      <div className="min-h-screen grid place-items-center bg-background">
+        <div className="h-8 w-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+      </div>
+    )
+  }
+
   // Not authenticated and trying to access app view — render nothing (redirect effect will fire)
   if (!user) return null
 
@@ -114,18 +161,14 @@ export default function Page() {
   if (!canAccess(user.role, view)) return null
 
   const ViewComponent = APP_VIEWS[view] ?? DashboardView
+  const Shell = isAdminPortalRole(user.role) ? AdminPortalShell : UserPortalShell
   return (
-    <div className="min-h-screen flex bg-background">
-      <Sidebar />
-      <div className="flex-1 flex flex-col min-w-0">
-        <Topbar />
-        <main className="flex-1 min-w-0">
-          <ViewComponent />
-        </main>
-        <Footer />
-      </div>
+    <>
+      <Shell>
+        <ViewComponent />
+      </Shell>
       <NotificationPanel />
       <CommandPalette />
-    </div>
+    </>
   )
 }

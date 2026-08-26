@@ -1,0 +1,81 @@
+{
+  "generatedAt": "2026-08-12T08:44:53.310Z",
+  "users": {
+    "students": 30,
+    "supervisors": 10,
+    "admins": 2,
+    "total": 42
+  },
+  "projects": {
+    "total": 30,
+    "avgProgress": 69,
+    "statusDist": [
+      {
+        "status": "IN_PROGRESS",
+        "count": 11
+      },
+      {
+        "status": "UNDER_REVIEW",
+        "count": 7
+      },
+      {
+        "status": "COMPLETED",
+        "count": 6
+      },
+      {
+        "status": "OVERDUE",
+        "count": 6
+      }
+    ]
+  },
+  "proposals": {
+    "total": 30,
+    "stageDist": [
+      {
+        "stage": "DRAFT",
+        "count": 0
+      },
+      {
+        "stage": "SUBMITTED",
+        "count": 1
+      },
+      {
+        "stage": "SUPERVISOR_REVIEW",
+        "count": 1
+      },
+      {
+        "stage": "ADMIN_REVIEW",
+        "count": 1
+      },
+      {
+        "stage": "APPROVED",
+        "count": 27
+      },
+      {
+        "stage": "REJECTED",
+        "count": 0
+      }
+    ]
+  },
+  "submissions": {
+    "total": 198,
+    "statusDist": [
+      {
+        "status": "PENDING",
+        "count": 5
+      },
+      {
+        "status": "APPROVED",
+        "count": 188
+      },
+      {
+        "status": "CHANGES_REQUESTED",
+        "count": 5
+      }
+    ]
+  },
+  "meetings": {
+    "total": 40
+  },
+  "defensesScheduled": 13
+}

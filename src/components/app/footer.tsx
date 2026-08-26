@@ -21,7 +21,7 @@ const cols: { title: string; links: { label: string; view?: ViewId; href?: strin
       { label: 'News & Updates', view: 'news' },
       { label: 'Gallery', view: 'gallery' },
       { label: 'Departments', view: 'departments' },
-      { label: 'Students', view: 'students' },
+      { label: 'People', view: 'students' },
     ],
   },
   {

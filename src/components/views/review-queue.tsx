@@ -3,15 +3,15 @@
 import * as React from 'react'
 import { motion } from 'framer-motion'
 import {
-  ClipboardCheck, CheckCircle2, XCircle, Clock, FileText, AlertTriangle,
-  ArrowRight, Loader2,
+  ClipboardCheck, CheckCircle2, XCircle, AlertTriangle,
+  Loader2,
 } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { ProgressRing, StatusPill, EmptyState } from '@/components/ui-shared'
+import { EmptyState } from '@/components/ui-shared'
 import { useFetch } from '@/hooks/use-fetch'
 import { formatDistanceToNow } from 'date-fns'
 import { toast } from 'sonner'
@@ -41,7 +41,7 @@ const TYPE_LABELS: Record<string, string> = {
 }
 
 export function ReviewQueueView() {
-  const { user, navigate } = useAppStore()
+  const { user } = useAppStore()
   const { data, loading, refetch } = useFetch<{ items: Submission[] }>(
     user ? `/api/submissions?supervisorId=${user.id}&status=PENDING` : null
   )
@@ -105,11 +105,11 @@ export function ReviewQueueView() {
       </motion.div>
 
       {/* Stats */}
-      <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Card><CardContent className="p-4"><div className="text-2xl font-bold">{stats.pending}</div><div className="text-xs text-muted-foreground">Pending review</div></CardContent></Card>
-        <Card><CardContent className="p-4"><div className="text-2xl font-bold text-destructive">{stats.urgent}</div><div className="text-xs text-muted-foreground">Urgent</div></CardContent></Card>
-        <Card><CardContent className="p-4"><div className="text-2xl font-bold text-warning">{stats.important}</div><div className="text-xs text-muted-foreground">Important</div></CardContent></Card>
-        <Card><CardContent className="p-4"><div className="text-2xl font-bold text-info">{stats.today}</div><div className="text-xs text-muted-foreground">Submitted today</div></CardContent></Card>
+      <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+        <Card><CardContent className="p-3.5 sm:p-4"><div className="text-xl sm:text-2xl font-bold">{stats.pending}</div><div className="text-xs text-muted-foreground">Pending review</div></CardContent></Card>
+        <Card><CardContent className="p-3.5 sm:p-4"><div className="text-xl sm:text-2xl font-bold text-destructive">{stats.urgent}</div><div className="text-xs text-muted-foreground">Urgent</div></CardContent></Card>
+        <Card><CardContent className="p-3.5 sm:p-4"><div className="text-xl sm:text-2xl font-bold text-warning">{stats.important}</div><div className="text-xs text-muted-foreground">Important</div></CardContent></Card>
+        <Card><CardContent className="p-3.5 sm:p-4"><div className="text-xl sm:text-2xl font-bold text-info">{stats.today}</div><div className="text-xs text-muted-foreground">Submitted today</div></CardContent></Card>
       </div>
 
       {/* Pending items */}
@@ -142,27 +142,27 @@ export function ReviewQueueView() {
                     <AvatarFallback>{item.studentName[0]}</AvatarFallback>
                   </Avatar>
                   <div className="flex-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 mb-1">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-1">
                       <Badge variant="outline" className="text-[10px]">{TYPE_LABELS[item.type] || item.type}</Badge>
                       {item.priority === 'URGENT' && <Badge variant="destructive" className="text-[9px] h-4">Urgent</Badge>}
                       {item.priority === 'IMPORTANT' && <Badge className="bg-warning/15 text-warning text-[9px] h-4">Important</Badge>}
                     </div>
                     <div className="font-medium text-sm truncate">{item.title}</div>
-                    <div className="text-xs text-muted-foreground mt-0.5">
+                    <div className="text-xs text-muted-foreground mt-0.5 truncate">
                       {item.studentName} · {formatDistanceToNow(new Date(item.submittedAt), { addSuffix: true })}
                       {item.projectName && <span className="hidden sm:inline"> · {item.projectName}</span>}
                     </div>
                   </div>
                 </div>
-                {/* Actions row — wraps below content on mobile */}
-                <div className="flex gap-2 mt-3 sm:mt-0 sm:justify-end">
+                {/* Actions row — stacked full-width, touch-friendly on mobile; compact + right-aligned from sm: up */}
+                <div className="flex flex-col sm:flex-row gap-2 mt-4 sm:mt-0 sm:justify-end">
                   <Button
                     size="sm"
                     onClick={() => handleApprove(item)}
                     disabled={actioning === item.id}
-                    className="bg-success text-success-foreground hover:bg-success/90 flex-1 sm:flex-initial"
+                    className="bg-success text-success-foreground hover:bg-success/90 h-11 sm:h-8 w-full sm:w-auto"
                   >
-                    {actioning === item.id ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5 mr-1" />}
+                    {actioning === item.id ? <Loader2 className="h-4 w-4 sm:h-3.5 sm:w-3.5 mr-1 animate-spin" /> : <CheckCircle2 className="h-4 w-4 sm:h-3.5 sm:w-3.5 mr-1" />}
                     <span>Approve</span>
                   </Button>
                   <Button
@@ -170,9 +170,9 @@ export function ReviewQueueView() {
                     variant="outline"
                     onClick={() => handleReject(item)}
                     disabled={actioning === item.id}
-                    className="border-destructive/30 text-destructive hover:bg-destructive/5 flex-1 sm:flex-initial"
+                    className="border-destructive/30 text-destructive hover:bg-destructive/5 h-11 sm:h-8 w-full sm:w-auto"
                   >
-                    <XCircle className="h-3.5 w-3.5 mr-1" /> <span>Request changes</span>
+                    <XCircle className="h-4 w-4 sm:h-3.5 sm:w-3.5 mr-1" /> <span>Request changes</span>
                   </Button>
                 </div>
               </CardContent>

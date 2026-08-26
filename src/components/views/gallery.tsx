@@ -16,7 +16,6 @@ import {
   User,
 } from 'lucide-react'
 
-import { useAppStore } from '@/lib/store'
 import { GALLERY_CATEGORIES } from '@/lib/constants'
 import { useFetch } from '@/hooks/use-fetch'
 import { cn } from '@/lib/utils'

@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { motion } from 'framer-motion'
 import {
-  HelpCircle, ChevronDown, ArrowRight, Mail, MessageSquare, Sparkles,
+  HelpCircle, ArrowRight, Mail, MessageSquare, Sparkles,
 } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
 import { Button } from '@/components/ui/button'

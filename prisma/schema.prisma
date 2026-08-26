@@ -28,6 +28,10 @@ model User {
   languages     String?  // JSON string of programming languages
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+
+  @@index([role])
+  @@index([departmentId])
+  @@index([supervisorId])
 }
 
 model Department {
@@ -69,6 +73,10 @@ model Content {
   departmentId  String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+
+  @@index([type])
+  @@index([departmentId])
+  @@index([featured])
 }
 
 model Project {
@@ -86,8 +94,15 @@ model Project {
   teamMembers   String?  // JSON string
   tags          String?  // JSON string
   featured      Boolean  @default(false)
+  archived      Boolean  @default(false)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+
+  @@index([supervisorId])
+  @@index([departmentId])
+  @@index([status])
+  @@index([featured])
+  @@index([archived])
 }
 
 model GalleryImage {
@@ -117,6 +132,9 @@ model Notification {
   link       String?
   imageUrl   String?
   createdAt  DateTime @default(now())
+
+  @@index([read])
+  @@index([archived])
 }
 
 model Activity {
@@ -168,6 +186,10 @@ model CalendarEvent {
   recurrence   String?  // NONE | DAILY | WEEKLY | MONTHLY
   reminder     Int?     // reminder in minutes before event
   createdAt    DateTime @default(now())
+
+  @@index([ownerId])
+  @@index([visibility])
+  @@index([start])
 }
 
 model Comment {
@@ -178,6 +200,8 @@ model Comment {
   body       String
   parentId   String?
   createdAt  DateTime @default(now())
+
+  @@index([contentId])
 }
 
 model Testimonial {
@@ -210,6 +234,8 @@ model Message {
   body           String
   read           Boolean  @default(false)
   createdAt      DateTime @default(now())
+
+  @@index([conversationId])
 }
 
 model Follow {
@@ -219,6 +245,7 @@ model Follow {
   createdAt   DateTime @default(now())
 
   @@unique([followerId, followingId])
+  @@index([followingId])
 }
 
 model Submission {
@@ -238,5 +265,57 @@ model Submission {
   reviewedAt   DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+
+  @@index([supervisorId])
+  @@index([studentId])
+  @@index([status])
+}
+
+// Multi-stage project-proposal workflow, distinct from the generic Submission
+// model above (which stays as-is for weekly reports / defense requests / final
+// reports). Stage transitions: DRAFT -> SUBMITTED -> SUPERVISOR_REVIEW ->
+// ADMIN_REVIEW -> APPROVED | REJECTED. Every transition is recorded as a
+// ProposalReview row so the full history is auditable, not just the latest state.
+// (The final-stage reviewer was originally a dedicated Coordinator role; that
+// role was removed as a scope decision and its review responsibility folded
+// into Admin — see worklog.md "remove-coordinator-role".)
+model Proposal {
+  id             String   @id @default(cuid())
+  studentId      String
+  studentName    String
+  studentAvatar  String?
+  title          String
+  abstract       String
+  projectId      String?
+  departmentId   String?
+  supervisorId   String?
+  adminReviewerId String?
+  fileUrl        String?
+  fileName       String?
+  stage          String   @default("DRAFT") // DRAFT | SUBMITTED | SUPERVISOR_REVIEW | ADMIN_REVIEW | APPROVED | REJECTED
+  submittedAt    DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  reviews        ProposalReview[]
+
+  @@index([studentId])
+  @@index([supervisorId])
+  @@index([adminReviewerId])
+  @@index([stage])
+}
+
+model ProposalReview {
+  id           String   @id @default(cuid())
+  proposalId   String
+  proposal     Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  stage        String   // the stage the proposal moved to
+  action       String   // SUBMIT | SUPERVISOR_APPROVE | SUPERVISOR_REJECT | ADMIN_APPROVE | ADMIN_REJECT
+  reviewerId   String?
+  reviewerName String
+  comment      String?
+  createdAt    DateTime @default(now())
+
+  @@index([proposalId])
 }
 

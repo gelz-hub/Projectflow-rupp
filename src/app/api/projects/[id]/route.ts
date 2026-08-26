@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 
+const STATUS_VALUES = ['IN_PROGRESS', 'UNDER_REVIEW', 'COMPLETED', 'OVERDUE']
+
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const item = await db.project.findUnique({ where: { id } })
@@ -11,22 +13,106 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const body = await req.json()
-  const { status, progress, title, description } = body as {
+  const {
+    status,
+    progress,
+    title,
+    description,
+    coverImage,
+    deadline,
+    supervisorId,
+    departmentId,
+    teamMembers,
+    tags,
+    featured,
+    archived,
+  } = body as {
     status?: string
     progress?: number
     title?: string
     description?: string
+    coverImage?: string
+    deadline?: string
+    supervisorId?: string
+    departmentId?: string | null
+    teamMembers?: { name: string; avatar: string }[]
+    tags?: string[]
+    featured?: boolean
+    archived?: boolean
   }
 
   const existing = await db.project.findUnique({ where: { id } })
   if (!existing) return NextResponse.json({ error: 'not found' }, { status: 404 })
 
+  if (title !== undefined && !title.trim()) {
+    return NextResponse.json({ error: 'title cannot be empty' }, { status: 400 })
+  }
+  if (title !== undefined && title.trim() !== existing.title) {
+    const duplicate = await db.project.findFirst({
+      where: { title: { equals: title.trim() }, archived: false, NOT: { id } },
+    })
+    if (duplicate) {
+      return NextResponse.json({ error: 'A project with this exact title already exists' }, { status: 409 })
+    }
+  }
+  if (description !== undefined && !description.trim()) {
+    return NextResponse.json({ error: 'description cannot be empty' }, { status: 400 })
+  }
+  if (status !== undefined && !STATUS_VALUES.includes(status)) {
+    return NextResponse.json({ error: 'invalid status' }, { status: 400 })
+  }
+  if (progress !== undefined && (isNaN(progress) || progress < 0 || progress > 100)) {
+    return NextResponse.json({ error: 'progress must be between 0 and 100' }, { status: 400 })
+  }
+
   const data: Record<string, unknown> = {}
   if (typeof status === 'string') data.status = status
   if (typeof progress === 'number') data.progress = progress
-  if (typeof title === 'string') data.title = title
-  if (typeof description === 'string') data.description = description
+  if (typeof title === 'string') data.title = title.trim()
+  if (typeof description === 'string') data.description = description.trim()
+  if (typeof coverImage === 'string') data.coverImage = coverImage.trim()
+
+  if (deadline !== undefined) {
+    const deadlineDate = new Date(deadline)
+    if (isNaN(deadlineDate.getTime())) {
+      return NextResponse.json({ error: 'deadline must be a valid date' }, { status: 400 })
+    }
+    data.deadline = deadlineDate
+  }
+
+  if (supervisorId !== undefined) {
+    const supervisor = await db.user.findUnique({ where: { id: supervisorId } })
+    if (!supervisor) return NextResponse.json({ error: 'supervisor not found' }, { status: 400 })
+    data.supervisorId = supervisor.id
+    data.supervisorName = supervisor.name
+    data.supervisorAvatar = supervisor.avatar || null
+  }
+
+  if (departmentId !== undefined) {
+    if (departmentId) {
+      const dept = await db.department.findUnique({ where: { id: departmentId } })
+      if (!dept) return NextResponse.json({ error: 'department not found' }, { status: 400 })
+    }
+    data.departmentId = departmentId || null
+  }
+
+  if (teamMembers !== undefined) {
+    data.teamMembers = teamMembers.length ? JSON.stringify(teamMembers) : null
+  }
+  if (tags !== undefined) {
+    data.tags = tags.length ? JSON.stringify(tags) : null
+  }
+  if (typeof featured === 'boolean') data.featured = featured
+  if (typeof archived === 'boolean') data.archived = archived
 
   const item = await db.project.update({ where: { id }, data })
   return NextResponse.json({ item })
+}
+
+export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  const existing = await db.project.findUnique({ where: { id } })
+  if (!existing) return NextResponse.json({ error: 'not found' }, { status: 404 })
+  await db.project.delete({ where: { id } })
+  return NextResponse.json({ ok: true })
 }

@@ -3,29 +3,25 @@
 import * as React from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  MessageSquare, Send, ArrowLeft, Search, MoreVertical,
-  CheckCheck, Circle, Paperclip, Smile, Plus, Users as UsersIcon,
-  Mic, Square, Play, Pause, Trash2, Download, FileText, Image as ImageIcon,
-  File, Loader2, X,
+  MessageSquare, Send, ArrowLeft, Search,
+  CheckCheck, Paperclip, Mic, Play, Pause, Trash2, Download, FileText,
+  Loader2, X,
 } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
-import { Card, CardContent } from '@/components/ui/card'
+import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { Separator } from '@/components/ui/separator'
 import { getSocket } from '@/lib/socket'
 import { useFetch } from '@/hooks/use-fetch'
 import { useAudioRecorder, blobToBase64, formatDuration } from '@/hooks/use-audio-recorder'
-import { cn } from '@/lib/utils'
-import { formatDistanceToNow, format, isToday, isYesterday } from 'date-fns'
+import { cn, parseJson } from '@/lib/utils'
+import { format, isToday, isYesterday } from 'date-fns'
 import { toast } from 'sonner'
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024 // 50 MB
 const ALLOWED_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'zip', 'txt', 'csv', 'json'])
-const IMAGE_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif'])
 
 function getFileExt(name: string): string {
   return name.split('.').pop()?.toLowerCase() || ''
@@ -58,10 +54,6 @@ interface ChatMessage {
   id: string; conversationId: string; senderId: string
   senderName: string; senderAvatar: string | null
   body: string; read: boolean; createdAt: string
-}
-
-const parse = <T,>(v: string | null | undefined, fallback: T): T => {
-  try { return v ? JSON.parse(v) as T : fallback } catch { return fallback }
 }
 
 function timeLabel(iso: string): string {
@@ -407,14 +399,14 @@ export function MessagesView() {
   }
 
   const activeConv = conversations.find((c) => c.id === activeConvId)
-  const activeParticipants = activeConv ? parse<Participant[]>(activeConv.participants, []) : []
+  const activeParticipants = activeConv ? parseJson<Participant[]>(activeConv.participants, []) : []
   const otherParticipants = activeParticipants.filter((p) => p.id !== user?.id)
   const otherUser = otherParticipants[0]
   const isOtherOnline = otherUser ? onlineUsers.has(otherUser.id) : false
 
   const filteredConvs = conversations.filter((c) => {
     if (!searchQuery) return true
-    const parts = parse<Participant[]>(c.participants, [])
+    const parts = parseJson<Participant[]>(c.participants, [])
     return parts.some((p) => p.name.toLowerCase().includes(searchQuery.toLowerCase()))
   })
 
@@ -458,7 +450,7 @@ export function MessagesView() {
                   </div>
                 )}
                 {filteredConvs.map((conv) => {
-                  const parts = parse<Participant[]>(conv.participants, [])
+                  const parts = parseJson<Participant[]>(conv.participants, [])
                   const others = parts.filter((p) => p.id !== user?.id)
                   const other = others[0]
                   const isActive = conv.id === activeConvId
@@ -548,7 +540,6 @@ export function MessagesView() {
                       {otherUser?.role && <span> · {otherUser.role.toLowerCase()}</span>}
                     </div>
                   </div>
-                  <Button variant="ghost" size="icon" className="h-8 w-8"><MoreVertical className="h-4 w-4" /></Button>
                 </div>
 
                 {/* Messages */}
@@ -753,7 +744,7 @@ export function MessagesView() {
                             send()
                           }
                         }}
-                        placeholder={`Message ${otherUser?.name?.split(' ')[0] || '...'}…`}
+                        placeholder={`Message ${otherUser?.name || '...'}…`}
                         rows={1}
                         className="flex-1 resize-none rounded-xl border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 min-h-[40px] max-h-[120px]"
                       />

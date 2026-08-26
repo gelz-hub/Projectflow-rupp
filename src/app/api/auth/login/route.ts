@@ -1,20 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { verifyPassword } from '@/lib/password'
+import { createSessionToken, SESSION_COOKIE } from '@/lib/session'
+import type { Role } from '@/lib/store'
+
+const LOGIN_CAPABLE_ROLES = ['STUDENT', 'SUPERVISOR', 'ADMIN']
 
 export async function POST(req: NextRequest) {
-  const { email, password } = await req.json()
+  const { email, password, rememberMe } = await req.json()
   if (!email || !password) {
     return NextResponse.json({ error: 'Email and password are required' }, { status: 400 })
   }
   const user = await db.user.findUnique({ where: { email: email.toLowerCase().trim() } })
-  if (!user || user.password !== password) {
+  if (!user || !user.password || !verifyPassword(password, user.password)) {
     return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 })
   }
-  // Only STUDENT, SUPERVISOR, ADMIN roles can log in
-  if (!['STUDENT', 'SUPERVISOR', 'ADMIN'].includes(user.role)) {
+  if (!LOGIN_CAPABLE_ROLES.includes(user.role)) {
     return NextResponse.json({ error: 'Your account role does not have platform access. Contact the IT office.' }, { status: 403 })
   }
-  return NextResponse.json({
+
+  const { token, maxAge } = await createSessionToken({ sub: user.id, role: user.role as Role }, !!rememberMe)
+
+  const res = NextResponse.json({
     user: {
       id: user.id,
       name: user.name,
@@ -25,4 +32,12 @@ export async function POST(req: NextRequest) {
       departmentId: user.departmentId,
     },
   })
+  res.cookies.set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/',
+    maxAge,
+  })
+  return res
 }

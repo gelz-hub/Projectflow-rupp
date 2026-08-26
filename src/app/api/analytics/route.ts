@@ -33,7 +33,7 @@ export async function GET() {
   }
 
   // ── Weekly activity bars (last 12 weeks — aggregate activities + submissions) ──
-  const weekly = []
+  const weekly: { week: string; commits: number; reviews: number; submissions: number }[] = []
   for (let w = 11; w >= 0; w--) {
     const weekStart = new Date(today)
     weekStart.setDate(weekStart.getDate() - w * 7)
@@ -55,7 +55,7 @@ export async function GET() {
 
   // ── Submission trend (monthly, last 12 months) ──
   const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-  const monthly = []
+  const monthly: { month: string; submissions: number; approvals: number }[] = []
   for (let m = 11; m >= 0; m--) {
     const monthDate = new Date(today.getFullYear(), today.getMonth() - m, 1)
     const monthEnd = new Date(today.getFullYear(), today.getMonth() - m + 1, 1)

@@ -30,8 +30,26 @@ export type ViewId =
   | 'my-students'
   | 'messages'
   | 'admin'
+  | 'settings'
+  | 'proposals'
+  | 'proposal-detail'
+  | 'audit-logs'
 
 export type Role = 'STUDENT' | 'SUPERVISOR' | 'ADMIN'
+
+/**
+ * The single "home" view for a role — where login lands, where the account
+ * menu's "Dashboard" action goes, and where the app falls back to when
+ * history is exhausted or an inaccessible view is hit. Admin's home is the
+ * Admin Panel (`'admin'`) since that's the only dashboard-shaped page
+ * represented in the Admin Portal's own navigation; Student/Supervisor keep
+ * the existing personal `'dashboard'` view, unchanged. Kept as a single
+ * function so every call site (login, back(), the permission-redirect
+ * effect in page.tsx) stays in sync rather than each hardcoding its own copy.
+ */
+export function homeViewForRole(role: Role | null | undefined): ViewId {
+  return role === 'ADMIN' ? 'admin' : 'dashboard'
+}
 
 export interface AuthUser {
   id: string
@@ -63,6 +81,8 @@ interface AppState {
   user: AuthUser | null
   login: (user: AuthUser) => void
   logout: () => void
+  /** Sets the user without navigating — used to reconcile session state on load. */
+  setUser: (user: AuthUser | null) => void
   // command palette
   commandOpen: boolean
   setCommandOpen: (open: boolean) => void
@@ -123,9 +143,9 @@ export const useAppStore = create<AppState>()(
         }
       },
       back: () => {
-        const { _history } = get()
+        const { _history, user } = get()
         if (_history.length === 0) {
-          set({ view: 'dashboard', params: {}, canGoBack: false })
+          set({ view: homeViewForRole(user?.role), params: {}, canGoBack: false })
           return
         }
         const prev = _history[_history.length - 1]
@@ -148,8 +168,9 @@ export const useAppStore = create<AppState>()(
         }
       },
       user: null,
-      login: (user) => set({ user, view: 'dashboard', _history: [], canGoBack: false }),
+      login: (user) => set({ user, view: homeViewForRole(user.role), _history: [], canGoBack: false }),
       logout: () => set({ user: null, view: 'landing', _history: [], canGoBack: false }),
+      setUser: (user) => set({ user }),
       commandOpen: false,
       setCommandOpen: (open) => set({ commandOpen: open }),
       notifPanelOpen: false,
@@ -199,19 +220,22 @@ export const ROLE_VIEWS: Record<Role, ViewId[]> = {
     'dashboard', 'news', 'news-detail', 'gallery', 'departments',
     'department-detail', 'students', 'student-profile', 'projects',
     'project-detail', 'analytics', 'calendar', 'meetings',
-    'meeting-detail', 'notifications', 'my-projects', 'messages',
+    'meeting-detail', 'notifications', 'my-projects', 'messages', 'settings',
+    'proposals', 'proposal-detail',
   ],
   SUPERVISOR: [
     'dashboard', 'news', 'news-detail', 'gallery', 'departments',
     'department-detail', 'students', 'student-profile', 'projects',
     'project-detail', 'analytics', 'calendar', 'meetings',
-    'meeting-detail', 'notifications', 'review-queue', 'my-students', 'messages',
+    'meeting-detail', 'notifications', 'review-queue', 'my-students', 'messages', 'settings',
+    'proposals', 'proposal-detail',
   ],
   ADMIN: [
     'dashboard', 'news', 'news-detail', 'gallery', 'departments',
     'department-detail', 'students', 'student-profile', 'projects',
     'project-detail', 'analytics', 'calendar', 'meetings',
-    'meeting-detail', 'notifications', 'messages', 'admin',
+    'meeting-detail', 'notifications', 'messages', 'admin', 'settings',
+    'proposals', 'proposal-detail', 'audit-logs',
   ],
 }
 

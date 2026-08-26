@@ -13,8 +13,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const subWhere = { OR: [{ departmentId: item.id }, { departmentId: item.slug }] }
 
   const [faculty, students, projects, news] = await Promise.all([
-    db.user.findMany({ where: { ...subWhere, role: 'FACULTY' } }),
-    db.user.findMany({ where: { ...subWhere, role: 'STUDENT' }, take: 8 }),
+    db.user.findMany({ where: { ...subWhere, role: 'FACULTY' }, omit: { password: true } }),
+    db.user.findMany({ where: { ...subWhere, role: 'STUDENT' }, take: 8, omit: { password: true } }),
     db.project.findMany({ where: subWhere, take: 6, orderBy: { createdAt: 'desc' } }),
     db.content.findMany({ where: subWhere, take: 4, orderBy: { createdAt: 'desc' } }),
   ])

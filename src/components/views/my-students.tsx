@@ -3,14 +3,13 @@
 import * as React from 'react'
 import { motion } from 'framer-motion'
 import {
-  Users, FolderKanban, Clock, Mail, ArrowRight, TrendingUp,
+  Users, FolderKanban, Clock,
 } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Progress } from '@/components/ui/progress'
 import { ProgressRing, EmptyState } from '@/components/ui-shared'
 import { useFetch } from '@/hooks/use-fetch'
 import { formatDistanceToNow } from 'date-fns'

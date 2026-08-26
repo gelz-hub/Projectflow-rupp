@@ -1,0 +1,36 @@
+import { SignJWT, jwtVerify } from 'jose'
+import type { Role } from '@/lib/store'
+
+export const SESSION_COOKIE = 'rupp_session'
+
+const SECRET_STRING = process.env.SESSION_SECRET || 'rupp-projectflow-dev-secret-do-not-use-in-production'
+const secretKey = new TextEncoder().encode(SECRET_STRING)
+
+const SHORT_SESSION_SECONDS = 60 * 60 * 24 // 1 day
+const REMEMBER_ME_SECONDS = 60 * 60 * 24 * 30 // 30 days
+
+export interface SessionPayload {
+  sub: string // user id
+  role: Role
+}
+
+export async function createSessionToken(payload: SessionPayload, rememberMe: boolean): Promise<{ token: string; maxAge: number }> {
+  const maxAge = rememberMe ? REMEMBER_ME_SECONDS : SHORT_SESSION_SECONDS
+  const token = await new SignJWT({ role: payload.role })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setSubject(payload.sub)
+    .setIssuedAt()
+    .setExpirationTime(Math.floor(Date.now() / 1000) + maxAge)
+    .sign(secretKey)
+  return { token, maxAge }
+}
+
+export async function verifySessionToken(token: string): Promise<SessionPayload | null> {
+  try {
+    const { payload } = await jwtVerify(token, secretKey)
+    if (!payload.sub || !payload.role) return null
+    return { sub: payload.sub, role: payload.role as Role }
+  } catch {
+    return null
+  }
+}

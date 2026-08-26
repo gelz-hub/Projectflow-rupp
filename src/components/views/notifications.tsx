@@ -181,7 +181,7 @@ const CHANNEL_DEFS: { id: keyof Pick<Prefs, 'email' | 'push' | 'inApp'>; label: 
   { id: 'inApp', label: 'In-app notifications', desc: 'Show notifications inside RUPP ProjectFlow', icon: Monitor },
 ]
 
-function PreferencesSheet({
+export function PreferencesSheet({
   open,
   onOpenChange,
 }: {
@@ -464,7 +464,7 @@ function NotifRow({
 /* -------------------------------------------------------------------------- */
 
 export function NotificationsView() {
-  const { navigate } = useAppStore()
+  const { navigate, user } = useAppStore()
 
   const [filter, setFilter] = React.useState<FilterId>('ALL')
   const [visibleCount, setVisibleCount] = React.useState(PAGE_SIZE)
@@ -472,10 +472,10 @@ export function NotificationsView() {
   const [loadingMore, setLoadingMore] = React.useState(false)
   const [initialAnimated, setInitialAnimated] = React.useState(false)
 
-  const url = `/api/notifications?filter=${filter}`
+  const url = `/api/notifications?filter=${filter}&userId=${user?.id ?? ''}`
   const { data, loading, refetch, setData } = useFetch<{ items: Notif[]; unreadCount: number }>(
     url,
-    [filter]
+    [filter, user?.id]
   )
 
   const items = data?.items ?? []
@@ -534,7 +534,7 @@ export function NotificationsView() {
   const markAllRead = async () => {
     setData((d) => (d ? { ...d, items: d.items.map((it) => ({ ...it, read: true })), unreadCount: 0 } : d))
     try {
-      await patch({ action: 'READ_ALL' })
+      await patch({ action: 'READ_ALL', userId: user?.id })
       toast.success('All caught up', { description: 'Marked every notification as read.' })
     } catch {
       toast.error('Could not mark all as read')
@@ -545,7 +545,7 @@ export function NotificationsView() {
   const clearAll = async () => {
     setData((d) => (d ? { ...d, items: [], unreadCount: 0 } : d))
     try {
-      await patch({ action: 'CLEAR_ALL' })
+      await patch({ action: 'CLEAR_ALL', userId: user?.id })
       toast.success('Notifications cleared')
     } catch {
       toast.error('Could not clear notifications')

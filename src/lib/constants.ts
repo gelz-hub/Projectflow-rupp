@@ -1,5 +1,15 @@
 import type { ViewId } from '@/lib/store'
 
+/**
+ * User-facing display label for the `FACULTY` database role (lecturers/
+ * professors who appear in the People Directory but can't log in).
+ * The internal role value stays `"FACULTY"` everywhere — this is a
+ * presentation-only relabel, since users read "Faculty" as an organizational
+ * unit (e.g. "Faculty of Engineering") rather than individual teaching staff.
+ * Single source of truth so the wording only needs to change in one place.
+ */
+export const FACULTY_ROLE_LABEL = 'Lecturer'
+
 export interface NavItem {
   id: ViewId
   label: string
@@ -21,9 +31,10 @@ export const NAV_ITEMS: NavItem[] = [
   // Admin-only
   { id: 'admin', label: 'Admin Panel', icon: 'ShieldCheck', description: 'Campus administration', group: 'overview' },
   // Shared
+  { id: 'proposals', label: 'Proposals', icon: 'FileText', description: 'Project proposal workflow', group: 'workspace' },
   { id: 'messages', label: 'Messages', icon: 'MessageSquare', description: 'Direct messages with students, supervisors, and staff', group: 'overview' },
   { id: 'departments', label: 'Faculties', icon: 'Building2', description: 'RUPP faculties & institutes', group: 'workspace' },
-  { id: 'students', label: 'Students', icon: 'GraduationCap', description: 'Student directory & profiles', group: 'workspace' },
+  { id: 'students', label: 'People', icon: 'Users', description: 'Directory of students, supervisors, and faculty', group: 'workspace' },
   { id: 'projects', label: 'Projects', icon: 'FolderKanban', description: 'Research project showcase', group: 'workspace' },
   { id: 'analytics', label: 'Analytics', icon: 'BarChart3', description: 'Contribution graphs & insights', group: 'insights' },
   { id: 'calendar', label: 'Calendar', icon: 'CalendarDays', description: 'University calendar', group: 'workspace' },
@@ -73,3 +84,9 @@ export const NOTIF_PRIORITY = {
   IMPORTANT: { label: 'Important', color: 'warning' },
   NORMAL: { label: 'Normal', color: 'info' },
 } as const
+
+export const RSVP_DOT: Record<string, string> = {
+  YES: 'bg-success',
+  MAYBE: 'bg-warning',
+  NO: 'bg-destructive',
+}

@@ -13,10 +13,10 @@ import {
   ArrowRight,
   FileText,
   ChevronRight,
-  Globe,
   Loader2,
 } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
+import { RSVP_DOT } from '@/lib/constants'
 import { useFetch } from '@/hooks/use-fetch'
 import {
   SmartImage,
@@ -24,7 +24,7 @@ import {
   SectionHeading,
   StatusPill,
 } from '@/components/ui-shared'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -40,9 +40,8 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
-import { cn } from '@/lib/utils'
-import { format, formatDistanceToNow, isPast, isToday, isTomorrow } from 'date-fns'
+import { cn, parseJson } from '@/lib/utils'
+import { format, isToday, isTomorrow } from 'date-fns'
 
 /* ---------- helpers ---------- */
 interface Participant {
@@ -64,20 +63,6 @@ interface Meeting {
   attachments?: string | null
   actionItems?: string | null
   status: string
-}
-
-const parse = <T,>(v: string | null | undefined, fallback: T): T => {
-  try {
-    return v ? (JSON.parse(v) as T) : fallback
-  } catch {
-    return fallback
-  }
-}
-
-const RSVP_DOT: Record<string, string> = {
-  YES: 'bg-success',
-  MAYBE: 'bg-warning',
-  NO: 'bg-destructive',
 }
 
 function formatMeetingDate(d: string) {
@@ -121,7 +106,7 @@ function RsvpAvatarStack({ participants, max = 4 }: { participants: Participant[
 /* ---------- Large upcoming meeting card ---------- */
 function UpcomingMeetingCard({ m, index }: { m: Meeting; index: number }) {
   const { navigate } = useAppStore()
-  const participants = parse<Participant[]>(m.participants, [])
+  const participants = parseJson<Participant[]>(m.participants, [])
   return (
     <motion.div
       initial={{ opacity: 0, y: 16 }}
@@ -374,7 +359,6 @@ function ScheduleDialog({
 
 /* ---------- Main view ---------- */
 export function MeetingsView() {
-  const { navigate } = useAppStore()
   const [filter, setFilter] = React.useState<'all' | 'upcoming' | 'past'>('all')
   const [scheduleOpen, setScheduleOpen] = React.useState(false)
   const { data, loading, refetch } = useFetch<{ items: Meeting[] }>('/api/meetings', [])

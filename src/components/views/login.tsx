@@ -14,6 +14,10 @@ import { toast } from 'sonner'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
+} from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
 
 const img = (q: string, w = 1200, h = 800) =>
   `https://images.unsplash.com/photo-${q}?auto=format&fit=crop&w=${w}&h=${h}&q=80`
@@ -35,8 +39,8 @@ const ROLE_OPTIONS: RoleOption[] = [
     title: 'Student',
     subtitle: 'For RUPP students',
     icon: GraduationCap,
-    email: 'student@rupp.edu.kh',
-    password: 'student123',
+    email: 'ite24001@rupp.edu.kh',
+    password: 'student24001',
     color: 'text-[#10B981]',
     features: ['View your projects & deadlines', 'Browse news & events', 'Track your analytics', 'Join meetings & comment'],
   },
@@ -45,8 +49,8 @@ const ROLE_OPTIONS: RoleOption[] = [
     title: 'Supervisor',
     subtitle: 'For lecturers',
     icon: Users,
-    email: 'supervisor@rupp.edu.kh',
-    password: 'supervisor123',
+    email: 'sok.dara@rupp.edu.kh',
+    password: 'supervisor001',
     color: 'text-[#F59E0B]',
     features: ['Supervise student projects', 'Approve weekly reports', 'Schedule defenses', 'Manage your research group'],
   },
@@ -55,10 +59,10 @@ const ROLE_OPTIONS: RoleOption[] = [
     title: 'Administrator',
     subtitle: 'For IT office',
     icon: ShieldCheck,
-    email: 'admin@rupp.edu.kh',
+    email: 'admin@projectflow.edu',
     password: 'admin123',
     color: 'text-[#EF4444]',
-    features: ['Manage all users & faculties', 'Moderate content', 'Campus-wide analytics', 'Platform settings'],
+    features: ['Manage all users & faculties', 'Assign supervisors & review proposals', 'Moderate content', 'Campus-wide analytics & platform settings'],
   },
 ]
 
@@ -91,6 +95,10 @@ export function LoginView() {
   const [showPassword, setShowPassword] = React.useState(false)
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
+  const [rememberMe, setRememberMe] = React.useState(false)
+  const [forgotOpen, setForgotOpen] = React.useState(false)
+  const [forgotEmail, setForgotEmail] = React.useState('')
+  const [forgotLoading, setForgotLoading] = React.useState(false)
 
   const pickRole = (r: RoleOption) => {
     setSelectedRole(r.id)
@@ -107,7 +115,7 @@ export function LoginView() {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, rememberMe }),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -120,6 +128,30 @@ export function LoginView() {
     } catch {
       setError('Network error. Please try again.')
       setLoading(false)
+    }
+  }
+
+  const submitForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setForgotLoading(true)
+    try {
+      const res = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: forgotEmail }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        toast.error(data.error || 'Something went wrong')
+        return
+      }
+      toast.success(data.message)
+      setForgotOpen(false)
+      setForgotEmail('')
+    } catch {
+      toast.error('Network error. Please try again.')
+    } finally {
+      setForgotLoading(false)
     }
   }
 
@@ -291,6 +323,25 @@ export function LoginView() {
                 </div>
               </div>
 
+              <div className="flex items-center justify-between text-sm">
+                <label className="flex items-center gap-2 saas-text-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="size-4 rounded"
+                  />
+                  Remember me
+                </label>
+                <button
+                  type="button"
+                  onClick={() => { setForgotEmail(email); setForgotOpen(true) }}
+                  className="saas-text-2 hover:saas-text underline underline-offset-2"
+                >
+                  Forgot password?
+                </button>
+              </div>
+
               {error && (
                 <div className="flex items-center gap-2 p-3 rounded-lg text-sm" style={{ background: 'color-mix(in srgb, #EF4444 8%, transparent)', color: '#EF4444' }}>
                   <AlertCircle className="h-4 w-4 shrink-0" />
@@ -342,6 +393,38 @@ export function LoginView() {
           </motion.div>
         </div>
       </main>
+
+      <Dialog open={forgotOpen} onOpenChange={(v) => !forgotLoading && setForgotOpen(v)}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Reset your password</DialogTitle>
+            <DialogDescription>
+              Enter your RUPP email address. This is a placeholder flow — no email backend exists yet, so contact the IT office to actually reset a password today.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={submitForgotPassword} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="forgot-email">Email address</Label>
+              <Input
+                id="forgot-email"
+                type="email"
+                value={forgotEmail}
+                onChange={(e) => setForgotEmail(e.target.value)}
+                placeholder="you@rupp.edu.kh"
+                required
+              />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setForgotOpen(false)} disabled={forgotLoading}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={forgotLoading}>
+                {forgotLoading ? <><Loader2 className="size-4 animate-spin" /> Sending…</> : 'Send reset instructions'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

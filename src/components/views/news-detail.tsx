@@ -9,7 +9,6 @@ import {
   Bookmark,
   BookmarkCheck,
   Heart,
-  Share2,
   Link2,
   Twitter,
   Linkedin,
@@ -28,13 +27,10 @@ import {
 
 import { useAppStore } from '@/lib/store'
 import { useFetch } from '@/hooks/use-fetch'
-import { cn } from '@/lib/utils'
+import { cn, parseJson } from '@/lib/utils'
 import {
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
 } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -62,14 +58,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { SmartImage, EmptyState, SectionHeading } from '@/components/ui-shared'
 
 // ---------- helpers ----------
-const parse = <T,>(v: string | null | undefined, fallback: T): T => {
-  try {
-    return v ? (JSON.parse(v) as T) : fallback
-  } catch {
-    return fallback
-  }
-}
-
 type ContentItem = {
   id: string
   type: string
@@ -88,6 +76,7 @@ type ContentItem = {
   bookmarks?: number
   eventDate?: string | null
   eventLocation?: string | null
+  featured?: boolean
   createdAt: string
 }
 
@@ -282,7 +271,7 @@ export function NewsDetailView() {
 
   // Gallery images
   const galleryImages = React.useMemo(() => {
-    return item ? parse<string[]>(item.gallery, []) : []
+    return item ? parseJson<string[]>(item.gallery, []) : []
   }, [item])
 
   // Related items
@@ -362,7 +351,7 @@ export function NewsDetailView() {
     )
   }
 
-  const tags = parse<string[]>(item.tags, [])
+  const tags = parseJson<string[]>(item.tags, [])
   // Insert inline images after 2nd and 4th paragraph block
   const bodyBlocks = renderBody(item.body)
 
