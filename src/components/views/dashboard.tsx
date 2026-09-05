@@ -36,7 +36,6 @@ import {
   CalendarClock,
   GraduationCap,
   ExternalLink,
-  Sparkles,
   Wind,
   Droplets,
   ClipboardCheck,
@@ -45,7 +44,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-import { useAppStore } from '@/lib/store'
+import { useAppStore, type ViewId } from '@/lib/store'
 import { useFetch } from '@/hooks/use-fetch'
 import {
   AnimatedCounter,
@@ -115,6 +114,7 @@ interface ContentItem {
 
 interface ActivityItem {
   id: string
+  actorId?: string | null
   actorName: string
   actorAvatar?: string | null
   verb: string
@@ -153,11 +153,10 @@ function daysLeft(date: string | Date): number {
   return Math.max(0, Math.ceil(diff / 86400000))
 }
 
-function nameToStudentId(name: string): string {
-  // Stable hash → maps an arbitrary actor name to one of the seeded student ids.
-  let h = 0
-  for (let i = 0; i < name.length; i++) h = ((h << 5) - h + name.charCodeAt(i)) | 0
-  return `stu-${Math.abs(h) % 15}`
+/** Resolve an Activity's stored objectLink (e.g. "/projects") to a real ViewId, defaulting safely. */
+function objectLinkView(link: string | null | undefined): ViewId {
+  const cleaned = (link ?? '').replace(/^\/+/, '').split('?')[0].split('/')[0]
+  return cleaned === 'projects' ? 'projects' : 'dashboard'
 }
 
 function getGreeting(): string {
@@ -192,7 +191,7 @@ const FAV_LOOKUP: { id: string; label: string; icon: LucideIcon }[] = [
 ]
 
 function FavouritesBar() {
-  const { favourites, navigate, toggleFavourite } = useAppStore()
+  const { favourites, navigate } = useAppStore()
   return (
     <div className="flex flex-wrap items-center gap-2">
       {FAV_LOOKUP.filter((f) => favourites.includes(f.id)).map((f) => {
@@ -208,18 +207,6 @@ function FavouritesBar() {
           </button>
         )
       })}
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <button
-            onClick={() => toggleFavourite('students')}
-            className="inline-flex size-8 items-center justify-center rounded-full border border-dashed border-border/60 text-muted-foreground transition-all hover:border-primary/40 hover:text-primary"
-            aria-label="Manage favourites"
-          >
-            <Sparkles className="size-4" />
-          </button>
-        </TooltipTrigger>
-        <TooltipContent>Manage favourites</TooltipContent>
-      </Tooltip>
     </div>
   )
 }
@@ -579,19 +566,27 @@ function ActivityFeed() {
                     </div>
                     <div className="min-w-0 flex-1 pt-0.5">
                       <p className="text-sm leading-snug">
-                        <button
-                          onClick={() => navigate('student-profile', { id: nameToStudentId(a.actorName) })}
-                          className="font-semibold text-foreground hover:text-primary hover:underline"
-                        >
-                          {a.actorName}
-                        </button>{' '}
+                        {a.actorId ? (
+                          <button
+                            onClick={() => navigate('student-profile', { id: a.actorId as string })}
+                            className="font-semibold text-foreground hover:text-primary hover:underline"
+                          >
+                            {a.actorName}
+                          </button>
+                        ) : (
+                          <span className="font-semibold text-foreground">{a.actorName}</span>
+                        )}{' '}
                         <span className={cn('font-medium', meta.color)}>{meta.label}</span>{' '}
-                        <button
-                          onClick={() => navigate('project-detail')}
-                          className="font-medium text-foreground hover:text-primary hover:underline"
-                        >
-                          {a.objectName}
-                        </button>
+                        {a.objectLink ? (
+                          <button
+                            onClick={() => navigate(objectLinkView(a.objectLink))}
+                            className="font-medium text-foreground hover:text-primary hover:underline"
+                          >
+                            {a.objectName}
+                          </button>
+                        ) : (
+                          <span className="font-medium text-foreground">{a.objectName}</span>
+                        )}
                         {a.context && (
                           <>
                             {' '}
@@ -947,7 +942,7 @@ function LatestNewsWidget() {
                     {n.title}
                   </p>
                   <div className="mt-0.5 text-[10px] text-muted-foreground">
-                    {formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })} · {n.readTime} min read
+                    {formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })} · {n.readTime ?? 5} min read
                   </div>
                 </div>
               </button>

@@ -6,7 +6,7 @@ import { format } from 'date-fns'
 import { toast } from 'sonner'
 import {
   Search, Bookmark, BookmarkCheck, Heart, Share2, ArrowRight,
-  Newspaper, TrendingUp, Clock, ChevronDown, Sparkles, RefreshCw,
+  Newspaper, TrendingUp, Clock, ChevronDown, RefreshCw,
   MapPin,
 } from 'lucide-react'
 
@@ -84,7 +84,7 @@ function FeaturedArticle({ item, bookmarked, liked, onBookmark, onLike, onShare,
             {TYPE_LABEL[item.type] ?? item.type}
           </Badge>
           <Badge className="border-0 bg-[#10B981] text-white backdrop-blur-sm">
-            <Sparkles className="size-3 mr-1" /> Featured
+            Featured
           </Badge>
         </div>
       </button>

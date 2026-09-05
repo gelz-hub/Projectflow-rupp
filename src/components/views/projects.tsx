@@ -11,7 +11,6 @@ import {
   Share2,
   Eye,
   CalendarClock,
-  Sparkles,
   FolderKanban,
   Users,
   ArrowRight,
@@ -339,7 +338,7 @@ function FeaturedStrip() {
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                 <Badge className="absolute top-2 left-2 bg-accent text-accent-foreground">
-                  <Sparkles className="size-3" /> Featured
+                  Featured
                 </Badge>
                 <div className="absolute bottom-2 left-2 right-2">
                   <h3 className="text-white font-semibold line-clamp-1 drop-shadow">{p.title}</h3>
@@ -362,7 +361,10 @@ function FeaturedStrip() {
 
 /* ---------- Main view ---------- */
 export function ProjectsView() {
-  const { navigate } = useAppStore()
+  const { navigate, user } = useAppStore()
+  // Mirrors the server-side role gate on PUT /api/projects/[id] — a Student's
+  // drag would be rejected by the API, so don't let the drop even attempt it.
+  const canEditProjects = user?.role === 'SUPERVISOR' || user?.role === 'ADMIN'
   const [search, setSearch] = React.useState('')
   const [statusFilter, setStatusFilter] = React.useState<string>('ALL')
   const [viewMode, setViewMode] = React.useState<'grid' | 'kanban'>('grid')
@@ -402,6 +404,7 @@ export function ProjectsView() {
   }, [items, search, statusFilter])
 
   function handleDragEnd(e: DragEndEvent) {
+    if (!canEditProjects) return
     const { active, over } = e
     if (!over) return
     const activeId = String(active.id)

@@ -39,7 +39,14 @@ const CATEGORY_TABS: { value: Category; label: string; icon: typeof Users }[] = 
 
 function UserCard({ u }: { u: UserItem }) {
   const { navigate } = useAppStore()
-  const skills = parseJson<{ name: string; level: number }[]>(u.skills, [])
+  // Skills are stored as a JSON string, but the shape isn't consistent across
+  // seed sources: some users have `{ name, level }[]`, others (the older
+  // generic seed's faculty rows) have a plain `string[]`. Normalize both so
+  // every badge gets a real label and a stable key instead of `s.name` being
+  // `undefined` for the plain-string rows.
+  const skills = parseJson<Array<{ name: string; level: number } | string>>(u.skills, []).map((s) =>
+    typeof s === 'string' ? { name: s } : s
+  )
   const meta = ROLE_META[u.role] ?? { label: u.role, className: 'bg-muted text-muted-foreground' }
   return (
     <motion.div

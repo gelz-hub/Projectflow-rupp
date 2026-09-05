@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { requireRole, isServerIdentity } from '@/lib/auth-server'
 
 const STATUS_VALUES = ['IN_PROGRESS', 'UNDER_REVIEW', 'COMPLETED', 'OVERDUE']
 
@@ -52,7 +53,10 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const body = await req.json()
+  const identity = requireRole(req, ['STUDENT', 'SUPERVISOR', 'ADMIN'])
+  if (!isServerIdentity(identity)) return identity
+
+  const body = await req.json().catch(() => ({}))
   const {
     title,
     description,

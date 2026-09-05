@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireRole, isServerIdentity } from '@/lib/auth-server'
+import { requireRole, isServerIdentity, getServerIdentity } from '@/lib/auth-server'
 
 /* ------------------------------------------------------------------ */
 /* Proposals API — multi-stage proposal workflow                       */
@@ -9,19 +9,31 @@ import { requireRole, isServerIdentity } from '@/lib/auth-server'
 /* ------------------------------------------------------------------ */
 
 export async function GET(req: NextRequest) {
+  const identity = getServerIdentity(req)
+  if (!identity) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
+
   const { searchParams } = new URL(req.url)
-  const studentId = searchParams.get('studentId')
-  const supervisorId = searchParams.get('supervisorId')
-  const adminReviewerId = searchParams.get('adminReviewerId')
   const departmentId = searchParams.get('departmentId')
   const stage = searchParams.get('stage')
 
   const where: Record<string, unknown> = {}
-  if (studentId) where.studentId = studentId
-  if (supervisorId) where.supervisorId = supervisorId
-  if (adminReviewerId) where.adminReviewerId = adminReviewerId
   if (departmentId) where.departmentId = departmentId
   if (stage) where.stage = stage
+
+  // A student may only list their own proposals; a supervisor only those
+  // routed to them. Admins may still filter by any of these ids.
+  if (identity.role === 'STUDENT') {
+    where.studentId = identity.userId
+  } else if (identity.role === 'SUPERVISOR') {
+    where.supervisorId = identity.userId
+  } else {
+    const studentId = searchParams.get('studentId')
+    const supervisorId = searchParams.get('supervisorId')
+    const adminReviewerId = searchParams.get('adminReviewerId')
+    if (studentId) where.studentId = studentId
+    if (supervisorId) where.supervisorId = supervisorId
+    if (adminReviewerId) where.adminReviewerId = adminReviewerId
+  }
 
   const items = await db.proposal.findMany({ where, orderBy: { updatedAt: 'desc' } })
   return NextResponse.json({ items })

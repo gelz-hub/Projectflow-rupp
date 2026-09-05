@@ -30,8 +30,14 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files — never commit real secrets; the template IS committed
 .env*
+!.env.example
+
+# local SQLite database (seeded on demand — never commit real user data / hashes)
+/db/*.db
+/db/*.db-journal
+/prisma/*.db
 
 # vercel
 .vercel

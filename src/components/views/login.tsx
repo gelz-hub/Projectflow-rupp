@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { motion } from 'framer-motion'
 import {
-  Sparkles, ArrowRight, GraduationCap, Users, ShieldCheck, Eye, EyeOff,
+  ArrowRight, GraduationCap, Users, ShieldCheck, Eye, EyeOff,
   Loader2, AlertCircle, CheckCircle2, Sun, Moon, Monitor,
 } from 'lucide-react'
 import { useAppStore, type Role, type AuthUser } from '@/lib/store'
@@ -166,9 +166,11 @@ export function LoginView() {
       <header className="saas-nav sticky top-0 z-40">
         <div className="max-w-6xl mx-auto h-16 flex items-center gap-3 px-4 sm:px-6">
           <button onClick={() => navigate('landing')} className="flex items-center gap-2.5 shrink-0">
-            <div className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-[#10B981] to-[#F59E0B] shrink-0">
-              <Sparkles className="h-4 w-4 text-white" />
-            </div>
+            <img
+              src="/projectflow-logo.png"
+              alt="ProjectFlow"
+              className="h-8 w-8 rounded-lg object-cover shrink-0"
+            />
             <div className="leading-tight min-w-0">
               <div className="font-bold text-sm tracking-tight saas-text truncate">ProjectFlow</div>
               <div className="text-[10px] saas-text-2 truncate">Royal University of Phnom Penh</div>

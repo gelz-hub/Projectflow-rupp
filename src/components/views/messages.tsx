@@ -109,6 +109,38 @@ export function MessagesView() {
     }
   }, [msgData])
 
+  // Receive-side polling for the open conversation. Without this, when the
+  // socket service isn't running you can send but never see the other side's
+  // replies until a full page refresh. 4s is responsive enough for a demo and
+  // cheap (one indexed query).
+  React.useEffect(() => {
+    if (!activeConvId) return
+    let cancelled = false
+    const poll = async () => {
+      try {
+        const r = await fetch(`/api/conversations/${activeConvId}`)
+        if (!r.ok) return
+        const j = await r.json()
+        if (!cancelled && Array.isArray(j.messages)) {
+          setLiveMessages((prev) => {
+            if (j.messages.length !== prev.length) {
+              refetchConvs()
+              return j.messages
+            }
+            return prev
+          })
+        }
+      } catch {
+        /* transient — try again next tick */
+      }
+    }
+    const t = setInterval(poll, 4000)
+    return () => {
+      cancelled = true
+      clearInterval(t)
+    }
+  }, [activeConvId])
+
   // Socket setup
   React.useEffect(() => {
     if (!user) return

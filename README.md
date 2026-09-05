@@ -81,11 +81,15 @@ bun install
 
 ## Environment Setup
 
-Create a `.env` file at the project root:
+Copy the template and fill it in:
+
+```bash
+cp .env.example .env
+```
 
 ```
 DATABASE_URL=file:../db/custom.db
-SESSION_SECRET=
+SESSION_SECRET=            # optional in dev; REQUIRED in production (openssl rand -base64 48)
 ```
 
 Full first-time setup (including database creation, environment variables, and seeding): [`docs/ENVIRONMENT_SETUP.md`](./docs/ENVIRONMENT_SETUP.md).
@@ -93,7 +97,8 @@ Full first-time setup (including database creation, environment variables, and s
 ```bash
 bun run db:generate
 bun run db:push
-bun run db:seed              # local dev / demo — full demo dataset
+bun run db:seed              # local dev / demo — generic dataset + the RUPP demo accounts below
+# bun run db:reset            # wipe + re-push + re-seed in one step
 # bun run db:seed:production   # real deployment — master data + one real admin only
 ```
 
@@ -103,13 +108,13 @@ bun run db:seed              # local dev / demo — full demo dataset
 bun run dev
 ```
 
-Visit **http://localhost:3000**. Demo accounts:
+Visit **http://localhost:3000**. Demo accounts (these are the ones shown on the login screen):
 
 | Role | Email | Password |
 |---|---|---|
-| Student | `student@rupp.edu.kh` | `student123` |
-| Supervisor | `supervisor@rupp.edu.kh` | `supervisor123` |
-| Admin | `admin@rupp.edu.kh` | `admin123` |
+| Student | `ite24001@rupp.edu.kh` | `student24001` |
+| Supervisor | `sok.dara@rupp.edu.kh` | `supervisor001` |
+| Admin | `admin@projectflow.edu` | `admin123` |
 
 A full guided walkthrough of every role is in [`docs/DEMO_SCRIPT.md`](./docs/DEMO_SCRIPT.md); a module-by-module manual test plan is in [`docs/TESTING_GUIDE.md`](./docs/TESTING_GUIDE.md).
 

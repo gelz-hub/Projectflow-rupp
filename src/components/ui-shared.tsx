@@ -22,35 +22,67 @@ export function AnimatedCounter({
 }) {
   const [display, setDisplay] = React.useState(0)
   const ref = React.useRef<HTMLSpanElement>(null)
-  const started = React.useRef(false)
+  // `revealed` gates only the *first* count-up (waiting for scroll-into-view);
+  // `displayRef` tracks the live animated value synchronously across rAF
+  // frames so a later `value` change (e.g. real data replacing an initial 0
+  // once a fetch resolves) animates from wherever the counter currently is,
+  // instead of being silently dropped by a "run once" latch.
+  const revealed = React.useRef(false)
+  const displayRef = React.useRef(0)
+  const frameRef = React.useRef<number | null>(null)
 
   React.useEffect(() => {
     if (!ref.current) return
     const el = ref.current
-    const run = () => {
-      if (started.current) return
-      started.current = true
+
+    const animateTo = (target: number) => {
+      if (frameRef.current !== null) cancelAnimationFrame(frameRef.current)
+      const from = displayRef.current
       const start = performance.now()
-      const animate = (now: number) => {
+      const step = (now: number) => {
         const t = Math.min((now - start) / duration, 1)
         const eased = 1 - Math.pow(1 - t, 3)
-        setDisplay(value * eased)
-        if (t < 1) requestAnimationFrame(animate)
-        else setDisplay(value)
+        const next = from + (target - from) * eased
+        displayRef.current = next
+        setDisplay(next)
+        if (t < 1) {
+          frameRef.current = requestAnimationFrame(step)
+        } else {
+          displayRef.current = target
+          setDisplay(target)
+          frameRef.current = null
+        }
       }
-      requestAnimationFrame(animate)
+      frameRef.current = requestAnimationFrame(step)
+    }
+
+    // Already on screen from an earlier reveal — animate straight to the
+    // new value instead of waiting to re-enter the viewport.
+    if (revealed.current) {
+      if (displayRef.current !== value) animateTo(value)
+      return
+    }
+
+    const reveal = () => {
+      if (revealed.current) return
+      revealed.current = true
+      animateTo(value)
     }
     // Try IntersectionObserver, but also fall back to a timeout in case IO
     // doesn't fire (headless browsers, backgrounded tabs).
     const io = new IntersectionObserver(
       (entries) => {
-        if (entries[0]?.isIntersecting) run()
+        if (entries[0]?.isIntersecting) reveal()
       },
       { threshold: 0.1 }
     )
     io.observe(el)
-    const fallback = setTimeout(run, 600)
-    return () => { io.disconnect(); clearTimeout(fallback) }
+    const fallback = setTimeout(reveal, 600)
+    return () => {
+      io.disconnect()
+      clearTimeout(fallback)
+      if (frameRef.current !== null) cancelAnimationFrame(frameRef.current)
+    }
   }, [value, duration])
 
   return (

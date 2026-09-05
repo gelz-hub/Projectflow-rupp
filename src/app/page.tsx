@@ -100,17 +100,29 @@ export default function Page() {
   // (or cleared) rather than trusted blindly, since it's the only real
   // enforcement point available in a single-route client-rendered SPA.
   React.useEffect(() => {
-    fetch('/api/auth/me')
-      .then((r) => r.json())
+    const ctrl = new AbortController()
+    const timer = setTimeout(() => ctrl.abort(), 8000)
+    fetch('/api/auth/me', { signal: ctrl.signal })
+      .then((r) => (r.ok ? r.json() : { user: null }))
       .then((data) => {
         if (data.user) {
           if (!user || user.id !== data.user.id) setUser(data.user)
-        } else if (user) {
+        } else {
+          // A failed / empty session check means "not logged in" — never keep
+          // a stale persisted user around, or the app renders as logged-in and
+          // then every API call 401s.
           setUser(null)
         }
       })
-      .catch(() => {})
-      .finally(() => setSessionChecked(true))
+      .catch(() => setUser(null))
+      .finally(() => {
+        clearTimeout(timer)
+        setSessionChecked(true)
+      })
+    return () => {
+      clearTimeout(timer)
+      ctrl.abort()
+    }
     // Only run once on mount — setUser intentionally excluded from deps so
     // this doesn't re-fire in response to its own state updates.
   }, [])
@@ -132,6 +144,17 @@ export default function Page() {
       navigate(homeViewForRole(user.role))
     }
   }, [user, view, navigate])
+
+  // `view` is intentionally not persisted (see useAppStore's partialize) — only
+  // `user` survives a reload. Without this, a hard refresh always restarts at
+  // the default `view: 'landing'`, so an already-authenticated user gets bounced
+  // to the marketing page instead of staying in the app. Once the session check
+  // confirms they're really logged in, send them to their role's home view.
+  React.useEffect(() => {
+    if (sessionChecked && user && (view === 'landing' || view === 'login')) {
+      navigate(homeViewForRole(user.role))
+    }
+  }, [sessionChecked, user, view, navigate])
 
   // Public views (landing, features, events, faq, login) — no auth required
   if (PUBLIC_VIEWS[view]) {

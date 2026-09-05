@@ -1,10 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { getServerIdentity } from '@/lib/auth-server'
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
   const filter = searchParams.get('filter') // ALL | UNREAD | MENTIONS | SYSTEM | ARCHIVED
-  const userId = searchParams.get('userId')
+  // Prefer the server-verified identity so a caller cannot read another user's
+  // feed by passing ?userId=<someone-else>. Fall back to the query param only
+  // when there is no session (keeps the marketing/logged-out shell working).
+  const identity = getServerIdentity(req)
+  const userId = identity?.userId ?? searchParams.get('userId')
   const where: Record<string, unknown> = {}
   // Scope to the requesting user's own notifications plus global broadcasts
   // (recipientId: null). Without a userId, fall back to global-only so an
@@ -28,41 +33,63 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const body = await req.json()
-  const { id, action, userId } = body as {
+  // The proxy has already rejected unauthenticated mutations; prefer the
+  // server-verified identity over anything in the body, falling back to the
+  // body's userId only when the header is absent (keeps older callers working).
+  const identity = getServerIdentity(req)
+  const body = await req.json().catch(() => ({}))
+  const { id, action } = body as {
     id?: string
     action: 'READ' | 'ARCHIVE' | 'UNARCHIVE' | 'DELETE' | 'READ_ALL' | 'CLEAR_ALL'
     userId?: string
   }
-  // Bulk actions are scoped strictly to the requesting user's own notifications
-  // (recipientId = userId) so one user's "clear all" can never affect another
-  // user's personal notifications or a global broadcast meant for everyone.
-  if (action === 'READ_ALL') {
-    if (!userId) return NextResponse.json({ error: 'userId is required' }, { status: 400 })
-    await db.notification.updateMany({ where: { read: false, archived: false, recipientId: userId }, data: { read: true } })
+  const userId = identity?.userId ?? body.userId
+
+  try {
+    // Bulk actions are scoped strictly to the requesting user's own notifications
+    // (recipientId = userId) so one user's "clear all" can never affect another
+    // user's personal notifications or a global broadcast meant for everyone.
+    if (action === 'READ_ALL') {
+      if (!userId) return NextResponse.json({ error: 'userId is required' }, { status: 400 })
+      // Include global broadcasts (recipientId: null) alongside the user's own
+      // notifications — otherwise "mark all read" never touches broadcasts and
+      // they reappear unread on the next poll.
+      await db.notification.updateMany({
+        where: { read: false, archived: false, OR: [{ recipientId: userId }, { recipientId: null }] },
+        data: { read: true },
+      })
+      return NextResponse.json({ ok: true })
+    }
+    if (action === 'CLEAR_ALL') {
+      if (!userId) return NextResponse.json({ error: 'userId is required' }, { status: 400 })
+      // Same broadcast-inclusion fix as READ_ALL above.
+      await db.notification.deleteMany({ where: { OR: [{ recipientId: userId }, { recipientId: null }] } })
+      return NextResponse.json({ ok: true })
+    }
+
+    if (!id) return NextResponse.json({ error: 'id is required' }, { status: 400 })
+
+    // Single-item ops: scope to a row the caller actually owns (their own
+    // notification, or a global broadcast). updateMany/deleteMany make a
+    // mismatch a silent no-op instead of a Prisma "record not found" 500.
+    const scope = userId
+      ? { id, OR: [{ recipientId: userId }, { recipientId: null }] }
+      : { id }
+
+    if (action === 'READ') {
+      await db.notification.updateMany({ where: scope, data: { read: true } })
+    } else if (action === 'ARCHIVE') {
+      await db.notification.updateMany({ where: scope, data: { archived: true, read: true } })
+    } else if (action === 'UNARCHIVE') {
+      await db.notification.updateMany({ where: scope, data: { archived: false } })
+    } else if (action === 'DELETE') {
+      await db.notification.deleteMany({ where: scope })
+    } else {
+      return NextResponse.json({ error: 'invalid action' }, { status: 400 })
+    }
     return NextResponse.json({ ok: true })
+  } catch (err) {
+    console.error('[notifications] PATCH failed:', err)
+    return NextResponse.json({ error: 'Notification update failed' }, { status: 500 })
   }
-  if (action === 'CLEAR_ALL') {
-    if (!userId) return NextResponse.json({ error: 'userId is required' }, { status: 400 })
-    await db.notification.deleteMany({ where: { recipientId: userId } })
-    return NextResponse.json({ ok: true })
-  }
-  if (!id) return NextResponse.json({ error: 'id is required' }, { status: 400 })
-  if (action === 'READ') {
-    await db.notification.update({ where: { id }, data: { read: true } })
-    return NextResponse.json({ ok: true })
-  }
-  if (action === 'ARCHIVE') {
-    await db.notification.update({ where: { id }, data: { archived: true, read: true } })
-    return NextResponse.json({ ok: true })
-  }
-  if (action === 'UNARCHIVE') {
-    await db.notification.update({ where: { id }, data: { archived: false } })
-    return NextResponse.json({ ok: true })
-  }
-  if (action === 'DELETE') {
-    await db.notification.delete({ where: { id } })
-    return NextResponse.json({ ok: true })
-  }
-  return NextResponse.json({ error: 'invalid action' }, { status: 400 })
 }

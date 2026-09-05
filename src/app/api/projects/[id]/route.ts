@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { requireRole, isServerIdentity } from '@/lib/auth-server'
 
 const STATUS_VALUES = ['IN_PROGRESS', 'UNDER_REVIEW', 'COMPLETED', 'OVERDUE']
 
@@ -11,8 +12,14 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
 }
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  // Editing the shared project registry (status, deadline, team, supervisor…)
+  // is a staff action. Students work through My Projects / proposals / weekly
+  // reports, which are scoped to them individually.
+  const identity = requireRole(req, ['SUPERVISOR', 'ADMIN'])
+  if (!isServerIdentity(identity)) return identity
+
   const { id } = await params
-  const body = await req.json()
+  const body = await req.json().catch(() => ({}))
   const {
     status,
     progress,
@@ -109,10 +116,11 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   return NextResponse.json({ item })
 }
 
-export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const identity = requireRole(req, ['ADMIN'])
+  if (!isServerIdentity(identity)) return identity
+
   const { id } = await params
-  const existing = await db.project.findUnique({ where: { id } })
-  if (!existing) return NextResponse.json({ error: 'not found' }, { status: 404 })
-  await db.project.delete({ where: { id } })
-  return NextResponse.json({ ok: true })
+  const { count } = await db.project.deleteMany({ where: { id } })
+  return NextResponse.json(count ? { ok: true } : { error: 'not found' }, { status: count ? 200 : 404 })
 }

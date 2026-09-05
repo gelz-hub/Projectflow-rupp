@@ -4,7 +4,7 @@ import * as React from 'react'
 import { motion } from 'framer-motion'
 import {
   Newspaper, FolderKanban, BarChart3, CalendarDays, Bell,
-  Check, ArrowRight, Users, Award, GitBranch, Sparkles,
+  Check, ArrowRight, Users, Award, GitBranch,
   LayoutDashboard, Images, Video, GraduationCap,
 } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
@@ -132,7 +132,6 @@ export function FeaturesView() {
             transition={{ duration: 0.5 }}
             className="inline-flex items-center gap-2 rounded-full liquid-glass px-3 py-1 text-xs font-medium text-muted-foreground mb-6"
           >
-            <Sparkles className="h-3 w-3 text-primary" />
             Features
           </motion.div>
           <motion.h1

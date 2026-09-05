@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import {
-  Sparkles, ArrowRight, Search, Menu, X, Sun, Moon, Monitor, LayoutDashboard,
+  ArrowRight, Search, Menu, X, Sun, Moon, Monitor, LayoutDashboard,
 } from 'lucide-react'
 import { useAppStore, type ViewId } from '@/lib/store'
 import { useTheme } from 'next-themes'
@@ -52,9 +52,11 @@ export function MarketingNav() {
       <div className="max-w-6xl mx-auto h-16 flex items-center gap-2 sm:gap-3 px-4 sm:px-6">
         {/* Logo */}
         <button onClick={() => go('landing')} className="flex items-center gap-2 sm:gap-2.5 shrink-0 min-w-0">
-          <div className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-[#10B981] to-[#F59E0B] shrink-0">
-            <Sparkles className="h-4 w-4 text-white" />
-          </div>
+          <img
+            src="/projectflow-logo.png"
+            alt="ProjectFlow"
+            className="h-8 w-8 rounded-lg object-cover shrink-0"
+          />
           <div className="leading-tight min-w-0">
             <div className="font-bold text-sm tracking-tight saas-text truncate" style={{ fontFamily: 'var(--font-inter)' }}>ProjectFlow</div>
             <div className="text-[10px] saas-text-2 truncate hidden sm:block">Royal University of Phnom Penh</div>

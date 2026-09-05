@@ -28,7 +28,10 @@ export async function POST(req: NextRequest) {
   if (!isServerIdentity(identity)) return identity
 
   const body = await req.json().catch(() => ({}))
-  const { type, title, slug, excerpt, body: text, coverImage, authorName } = body as {
+  const {
+    type, title, slug, excerpt, body: text, coverImage, authorName,
+    category, tags, gallery, readTime, eventDate, eventLocation, featured, departmentId,
+  } = body as {
     type?: string
     title?: string
     slug?: string
@@ -36,6 +39,14 @@ export async function POST(req: NextRequest) {
     body?: string
     coverImage?: string
     authorName?: string
+    category?: string
+    tags?: string
+    gallery?: string
+    readTime?: number
+    eventDate?: string
+    eventLocation?: string
+    featured?: boolean
+    departmentId?: string
   }
 
   if (!type || !title?.trim() || !slug?.trim() || !excerpt?.trim() || !text?.trim() || !coverImage?.trim() || !authorName?.trim()) {
@@ -48,8 +59,30 @@ export async function POST(req: NextRequest) {
   const existing = await db.content.findUnique({ where: { slug: slug.trim() } })
   if (existing) return NextResponse.json({ error: 'slug already in use' }, { status: 409 })
 
+  const parsedEventDate = eventDate ? new Date(eventDate) : null
+
+  // Explicit field whitelist — never spread the raw request body into Prisma,
+  // so a caller can't set id / likes / bookmarks / status / authorId / createdAt
+  // or crash the handler with an unexpected key.
   const item = await db.content.create({
-    data: { ...body, title: title.trim(), slug: slug.trim(), excerpt: excerpt.trim(), body: text.trim(), authorName: authorName.trim() },
+    data: {
+      type,
+      title: title.trim(),
+      slug: slug.trim(),
+      excerpt: excerpt.trim(),
+      body: text.trim(),
+      coverImage: coverImage.trim(),
+      authorName: authorName.trim(),
+      authorId: identity.userId,
+      category: category ?? null,
+      tags: tags ?? null,
+      gallery: gallery ?? null,
+      readTime: typeof readTime === 'number' && readTime > 0 ? readTime : 5,
+      eventDate: parsedEventDate && !isNaN(parsedEventDate.getTime()) ? parsedEventDate : null,
+      eventLocation: eventLocation ?? null,
+      featured: !!featured,
+      departmentId: departmentId ?? null,
+    },
   })
   return NextResponse.json(item)
 }

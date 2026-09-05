@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { Sparkles, Star, ChevronDown } from 'lucide-react'
+import { Star, ChevronDown } from 'lucide-react'
 import { useAppStore, canAccess, type ViewId } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -91,8 +91,8 @@ export function UserPortalSidebar() {
           <PortalLogo
             title="RUPP ProjectFlow"
             subtitle="Royal Univ. of Phnom Penh"
-            icon={<Sparkles className="h-4 w-4" />}
-            iconClassName="bg-gradient-to-br from-primary to-accent"
+            icon={<img src="/projectflow-logo.png" alt="ProjectFlow" className="h-full w-full object-cover" />}
+            iconClassName="overflow-hidden"
             onClick={() => navigate('landing')}
             collapsed={collapsed}
           />

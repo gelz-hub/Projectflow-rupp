@@ -482,14 +482,6 @@ export function AdminView() {
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
-                {/* The 3 flagship demo accounts first */}
-                {[
-                  { id: 'STU001', name: 'Kim Boreaksatya', email: 'ite24001@rupp.edu.kh', role: 'STUDENT', title: 'Year 4', departmentId: 'ite-fyp', avatar: user?.avatar ?? '', createdAt: new Date().toISOString() },
-                  { id: 'SUP001', name: 'Dr. Sok Dara', email: 'sok.dara@rupp.edu.kh', role: 'SUPERVISOR', title: 'Associate Professor', departmentId: 'ite-fyp', avatar: user?.avatar ?? '', createdAt: new Date().toISOString() },
-                  { id: 'ADM001', name: 'System Administrator', email: 'admin@projectflow.edu', role: 'ADMIN', title: 'Super Admin', departmentId: 'ite-fyp', avatar: user?.avatar ?? '', createdAt: new Date().toISOString() },
-                ].map((u) => (
-                  <UserRow key={u.id} user={u} onProfile={() => navigate('student-profile', { id: u.id })} />
-                ))}
                 {faculty.slice(0, 8).map((u) => (
                   <UserRow key={u.id} user={u} onProfile={() => navigate('student-profile', { id: u.id })} />
                 ))}

@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { requireRole, isServerIdentity, getServerIdentity } from '@/lib/auth-server'
 
 export async function GET(req: NextRequest) {
-  const { searchParams } = new URL(req.url)
-  const userId = searchParams.get('userId')
-  if (!userId) return NextResponse.json({ items: [] })
+  // Requires a real session — no falling back to a client-supplied ?userId=,
+  // which would leak another user's conversation list/previews.
+  const identity = getServerIdentity(req)
+  if (!identity) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
+  const userId = identity.userId
 
   // Fetch all conversations that include this user
   const all = await db.conversation.findMany({ orderBy: { lastMessageAt: 'desc' } })
@@ -20,10 +23,18 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const body = await req.json()
+  const identity = requireRole(req, ['STUDENT', 'SUPERVISOR', 'ADMIN'])
+  if (!isServerIdentity(identity)) return identity
+
+  const body = await req.json().catch(() => ({}))
   const { participants, type = 'DIRECT', title, projectId } = body
   if (!participants || !Array.isArray(participants) || participants.length < 2) {
     return NextResponse.json({ error: 'At least 2 participants required' }, { status: 400 })
+  }
+  // The creator must be one of the participants — no creating conversations
+  // between two other people.
+  if (identity.role !== 'ADMIN' && !participants.some((p: { id?: string }) => p?.id === identity.userId)) {
+    return NextResponse.json({ error: 'You must be a participant in the conversation you create' }, { status: 403 })
   }
 
   // For DIRECT conversations, check if one already exists between these 2 users

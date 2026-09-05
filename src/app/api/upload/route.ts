@@ -3,6 +3,8 @@ import { writeFile, mkdir } from 'fs/promises'
 import { existsSync } from 'fs'
 import path from 'path'
 import { randomUUID } from 'crypto'
+import { requireRole, isServerIdentity } from '@/lib/auth-server'
+import { rateLimit } from '@/lib/rate-limit'
 
 /* ------------------------------------------------------------------ */
 /* File upload endpoint — used by the chat composer (paperclip icon)   */
@@ -40,6 +42,18 @@ function formatFileSize(bytes: number): string {
 }
 
 export async function POST(req: NextRequest) {
+  const identity = requireRole(req, ['STUDENT', 'SUPERVISOR', 'ADMIN'])
+  if (!isServerIdentity(identity)) return identity
+
+  // Cap disk-fill abuse: 20 uploads per user per minute.
+  const limit = rateLimit(`upload:${identity.userId}`, 20, 60_000)
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: 'Too many uploads. Please wait a moment.' },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } }
+    )
+  }
+
   try {
     const contentType = req.headers.get('content-type') || ''
     if (!contentType.includes('multipart/form-data') && !contentType.includes('application/x-www-form-urlencoded')) {

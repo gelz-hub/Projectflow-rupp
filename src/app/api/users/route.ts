@@ -1,16 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { hashPassword } from '@/lib/password'
-import { requireRole, isServerIdentity } from '@/lib/auth-server'
+import { requireRole, isServerIdentity, getServerIdentity } from '@/lib/auth-server'
 
 const ROLE_VALUES = ['STUDENT', 'FACULTY', 'SUPERVISOR', 'ADMIN']
 
 export async function GET(req: NextRequest) {
+  // Directory browsing requires a session — closes an unauthenticated,
+  // uncapped enumeration of every user's email address.
+  const identity = getServerIdentity(req)
+  if (!identity) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
+
   const { searchParams } = new URL(req.url)
   const role = searchParams.get('role')
   const departmentId = searchParams.get('departmentId')
   const supervisorId = searchParams.get('supervisorId')
-  const limit = Number(searchParams.get('limit') || '50')
+  const limit = Math.min(Number(searchParams.get('limit') || '50'), 100)
 
   const where: Record<string, unknown> = {}
   if (role) where.role = role

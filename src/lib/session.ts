@@ -3,7 +3,19 @@ import type { Role } from '@/lib/store'
 
 export const SESSION_COOKIE = 'rupp_session'
 
-const SECRET_STRING = process.env.SESSION_SECRET || 'rupp-projectflow-dev-secret-do-not-use-in-production'
+const DEV_FALLBACK_SECRET = 'rupp-projectflow-dev-secret-do-not-use-in-production'
+
+// In production the app MUST refuse to start with the well-known dev fallback —
+// otherwise anyone who can read this file can forge a session for any role.
+// Local dev keeps the fallback so `bun run dev` works with no setup.
+if (!process.env.SESSION_SECRET && process.env.NODE_ENV === 'production') {
+  throw new Error(
+    'SESSION_SECRET is not set. Refusing to start in production with the insecure dev fallback. ' +
+    'Generate one with `openssl rand -base64 48` and set it in the environment.'
+  )
+}
+
+const SECRET_STRING = process.env.SESSION_SECRET || DEV_FALLBACK_SECRET
 const secretKey = new TextEncoder().encode(SECRET_STRING)
 
 const SHORT_SESSION_SECONDS = 60 * 60 * 24 // 1 day

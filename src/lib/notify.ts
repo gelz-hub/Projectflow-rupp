@@ -1,0 +1,64 @@
+import { db } from '@/lib/db'
+
+/* ------------------------------------------------------------------ */
+/* Server-side helpers that actually WRITE Notification + Activity     */
+/* rows. Before this existed no code path created either, so the bell, */
+/* the notification centre, the dashboard activity feed and the        */
+/* analytics heatmap were all frozen to whatever the seed inserted.    */
+/*                                                                     */
+/* Every call is best-effort: a notification failure must never break  */
+/* the primary action (submitting a report, approving a proposal…),    */
+/* so callers wrap these in try/catch or `.catch(() => {})`.           */
+/* ------------------------------------------------------------------ */
+
+type NotifType = 'MENTION' | 'ASSIGNMENT' | 'COMMENT' | 'APPROVAL' | 'DEADLINE' | 'SYSTEM'
+type NotifPriority = 'URGENT' | 'IMPORTANT' | 'NORMAL'
+
+export async function notify(opts: {
+  recipientId: string | null
+  actorId?: string | null
+  actorName: string
+  actorAvatar?: string | null
+  message: string
+  type: NotifType
+  priority?: NotifPriority
+  link?: string | null
+}) {
+  return db.notification.create({
+    data: {
+      recipientId: opts.recipientId,
+      actorId: opts.actorId ?? null,
+      actorName: opts.actorName,
+      actorAvatar: opts.actorAvatar ?? null,
+      message: opts.message,
+      type: opts.type,
+      priority: opts.priority ?? 'NORMAL',
+      link: opts.link ?? null,
+    },
+  })
+}
+
+type ActivityVerb = 'SUBMITTED' | 'UPLOADED' | 'APPROVED' | 'COMMENTED' | 'REJECTED' | 'SCHEDULED' | 'COMPLETED'
+
+export async function logActivity(opts: {
+  actorId?: string | null
+  actorName: string
+  actorAvatar?: string | null
+  verb: ActivityVerb
+  objectName: string
+  objectLink?: string | null
+  context?: string | null
+}) {
+  return db.activity.create({
+    data: {
+      actorId: opts.actorId ?? null,
+      actorName: opts.actorName,
+      actorAvatar: opts.actorAvatar ?? null,
+      verb: opts.verb,
+      objectName: opts.objectName,
+      objectLink: opts.objectLink ?? null,
+      context: opts.context ?? null,
+      iconType: 'ACTIVITY',
+    },
+  })
+}

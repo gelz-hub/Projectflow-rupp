@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { motion } from 'framer-motion'
 import {
-  Sparkles, ArrowRight, FileText, TrendingUp, MessageSquare, FolderLock,
+  ArrowRight, FileText, TrendingUp, MessageSquare, FolderLock,
   Bell, BarChart3, Check, LayoutDashboard, Circle,
   Building2, MapPin, Globe, Calendar, Users, Award,
 } from 'lucide-react'
@@ -112,7 +112,6 @@ function Hero() {
           <div className="min-w-0">
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: [0,0,0.2,1] }}>
               <span className="saas-badge">
-                <Sparkles className="h-3 w-3" />
                 {TAGLINE}
               </span>
             </motion.div>

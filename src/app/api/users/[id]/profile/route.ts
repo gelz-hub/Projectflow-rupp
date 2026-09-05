@@ -1,10 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { hashPassword, verifyPassword } from '@/lib/password'
+import { requireRole, isServerIdentity } from '@/lib/auth-server'
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const identity = requireRole(req, ['STUDENT', 'SUPERVISOR', 'ADMIN'])
+  if (!isServerIdentity(identity)) return identity
+
   const { id } = await params
-  const body = await req.json()
+
+  // A user may only edit their own profile; an admin may edit anyone's.
+  if (identity.userId !== id && identity.role !== 'ADMIN') {
+    return NextResponse.json({ error: 'You can only edit your own profile' }, { status: 403 })
+  }
+
+  const body = await req.json().catch(() => ({}))
 
   const allowedFields = [
     'name', 'avatar', 'title', 'bio', 'coverImage', 'location',
@@ -25,10 +35,14 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     if (!newPassword || newPassword.length < 6) {
       return NextResponse.json({ error: 'New password must be at least 6 characters' }, { status: 400 })
     }
-    const user = await db.user.findUnique({ where: { id } })
+    const user = await db.user.findUnique({ where: { id }, omit: { password: false } })
     if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 })
-    if (user.password) {
-      if (!currentPassword || !verifyPassword(currentPassword, user.password)) {
+
+    // A user changing their OWN password must prove they know the current one
+    // (or, for an account that has never had one, this is a legitimate first-set).
+    // An admin resetting someone else's password does not need the old one.
+    if (identity.userId === id) {
+      if (user.password && (!currentPassword || !verifyPassword(currentPassword, user.password))) {
         return NextResponse.json({ error: 'Current password is incorrect' }, { status: 401 })
       }
     }
@@ -43,10 +57,10 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     const updated = await db.user.update({
       where: { id },
       data,
-      omit: { password: true },
     })
     return NextResponse.json({ item: updated })
-  } catch {
+  } catch (err) {
+    console.error('[users/profile] PUT failed:', err)
     return NextResponse.json({ error: 'Failed to update profile' }, { status: 500 })
   }
 }

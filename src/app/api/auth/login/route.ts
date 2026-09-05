@@ -2,16 +2,29 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { verifyPassword } from '@/lib/password'
 import { createSessionToken, SESSION_COOKIE } from '@/lib/session'
+import { rateLimit, clientIp } from '@/lib/rate-limit'
 import type { Role } from '@/lib/store'
 
 const LOGIN_CAPABLE_ROLES = ['STUDENT', 'SUPERVISOR', 'ADMIN']
 
 export async function POST(req: NextRequest) {
-  const { email, password, rememberMe } = await req.json()
+  // Blunt brute-force: 10 attempts per IP per minute.
+  const limit = rateLimit(`login:${clientIp(req)}`, 10, 60_000)
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: 'Too many login attempts. Please wait a minute and try again.' },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } }
+    )
+  }
+
+  const { email, password, rememberMe } = await req.json().catch(() => ({}))
   if (!email || !password) {
     return NextResponse.json({ error: 'Email and password are required' }, { status: 400 })
   }
-  const user = await db.user.findUnique({ where: { email: email.toLowerCase().trim() } })
+  const user = await db.user.findUnique({
+    where: { email: email.toLowerCase().trim() },
+    omit: { password: false },
+  })
   if (!user || !user.password || !verifyPassword(password, user.password)) {
     return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 })
   }

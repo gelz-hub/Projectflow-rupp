@@ -46,7 +46,6 @@ import {
   Inbox,
   AtSign,
   Settings2,
-  Sparkles,
   Mail,
   Smartphone,
   Monitor,
@@ -830,12 +829,6 @@ export function NotificationsView() {
                         fill="none"
                         strokeLinecap="round"
                       />
-                      {/* Sparkles */}
-                      <path
-                        d="M72 38l1.5 3 3 1.5-3 1.5-1.5 3-1.5-3-3-1.5 3-1.5 1.5-3Z"
-                        fill="currentColor"
-                        opacity="0.5"
-                      />
                     </svg>
                   }
                   action={
@@ -843,7 +836,6 @@ export function NotificationsView() {
                       onClick={() => navigate('projects')}
                       className="gap-1.5"
                     >
-                      <Sparkles className="h-4 w-4" />
                       Browse projects
                     </Button>
                   }

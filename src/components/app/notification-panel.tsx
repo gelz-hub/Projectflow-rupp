@@ -46,7 +46,7 @@ export function NotificationPanel() {
     await fetch('/api/notifications', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, action: kind }),
+      body: JSON.stringify({ id, action: kind, userId: user?.id }),
     })
     toast.success(kind === 'READ' ? 'Marked as read' : kind === 'DELETE' ? 'Deleted' : 'Archived')
     refetch()

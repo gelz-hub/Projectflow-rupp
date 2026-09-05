@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { requireRole, isServerIdentity } from '@/lib/auth-server'
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ targetId: string }> }) {
   const { targetId } = await params
@@ -21,13 +22,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ targ
 }
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ targetId: string }> }) {
-  const { targetId } = await params
-  const body = await req.json().catch(() => ({}))
-  const followerId = body.followerId || req.headers.get('x-user-id')
+  const identity = requireRole(req, ['STUDENT', 'SUPERVISOR', 'ADMIN'])
+  if (!isServerIdentity(identity)) return identity
 
-  if (!followerId) {
-    return NextResponse.json({ error: 'followerId is required' }, { status: 400 })
-  }
+  const { targetId } = await params
+  // The follower is always the verified session user — never a body field.
+  const followerId = identity.userId
+
   if (followerId === targetId) {
     return NextResponse.json({ error: 'You cannot follow yourself' }, { status: 400 })
   }

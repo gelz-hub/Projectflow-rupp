@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { Sparkles, Github, Twitter, Linkedin, Youtube } from 'lucide-react'
+import { Github, Twitter, Linkedin, Youtube } from 'lucide-react'
 import { useAppStore, type ViewId } from '@/lib/store'
 
 const cols: { title: string; links: { label: string; view?: ViewId; href?: string }[] }[] = [
@@ -52,9 +52,11 @@ export function Footer() {
         <div className="grid gap-10 lg:grid-cols-6">
           <div className="lg:col-span-2">
             <button onClick={() => navigate('landing')} className="flex items-center gap-2 mb-4">
-              <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-primary to-accent text-primary-foreground">
-                <Sparkles className="h-5 w-5" />
-              </div>
+              <img
+                src="/projectflow-logo.png"
+                alt="ProjectFlow"
+                className="h-9 w-9 rounded-xl object-cover"
+              />
               <span className="font-bold text-lg">RUPP ProjectFlow</span>
             </button>
             <p className="text-sm text-muted-foreground max-w-xs">

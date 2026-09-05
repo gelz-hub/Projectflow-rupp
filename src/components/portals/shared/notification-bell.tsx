@@ -11,10 +11,20 @@ export function NotificationBell() {
   const [unread, setUnread] = React.useState(0)
   React.useEffect(() => {
     if (!user?.id) return
-    fetch(`/api/notifications?filter=UNREAD&userId=${user.id}`)
-      .then((r) => r.json())
-      .then((d) => setUnread(d.unreadCount || 0))
-      .catch(() => {})
+    const load = () =>
+      fetch(`/api/notifications?filter=UNREAD&userId=${user.id}`)
+        .then((r) => r.json())
+        .then((d) => setUnread(d.unreadCount || 0))
+        .catch(() => {})
+    load()
+    // Keep the badge live without a socket — cheap poll every 30s, and again
+    // whenever the tab regains focus.
+    const t = setInterval(load, 30_000)
+    window.addEventListener('focus', load)
+    return () => {
+      clearInterval(t)
+      window.removeEventListener('focus', load)
+    }
   }, [user?.id])
   return (
     <Button

@@ -92,6 +92,10 @@ function NewProposalDialog({
     const e: Record<string, string> = {}
     if (!title.trim() || title.trim().length < 5) e.title = 'Title must be at least 5 characters'
     if (!abstract.trim() || abstract.trim().length < 30) e.abstract = 'Abstract must be at least 30 characters'
+    // A proposal can't be submitted for review without a supervisor
+    // (the server rejects SUBMIT on a supervisor-less proposal) — catch it
+    // here so a draft is never created in a state that can't move forward.
+    if (!supervisorId) e.supervisorId = 'Choose a supervisor — a proposal can\'t be submitted for review without one'
     setErrors(e)
     return Object.keys(e).length === 0
   }
@@ -147,14 +151,15 @@ function NewProposalDialog({
             {errors.abstract && <p className="text-xs text-destructive">{errors.abstract}</p>}
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="np-supervisor">Preferred supervisor (optional)</Label>
+            <Label htmlFor="np-supervisor">Supervisor</Label>
             <Select value={supervisorId || '__none'} onValueChange={(v) => setSupervisorId(v === '__none' ? '' : v)}>
-              <SelectTrigger id="np-supervisor" className="w-full"><SelectValue placeholder="None yet" /></SelectTrigger>
+              <SelectTrigger id="np-supervisor" className="w-full" aria-invalid={!!errors.supervisorId}><SelectValue placeholder="Choose a supervisor" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="__none">None yet</SelectItem>
+                <SelectItem value="__none" disabled>Choose a supervisor</SelectItem>
                 {supervisors.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
               </SelectContent>
             </Select>
+            {errors.supervisorId && <p className="text-xs text-destructive">{errors.supervisorId}</p>}
           </div>
         </div>
         <DialogFooter>

@@ -1,7 +1,10 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { requireRole, isServerIdentity } from '@/lib/auth-server'
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const identity = requireRole(req, ['STUDENT', 'SUPERVISOR', 'ADMIN'])
+  if (!isServerIdentity(identity)) return identity
   const [students, projects, departments, publications, events, news, activities, submissions] = await Promise.all([
     db.user.count({ where: { role: 'STUDENT' } }),
     db.project.count(),
@@ -26,10 +29,8 @@ export async function GET() {
     const d = new Date(today)
     d.setDate(d.getDate() - i)
     const dateStr = d.toISOString().slice(0, 10)
-    // Use real activity count, with a small baseline so the heatmap isn't empty
-    const realCount = activityByDate.get(dateStr) || 0
-    const baseline = i % 7 === 0 || i % 7 === 6 ? 0 : 1 // weekends quieter
-    heatmap.push({ date: dateStr, count: realCount + baseline })
+    // Real activity count only — no synthetic baseline.
+    heatmap.push({ date: dateStr, count: activityByDate.get(dateStr) || 0 })
   }
 
   // ── Weekly activity bars (last 12 weeks — aggregate activities + submissions) ──
@@ -43,14 +44,7 @@ export async function GET() {
     const weekSubs = submissions.filter((s) => s.submittedAt >= weekStart && s.submittedAt < weekEnd)
     const commits = weekActs.filter((a) => a.verb === 'UPLOADED' || a.verb === 'SUBMITTED').length
     const reviews = weekActs.filter((a) => a.verb === 'APPROVED' || a.verb === 'REJECTED').length
-    const subs = weekSubs.length
-    // Add a baseline so the chart isn't flat zero
-    weekly.push({
-      week: `W${12 - w}`,
-      commits: commits + Math.floor(15 + (w * 3) % 20),
-      reviews: reviews + Math.floor(5 + (w * 2) % 10),
-      submissions: subs + Math.floor(3 + (w * 1) % 8),
-    })
+    weekly.push({ week: `W${12 - w}`, commits, reviews, submissions: weekSubs.length })
   }
 
   // ── Submission trend (monthly, last 12 months) ──
@@ -61,11 +55,10 @@ export async function GET() {
     const monthEnd = new Date(today.getFullYear(), today.getMonth() - m + 1, 1)
     const monthSubs = submissions.filter((s) => s.submittedAt >= monthDate && s.submittedAt < monthEnd)
     const monthApprovals = monthSubs.filter((s) => s.status === 'APPROVED').length
-    // Baseline + real data
     monthly.push({
       month: monthNames[monthDate.getMonth()],
-      submissions: monthSubs.length + Math.floor(20 + (m * 4) % 25),
-      approvals: monthApprovals + Math.floor(10 + (m * 3) % 20),
+      submissions: monthSubs.length,
+      approvals: monthApprovals,
     })
   }
 
@@ -105,7 +98,7 @@ export async function GET() {
       submissions: submissions.length,
       pendingReviews: pendingSubmissions,
       activeDays,
-      totalDays: 60,
+      totalDays: 365,
     },
     heatmap,
     weekly,

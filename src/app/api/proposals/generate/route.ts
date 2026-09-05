@@ -1,73 +1,63 @@
-import { NextResponse } from 'next/server'
-import { execFileSync } from 'child_process'
+import { NextRequest, NextResponse } from 'next/server'
+import { execFile } from 'child_process'
+import { promisify } from 'util'
 import { readFile, mkdir } from 'fs/promises'
 import { existsSync } from 'fs'
 import path from 'path'
+import { requireRole, isServerIdentity } from '@/lib/auth-server'
 
 /* ------------------------------------------------------------------ */
 /* Proposal DOCX generator endpoint                                    */
+/*   GET /api/proposals/generate → RUPP_ProjectFlow_Proposal.docx      */
+/*                                                                     */
+/* Auth-gated. Runs scripts/generate-proposal.js in a child process    */
+/* asynchronously (execFile, not execFileSync) so a request never      */
+/* blocks the Node event loop. If the script isn't bundled (standalone */
+/* output) it returns 501 instead of a 500.                            */
 /* ------------------------------------------------------------------ */
-/* Runs scripts/generate-proposal.js (which uses the `docx` library to
- * build a full 9-chapter FYP proposal) and returns the generated
- * .docx file as a downloadable attachment.
- *
- *   GET  /api/proposals/generate  → streams RUPP_ProjectFlow_Proposal.docx
- *
- * The script writes to download/RUPP_ProjectFlow_Proposal.docx, then
- * this route reads it and returns it with Content-Disposition: attachment.
- * ------------------------------------------------------------------ */
+
+const pExecFile = promisify(execFile)
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
 const SCRIPT_PATH = path.join(process.cwd(), 'scripts', 'generate-proposal.js')
 const OUTPUT_PATH = path.join(process.cwd(), 'download', 'RUPP_ProjectFlow_Proposal.docx')
-const DOWNLOAD_DIR = path.join(process.cwd(), 'download')
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const identity = requireRole(req, ['STUDENT', 'SUPERVISOR', 'ADMIN'])
+  if (!isServerIdentity(identity)) return identity
+
   try {
-    // Ensure the download directory exists
-    if (!existsSync(DOWNLOAD_DIR)) {
-      await mkdir(DOWNLOAD_DIR, { recursive: true })
-    }
+    await mkdir(path.dirname(OUTPUT_PATH), { recursive: true })
 
-    // Run the generator script (synchronous — takes ~1-2s)
-    // Use bun if available, fall back to node
-    const runner = existsSync(path.join(process.cwd(), 'node_modules', '.bin', 'bun')) ? 'bun' : 'node'
-    execFileSync(runner, [SCRIPT_PATH], {
-      cwd: process.cwd(),
-      timeout: 45000,
-      stdio: ['ignore', 'pipe', 'pipe'],
-      encoding: 'utf-8',
-    })
-
-    // Read the generated file
-    if (!existsSync(OUTPUT_PATH)) {
+    if (!existsSync(SCRIPT_PATH)) {
       return NextResponse.json(
-        { error: 'Proposal generation failed — output file not found.' },
-        { status: 500 }
+        { error: 'The proposal template generator is not available in this deployment.' },
+        { status: 501 }
       )
     }
 
-    const fileBuffer = await readFile(OUTPUT_PATH)
+    // process.execPath is the running Node/Bun binary — always present, no
+    // node_modules/.bin/bun probing.
+    await pExecFile(process.execPath, [SCRIPT_PATH], { cwd: process.cwd(), timeout: 45_000 })
 
-    // Return as a downloadable .docx attachment
-    const filename = 'RUPP_ProjectFlow_Proposal.docx'
-    return new NextResponse(fileBuffer, {
+    if (!existsSync(OUTPUT_PATH)) {
+      return NextResponse.json({ error: 'Generation produced no file.' }, { status: 500 })
+    }
+
+    const fileBuffer = await readFile(OUTPUT_PATH)
+    return new NextResponse(new Uint8Array(fileBuffer), {
       status: 200,
       headers: {
         'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        'Content-Disposition': `attachment; filename="${filename}"`,
+        'Content-Disposition': 'attachment; filename="RUPP_ProjectFlow_Proposal.docx"',
         'Content-Length': fileBuffer.byteLength.toString(),
-        'Cache-Control': 'no-store, no-cache, must-revalidate',
+        'Cache-Control': 'no-store',
       },
     })
   } catch (err) {
     console.error('[proposals/generate] error:', err)
-    const message = err instanceof Error ? err.message : 'Unknown error'
-    return NextResponse.json(
-      { error: 'Failed to generate proposal', description: message },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: 'Failed to generate the proposal document.' }, { status: 500 })
   }
 }

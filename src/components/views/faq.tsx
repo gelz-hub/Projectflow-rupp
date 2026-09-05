@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { motion } from 'framer-motion'
 import {
-  HelpCircle, ArrowRight, Mail, MessageSquare, Sparkles,
+  HelpCircle, ArrowRight, Mail, MessageSquare,
 } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
 import { Button } from '@/components/ui/button'
@@ -183,7 +183,6 @@ export function FaqView() {
           <div className="relative overflow-hidden rounded-3xl liquid-glass-primary p-10 sm:p-16 text-center">
             <div className="absolute -top-20 -right-20 h-64 w-64 rounded-full glass-orb blur-2xl opacity-60 animate-float" />
             <div className="relative max-w-2xl mx-auto">
-              <Sparkles className="h-8 w-8 text-primary mx-auto mb-4" />
               <h2 className="saas-heading">Ready to explore?</h2>
               <p className="mt-4 text-muted-foreground text-lg">
                 Open the dashboard and see everything RUPP ProjectFlow has to offer.

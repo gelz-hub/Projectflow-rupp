@@ -25,7 +25,6 @@ import {
   Link2,
   MapPin,
   Briefcase,
-  Sparkles,
 } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
 import { useFetch } from '@/hooks/use-fetch'
@@ -381,8 +380,12 @@ const FILE_ICON: Record<string, React.ReactNode> = {
 
 /* ---------- Main view ---------- */
 export function ProjectDetailView() {
-  const { params, navigate } = useAppStore()
+  const { params, navigate, user } = useAppStore()
   const id = (params.id as string) || 'p-0'
+  // Mirrors the server-side role gate on PUT/DELETE /api/projects/[id] —
+  // hide actions that would otherwise 403.
+  const canEditProject = user?.role === 'SUPERVISOR' || user?.role === 'ADMIN'
+  const canDeleteProject = user?.role === 'ADMIN'
   const { data, loading, error, refetch } = useFetch<{ item: Project }>(`/api/projects/${id}`, [id])
   const [tab, setTab] = React.useState('overview')
   const [expandedMilestone, setExpandedMilestone] = React.useState<string | null>(null)
@@ -512,7 +515,7 @@ export function ProjectDetailView() {
                   <StatusPill status={p.status} className="backdrop-blur bg-background/90" />
                   {p.featured && (
                     <Badge className="bg-accent text-accent-foreground backdrop-blur">
-                      <Sparkles className="size-3" /> Featured
+                      Featured
                     </Badge>
                   )}
                   {tags.slice(0, 3).map((t, i) => (
@@ -575,24 +578,32 @@ export function ProjectDetailView() {
             <Button variant="outline" size="sm" onClick={() => toast.success('Link copied', { description: 'Share with your team' })}>
               <Share2 className="size-4" /> Share
             </Button>
-            <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
-              <Pencil className="size-4" /> Edit
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" className="size-9" aria-label="More actions">
-                  <MoreHorizontal className="size-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={handleArchive} disabled={archiving}>
-                  {archiving ? 'Working…' : p.archived ? 'Unarchive project' : 'Archive project'}
-                </DropdownMenuItem>
-                <DropdownMenuItem className="text-destructive" onClick={() => setDeleteOpen(true)}>
-                  Delete project
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            {canEditProject && (
+              <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
+                <Pencil className="size-4" /> Edit
+              </Button>
+            )}
+            {(canEditProject || canDeleteProject) && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="icon" className="size-9" aria-label="More actions">
+                    <MoreHorizontal className="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {canEditProject && (
+                    <DropdownMenuItem onClick={handleArchive} disabled={archiving}>
+                      {archiving ? 'Working…' : p.archived ? 'Unarchive project' : 'Archive project'}
+                    </DropdownMenuItem>
+                  )}
+                  {canDeleteProject && (
+                    <DropdownMenuItem className="text-destructive" onClick={() => setDeleteOpen(true)}>
+                      Delete project
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </div>
         </div>
 
