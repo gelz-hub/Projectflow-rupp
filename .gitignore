@@ -38,6 +38,10 @@ yarn-error.log*
 /db/*.db
 /db/*.db-journal
 /prisma/*.db
+/prisma/backup/
+
+# one-off SQLite -> Neon export client (see scripts/migrate-sqlite-to-neon.ts)
+/generated/
 
 # vercel
 .vercel
