@@ -4,13 +4,13 @@
 
 ## Demo Accounts
 
-Seeded by `scripts/seed.ts` — use these for every test below:
+Seeded by `bun run db:seed` (chains the generic seed with `scripts/rupp-demo/seed-db.ts`) — these are the exact accounts the login screen's one-click demo buttons use, matching `README.md`:
 
 | Role | Email | Password |
 |---|---|---|
-| Student | `student@rupp.edu.kh` | `student123` |
-| Supervisor | `supervisor@rupp.edu.kh` | `supervisor123` |
-| Admin | `admin@rupp.edu.kh` | `admin123` |
+| Student | `ite24001@rupp.edu.kh` | `student24001` |
+| Supervisor | `sok.dara@rupp.edu.kh` | `supervisor001` |
+| Admin | `admin@projectflow.edu` | `admin123` |
 
 ## Prerequisites
 
@@ -18,7 +18,7 @@ Seeded by `scripts/seed.ts` — use these for every test below:
 bun install
 bun run db:generate
 bun run db:push
-bun run scripts/seed.ts     # populates demo data — only needed on a fresh/empty database
+bun run db:seed               # populates demo data (generic + RUPP demo accounts) — only needed on a fresh/empty database
 bun run dev                  # http://localhost:3000
 ```
 

@@ -37,6 +37,8 @@ erDiagram
     Project ||--o{ CalendarEvent : "scoped by (by projectId, unenforced)"
     Conversation ||--o{ Message : "contains (by conversationId, unenforced)"
     Project ||--o{ Submission : "tracked in (by projectId, unenforced)"
+    User ||--o{ Proposal : "authors (by studentId, unenforced)"
+    Proposal ||--o{ ProposalReview : "reviewed via (by proposalId, ENFORCED @relation, cascade delete)"
 
     User {
         string id PK
@@ -251,6 +253,34 @@ erDiagram
         datetime reviewedAt
         datetime createdAt
         datetime updatedAt
+    }
+    Proposal {
+        string id PK
+        string studentId
+        string studentName
+        string studentAvatar
+        string title
+        string abstract
+        string projectId
+        string departmentId
+        string supervisorId
+        string adminReviewerId "final-stage reviewer; folded in from removed Coordinator role"
+        string fileUrl
+        string fileName
+        string stage "DRAFT|SUBMITTED|SUPERVISOR_REVIEW|ADMIN_REVIEW|APPROVED|REJECTED"
+        datetime submittedAt
+        datetime createdAt
+        datetime updatedAt
+    }
+    ProposalReview {
+        string id PK
+        string proposalId FK "@relation to Proposal, onDelete Cascade"
+        string stage "stage the proposal moved to"
+        string action "SUBMIT|SUPERVISOR_APPROVE|SUPERVISOR_REJECT|ADMIN_APPROVE|ADMIN_REJECT"
+        string reviewerId
+        string reviewerName
+        string comment
+        datetime createdAt
     }
 ```
 
