@@ -250,6 +250,12 @@ Most routes return `{ item: {...} }` (single) or `{ items: [...] }` (collection)
 - **Response**: `200 { item: Meeting }` (`duration` defaults 60, `status: 'SCHEDULED'`, `notes/attachments/actionItems` start null).
 - **Errors**: `400` missing title/date/location.
 
+### `/api/meetings/requests` — server-enforced (STUDENT and SUPERVISOR)
+- `GET`: your open requests, and for a student the `supervisors` they can ask. `GET /api/meetings` never returns requests.
+- `POST` (student): `{ supervisorId, title, date, duration, location }`. One open request per supervisor (`409`).
+- `PATCH /[id]`: `{ action: 'ACCEPT', date }` by the person who has to answer, where `date` is the time they saw; `{ action: 'PROPOSE', date, duration, location }`; `{ action: 'DECLINE', reason? }` by the supervisor. `409` if the request just changed.
+- `DELETE /[id]` (student): take the request back.
+
 ### `GET /api/meetings/[id]`
 - **Purpose**: meeting detail page.
 - **Auth**: None. **Validation**: existence only.
@@ -391,10 +397,10 @@ This section covers two genuinely distinct features that happen to share a name:
 - **Response**: `200 { item: Proposal }`.
 - **Errors**: `401` no session; `403` wrong role or not the assigned supervisor/owner; `400` invalid action or wrong current stage; `404` not found; `409` someone decided at the same moment.
 
-### `POST /api/proposals/[id]/remind` — server-enforced (ADMIN only)
+### `POST /api/proposals/[id]/remind` — server-enforced (the owning STUDENT, or ADMIN)
 - **Purpose**: notify the assigned supervisor that a proposal is waiting for their decision.
 - **Response**: `200 { ok: true }`.
-- **Errors**: `401` no session; `403` not an admin; `400` not waiting, or no supervisor; `404` not found; `409` already reminded in the last 24 hours.
+- **Errors**: `401` no session; `403` a supervisor; `400` not waiting, or no supervisor; `404` not found, or another student's proposal; `409` too early: a student waits 3 days after sending and after each reminder, an admin 24 hours after their last one.
 
 ### `GET /api/proposals/generate`
 - **Purpose**: generate and download a 9-chapter `.docx` project proposal (Dashboard "Proposal" button). `dynamic = 'force-dynamic'`, `maxDuration = 60`.

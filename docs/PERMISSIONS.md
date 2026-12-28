@@ -53,7 +53,7 @@ Dashboard, News & Updates (+ detail), Gallery, Faculties, Students (+ profile), 
 - **Team and scoring** (server-enforced, only for projects they supervise): choose solo or team, the students, and one shared score or a score for each student; save a draft score, publish it, and publish changes. No other role can do this.
 
 ### Restricted actions
-- **Server-enforced**: cannot send proposal reminders (403); cannot create a user or content (403); cannot assign a student's supervisor (403).
+- **Server-enforced**: can remind the supervisor only about their own waiting proposal, every 3 days; can ask only their own supervisor for a meeting, and cannot accept their own request; cannot create a user or content (403); cannot assign a student's supervisor (403).
 - **UI-only**: cannot see **My Projects** or the **Admin Panel** in the sidebar. The Calendar's "Global" event toggle is gated to `isAdmin` client-side — the API itself still accepts `visibility: 'GLOBAL'` from any authenticated caller.
 
 ---
@@ -68,7 +68,7 @@ Dashboard, News & Updates (+ detail), Gallery, Faculties, Students (+ profile), 
 - **Admin Panel** (`AdminView`): view platform-wide stats; view the full Registered Users list across all roles; tabs for Users / Supervisors / Proposals / Faculties / Content / System.
   - **Users tab**: the "Add user" dialog (`POST /api/users`, server-enforced ADMIN-only).
   - **Supervisors tab** (formerly the Coordinator role's "Assign Supervisors"): assign or unassign a student's supervisor (`PATCH /api/users/[id]`, server-enforced ADMIN-only, validates the target is a real SUPERVISOR/ADMIN).
-  - **Proposals tab** (formerly the Coordinator role's final-stage review): view proposals waiting for a supervisor and send that supervisor a reminder (`POST /api/proposals/[id]/remind`, server-enforced ADMIN-only, once per 24 hours). Admins cannot approve or reject a proposal, choose a team, or give a score. They can read a score after it is published.
+  - **Proposals tab** (formerly the Coordinator role's final-stage review): view proposals waiting for a supervisor and send that supervisor a reminder (`POST /api/proposals/[id]/remind`, once per 24 hours for admins). Admins cannot approve or reject a proposal, choose a team, or give a score. They can read a score after it is published.
   - **Content tab**: the "Create content" dialog (`POST /api/contents`, server-enforced ADMIN-only).
 - Create GLOBAL-visibility calendar events via the Calendar UI's admin-only "Global" toggle (client-side gate only — the API itself still accepts `visibility: 'GLOBAL'` from any authenticated caller).
 

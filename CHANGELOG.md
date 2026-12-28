@@ -6,6 +6,11 @@ All notable changes to ProjectFlow are recorded here, most recent first. This fi
 
 ## [Unreleased]
 
+### Added: student reminders and meeting requests (2026-12-29)
+- A student can remind their supervisor about a waiting proposal, every 3 days. Reminders appear in the proposal history.
+- A student asks their supervisor for a meeting. The supervisor accepts, suggests another time or says no, and it becomes a meeting only when both agree.
+- Students can plan a meeting directly only with other students.
+
 ### Added: solo or team projects, and supervisor scoring (2026-12-29)
 - To approve a proposal, the supervisor chooses solo or team, the students, and one shared score or a score for each student. Approval creates the project, so students can no longer create one themselves.
 - The project page has a Score tab. The project's supervisor saves a draft or publishes. Each student sees only their own published score, and admins can read published scores.
