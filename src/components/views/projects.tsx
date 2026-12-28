@@ -74,6 +74,7 @@ interface Project {
   supervisorAvatar?: string | null
   departmentId?: string | null
   teamMembers?: string | null
+  supervisorId?: string | null
   tags?: string | null
   featured?: boolean
 }
@@ -432,6 +433,11 @@ export function ProjectsView() {
         return { ...prev, [fromCol]: arrayMove(arr, oldIdx, newIdx) }
       })
     } else {
+      // A supervisor can only change the projects they supervise.
+      if (user?.role === 'SUPERVISOR' && items.find((p) => p.id === activeId)?.supervisorId !== user.id) {
+        toast.error('You can only change projects you supervise')
+        return
+      }
       setKanbanItems((prev) => {
         const fromArr = [...prev[fromCol]]
         const toArr = [...prev[toCol]]
@@ -537,12 +543,14 @@ export function ProjectsView() {
         <EmptyState
           icon={<FolderKanban className="size-16" />}
           title="No projects found"
-          description="Try adjusting your search or filters, or create a new project to get started."
+          description="Try adjusting your search or filters."
           action={
             <div className="flex items-center gap-2">
-              <Button onClick={() => setCreateOpen(true)}>
-                <Plus className="size-4" /> New project
-              </Button>
+              {canEditProjects && (
+                <Button onClick={() => setCreateOpen(true)}>
+                  <Plus className="size-4" /> New project
+                </Button>
+              )}
               <Button variant="outline" onClick={() => navigate('dashboard')}>
                 <ArrowRight className="size-4" /> Back to Dashboard
               </Button>

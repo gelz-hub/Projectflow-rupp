@@ -17,7 +17,8 @@ Dashboard, News & Updates (+ detail), Gallery, Faculties (Departments, + detail)
 - Log in / log out — backed by a real signed session cookie (see `SECURITY.md` §1, §4), with an optional "remember me" (30-day session vs. 1-day default).
 - View the personalized Dashboard (weather, quote, activity feed, upcoming events, project progress).
 - Browse and read News, Gallery, Department directory, Student/Faculty directory.
-- View any project's detail page; create, edit, archive/unarchive, and delete projects via the same `ProjectFormDialog`/delete-confirmation flow available to every role (server enforces duplicate-title prevention; does **not** yet restrict mutation to a project's assigned supervisor).
+- View any project's detail page. Students cannot create or edit projects (server-enforced): their project is created when the supervisor approves their proposal.
+- See their own published score on their project's Score tab, never a draft or a teammate's score (server-enforced).
 - View Analytics (global, not filtered to "my own" data — the Analytics endpoint returns platform-wide aggregates for every role).
 - View and interact with the Calendar (create/edit/delete PERSONAL events; view GLOBAL and, if applicable, FACULTY events).
 - View and schedule Meetings; view meeting detail, save notes, toggle action items.
@@ -48,7 +49,8 @@ Dashboard, News & Updates (+ detail), Gallery, Faculties, Students (+ profile), 
 - **Review Queue** (server-enforced role, not yet server-enforced ownership): `PATCH /api/submissions` requires SUPERVISOR/ADMIN, but does not yet check that the specific submission's `supervisorId` matches the caller — the UI only shows a supervisor their own queue, but a different supervisor's client could still act on someone else's submission via a direct call.
 - **My Students**: view the roster of students whose `User.supervisorId` points to them; view each student's linked projects; send messages/schedule reviews from that roster.
 - **Proposals**: view/act on any proposal at the `SUPERVISOR_REVIEW` stage where they are the assigned supervisor (server-enforced — `SUPERVISOR_APPROVE`/`SUPERVISOR_REJECT` require the caller's verified id to match `Proposal.supervisorId`). The decision is final; no admin step follows.
-- Create/edit/delete/archive any project, same as any role (the API does not yet restrict project mutation to a project's assigned supervisor).
+- Create a project, and edit or archive the projects they supervise (server-enforced).
+- **Team and scoring** (server-enforced, only for projects they supervise): choose solo or team, the students, and one shared score or a score for each student; save a draft score, publish it, and publish changes. No other role can do this.
 
 ### Restricted actions
 - **Server-enforced**: cannot send proposal reminders (403); cannot create a user or content (403); cannot assign a student's supervisor (403).
@@ -66,7 +68,7 @@ Dashboard, News & Updates (+ detail), Gallery, Faculties, Students (+ profile), 
 - **Admin Panel** (`AdminView`): view platform-wide stats; view the full Registered Users list across all roles; tabs for Users / Supervisors / Proposals / Faculties / Content / System.
   - **Users tab**: the "Add user" dialog (`POST /api/users`, server-enforced ADMIN-only).
   - **Supervisors tab** (formerly the Coordinator role's "Assign Supervisors"): assign or unassign a student's supervisor (`PATCH /api/users/[id]`, server-enforced ADMIN-only, validates the target is a real SUPERVISOR/ADMIN).
-  - **Proposals tab** (formerly the Coordinator role's final-stage review): view proposals waiting for a supervisor and send that supervisor a reminder (`POST /api/proposals/[id]/remind`, server-enforced ADMIN-only, once per 24 hours). Admins cannot approve or reject a proposal.
+  - **Proposals tab** (formerly the Coordinator role's final-stage review): view proposals waiting for a supervisor and send that supervisor a reminder (`POST /api/proposals/[id]/remind`, server-enforced ADMIN-only, once per 24 hours). Admins cannot approve or reject a proposal, choose a team, or give a score. They can read a score after it is published.
   - **Content tab**: the "Create content" dialog (`POST /api/contents`, server-enforced ADMIN-only).
 - Create GLOBAL-visibility calendar events via the Calendar UI's admin-only "Global" toggle (client-side gate only — the API itself still accepts `visibility: 'GLOBAL'` from any authenticated caller).
 

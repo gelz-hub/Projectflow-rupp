@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireRole, isServerIdentity, getServerIdentity } from '@/lib/auth-server'
 import { notify } from '@/lib/notify'
+import { replaceTeam, resolveTeam, teamColumns, TX_OPTIONS, type ResolvedTeam } from '@/lib/project-team'
+import { defaultCover } from '@/lib/project-cover'
+import type { TeamSetup } from '@/lib/scoring'
 import { PROPOSAL_TRANSITIONS, normalizeStage, storedStagesFor, type ProposalAction } from '@/lib/proposal-workflow'
 
 /* ------------------------------------------------------------------ */
@@ -10,6 +13,22 @@ import { PROPOSAL_TRANSITIONS, normalizeStage, storedStagesFor, type ProposalAct
 /* DELETE /api/proposals/[id]    — delete a DRAFT (student, own only)  */
 /* PATCH  /api/proposals/[id]    — stage transitions (see actions)     */
 /* ------------------------------------------------------------------ */
+
+/**
+ * The project this proposal already belongs to, if approving it should update
+ * that project instead of creating one. The link comes from the student, so it
+ * only counts when the project has the same supervisor and that student on it.
+ */
+async function findLinkedProject(proposal: { projectId: string | null; studentId: string; supervisorId: string | null }) {
+  if (!proposal.projectId || !proposal.supervisorId) return null
+  return db.project.findFirst({
+    where: { id: proposal.projectId, supervisorId: proposal.supervisorId, members: { some: { studentId: proposal.studentId } } },
+    select: {
+      id: true, title: true, teamType: true, scoringMode: true, deadline: true,
+      members: { select: { student: { select: { id: true, name: true, avatar: true } } }, orderBy: { createdAt: 'asc' } },
+    },
+  })
+}
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const identity = getServerIdentity(req)
@@ -29,7 +48,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const supervisor = item.supervisorId
     ? await db.user.findUnique({ where: { id: item.supervisorId }, select: { name: true } })
     : null
+  const project = await findLinkedProject(item)
   return NextResponse.json({
+    project: project && { ...project, members: project.members.map((m) => m.student) },
     item: { ...item, stage: normalizeStage(item.stage), supervisorName: supervisor?.name ?? null },
     reviews,
   })
@@ -100,7 +121,14 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   const { id } = await params
   const body = await req.json().catch(() => ({}))
-  const { action, comment } = body as { action?: ProposalAction; comment?: string }
+  const { action, comment, team, deadline } = body as {
+    action?: ProposalAction
+    comment?: string
+    /** Approval only: solo or team, the students, and how a team is scored. */
+    team?: Partial<TeamSetup>
+    /** Approval only, when a new project is created: YYYY-MM-DD. */
+    deadline?: string
+  }
 
   if (!action || !Object.hasOwn(PROPOSAL_TRANSITIONS, action)) {
     return NextResponse.json({ error: 'invalid action' }, { status: 400 })
@@ -130,6 +158,32 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: 'You are not the assigned supervisor for this proposal' }, { status: 403 })
   }
 
+  // Approving turns the proposal into a project, so the supervisor has to say
+  // who works on it and when it is due.
+  let approval: { team: ResolvedTeam; projectId: string | null; deadline: Date | null; departmentId: string | null } | null = null
+  if (action === 'SUPERVISOR_APPROVE') {
+    if (Array.isArray(team?.memberIds) && !team.memberIds.includes(existing.studentId)) {
+      return NextResponse.json({ error: 'The student who wrote the proposal must be on the project' }, { status: 400 })
+    }
+    const resolved = await resolveTeam(team)
+    if ('error' in resolved) return NextResponse.json({ error: resolved.error }, { status: 400 })
+    const linked = await findLinkedProject(existing)
+    let due: Date | null = null
+    if (!linked) {
+      due = new Date(deadline ?? '')
+      if (isNaN(due.getTime()) || due.getTime() <= Date.now()) {
+        return NextResponse.json({ error: 'Choose a project deadline in the future' }, { status: 400 })
+      }
+    }
+    const student = await db.user.findUnique({ where: { id: existing.studentId }, select: { departmentId: true } })
+    approval = {
+      team: resolved,
+      projectId: linked?.id ?? null,
+      deadline: due,
+      departmentId: existing.departmentId ?? student?.departmentId ?? null,
+    }
+  }
+
   // The reviewer name is taken from the verified session, never the request body,
   // so the ProposalReview audit trail can't be spoofed.
   const reviewer = await db.user.findUnique({ where: { id: identity.userId } })
@@ -146,6 +200,25 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       data,
     })
     if (count === 0) return null
+    if (approval?.projectId) {
+      await replaceTeam(tx, approval.projectId, approval.team)
+    } else if (approval) {
+      const project = await tx.project.create({
+        data: {
+          title: existing.title,
+          description: existing.abstract,
+          coverImage: defaultCover(existing.title),
+          deadline: approval.deadline!,
+          supervisorId: identity.userId,
+          supervisorName: reviewerName,
+          supervisorAvatar: reviewer?.avatar ?? null,
+          departmentId: approval.departmentId,
+          ...teamColumns(approval.team),
+          members: { create: approval.team.students.map((s) => ({ studentId: s.id })) },
+        },
+      })
+      await tx.proposal.update({ where: { id }, data: { projectId: project.id } })
+    }
     await tx.proposalReview.create({
       data: {
         proposalId: id,
@@ -157,7 +230,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       },
     })
     return tx.proposal.findUnique({ where: { id } })
-  })
+  }, TX_OPTIONS)
   if (!item) {
     return NextResponse.json({ error: 'This proposal was already decided. Refresh to see the result.' }, { status: 409 })
   }
@@ -179,6 +252,12 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     } else {
       const decision = action === 'SUPERVISOR_APPROVE' ? 'approved' : 'rejected'
       await notify({ ...base, recipientId: existing.studentId, message: `${decision} your proposal "${existing.title}"` })
+      const teammates = approval?.team.students.filter((s) => s.id !== existing.studentId) ?? []
+      await Promise.all(
+        teammates.map((s) =>
+          notify({ ...base, type: 'ASSIGNMENT', link: '/my-projects', recipientId: s.id, message: `added you to the project "${existing.title}"` })
+        )
+      )
     }
   } catch (err) {
     console.error('[proposals] notify failed:', err)

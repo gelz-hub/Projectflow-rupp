@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { motion } from 'framer-motion'
 import {
-  FolderKanban, Upload, FileText,
+  FolderKanban, Upload, FileText, Award,
   Calendar,
 } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
@@ -20,22 +20,13 @@ interface Project {
   id: string; title: string; description: string; coverImage: string
   status: string; progress: number; deadline: string
   supervisorId: string | null; supervisorName: string; supervisorAvatar: string
-  departmentId: string; teamMembers: string; tags: string
+  departmentId: string; teamType: string; tags: string
 }
 
 export function MyProjectsView() {
   const { user, navigate } = useAppStore()
-  const { data, loading } = useFetch<{ items: Project[] }>('/api/projects?limit=50')
-  // Filter projects where the current user is a team member (matched by name)
-  const myProjects = (data?.items ?? []).filter((p) => {
-    if (!user) return false
-    try {
-      const members = JSON.parse(p.teamMembers || '[]') as Array<{ name?: string }>
-      return members.some((m) => m.name === user.name)
-    } catch {
-      return false
-    }
-  })
+  const { data, loading } = useFetch<{ items: Project[] }>('/api/projects?mine=true&limit=50')
+  const myProjects = data?.items ?? []
 
   const stats = {
     total: myProjects.length,
@@ -102,7 +93,7 @@ export function MyProjectsView() {
 
                   <div className="flex items-center gap-2 mb-3">
                     <Avatar className="h-6 w-6"><AvatarImage src={p.supervisorAvatar} /><AvatarFallback>{p.supervisorName[0]}</AvatarFallback></Avatar>
-                    <span className="text-xs text-muted-foreground">Supervised by <span className="font-medium text-foreground">{p.supervisorName}</span></span>
+                    <span className="text-xs text-muted-foreground">Supervised by <span className="font-medium text-foreground">{p.supervisorName}</span>, {p.teamType === 'TEAM' ? 'team project' : 'solo project'}</span>
                   </div>
 
                   <div className="grid sm:grid-cols-3 gap-3 text-xs">
@@ -157,6 +148,9 @@ export function MyProjectsView() {
                     </Button>
                     <Button size="sm" variant="outline" onClick={() => navigate('project-detail', { id: p.id })}>
                       <FileText className="h-3.5 w-3.5 mr-1" /> View details
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => navigate('project-detail', { id: p.id, tab: 'score' })}>
+                      <Award className="h-3.5 w-3.5 mr-1" /> View score
                     </Button>
                     <Button size="sm" variant="ghost" onClick={() => navigate('meetings')}>
                       <Calendar className="h-3.5 w-3.5 mr-1" /> Request meeting

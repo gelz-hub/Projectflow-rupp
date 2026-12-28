@@ -15,12 +15,14 @@ export async function GET(req: NextRequest) {
   const role = searchParams.get('role')
   const departmentId = searchParams.get('departmentId')
   const supervisorId = searchParams.get('supervisorId')
+  const q = searchParams.get('q')?.trim()
   const limit = Math.min(Number(searchParams.get('limit') || '50'), 100)
 
   const where: Record<string, unknown> = {}
   if (role) where.role = role
   if (departmentId) where.departmentId = departmentId
   if (supervisorId) where.supervisorId = supervisorId
+  if (q) where.name = { contains: q, mode: 'insensitive' }
 
   const items = await db.user.findMany({ where, take: limit, orderBy: { name: 'asc' }, omit: { password: true } })
   return NextResponse.json({ items })

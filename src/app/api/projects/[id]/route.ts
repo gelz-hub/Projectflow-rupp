@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireRole, isServerIdentity } from '@/lib/auth-server'
+import { getMembers } from '@/lib/project-team'
 
 const STATUS_VALUES = ['IN_PROGRESS', 'UNDER_REVIEW', 'COMPLETED', 'OVERDUE']
 
@@ -8,12 +9,12 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const { id } = await params
   const item = await db.project.findUnique({ where: { id } })
   if (!item) return NextResponse.json({ error: 'not found' }, { status: 404 })
-  return NextResponse.json({ item })
+  return NextResponse.json({ item, members: await getMembers(id) })
 }
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  // Editing the shared project registry (status, deadline, team, supervisor…)
-  // is a staff action. Students work through My Projects / proposals / weekly
+  // Editing the shared project registry (status, deadline, supervisor…) is a
+  // staff action. The team has its own route, for the supervisor only. Students work through My Projects / proposals / weekly
   // reports, which are scoped to them individually.
   const identity = requireRole(req, ['SUPERVISOR', 'ADMIN'])
   if (!isServerIdentity(identity)) return identity
@@ -29,7 +30,6 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     deadline,
     supervisorId,
     departmentId,
-    teamMembers,
     tags,
     featured,
     archived,
@@ -42,7 +42,6 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     deadline?: string
     supervisorId?: string
     departmentId?: string | null
-    teamMembers?: { name: string; avatar: string }[]
     tags?: string[]
     featured?: boolean
     archived?: boolean
@@ -50,6 +49,11 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
   const existing = await db.project.findUnique({ where: { id } })
   if (!existing) return NextResponse.json({ error: 'not found' }, { status: 404 })
+  // Otherwise any supervisor could make themselves this project's supervisor
+  // and then score it.
+  if (identity.role === 'SUPERVISOR' && existing.supervisorId !== identity.userId) {
+    return NextResponse.json({ error: 'You can only edit projects you supervise' }, { status: 403 })
+  }
 
   if (title !== undefined && !title.trim()) {
     return NextResponse.json({ error: 'title cannot be empty' }, { status: 400 })
@@ -103,9 +107,6 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     data.departmentId = departmentId || null
   }
 
-  if (teamMembers !== undefined) {
-    data.teamMembers = teamMembers.length ? JSON.stringify(teamMembers) : null
-  }
   if (tags !== undefined) {
     data.tags = tags.length ? JSON.stringify(tags) : null
   }

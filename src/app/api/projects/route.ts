@@ -1,24 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireRole, isServerIdentity } from '@/lib/auth-server'
+import { requireRole, isServerIdentity, getServerIdentity } from '@/lib/auth-server'
+import { defaultCover } from '@/lib/project-cover'
 
 const STATUS_VALUES = ['IN_PROGRESS', 'UNDER_REVIEW', 'COMPLETED', 'OVERDUE']
-
-const DEFAULT_COVERS = [
-  '1522202176988-66273c2fd55f',
-  '1517245386807-bb43f82c33c4',
-  '1454165804606-c3d57bc86b40',
-  '1518770660439-4636190af475',
-  '1531497865144-0464ef8fb9a9',
-  '1451187580459-43490279c0fa',
-]
-
-function defaultCover(seed: string) {
-  let hash = 0
-  for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0
-  const id = DEFAULT_COVERS[hash % DEFAULT_COVERS.length]
-  return `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1200&h=750&q=80`
-}
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
@@ -32,6 +17,13 @@ export async function GET(req: NextRequest) {
   const where: Record<string, unknown> = {}
   if (status) where.status = status
   if (featured === 'true') where.featured = true
+  // ?mine=true — the projects the signed-in person works on or supervises.
+  if (searchParams.get('mine') === 'true') {
+    const identity = getServerIdentity(req)
+    if (!identity) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
+    if (identity.role === 'STUDENT') where.members = { some: { studentId: identity.userId } }
+    else where.supervisorId = identity.userId
+  }
   where.archived = archived === 'true' ? true : false
   if (q) {
     where.OR = [
@@ -53,7 +45,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const identity = requireRole(req, ['STUDENT', 'SUPERVISOR', 'ADMIN'])
+  // A student's project starts from an approved proposal, never from here.
+  // The team is chosen by the supervisor with PUT /api/projects/[id]/team.
+  const identity = requireRole(req, ['SUPERVISOR', 'ADMIN'])
   if (!isServerIdentity(identity)) return identity
 
   const body = await req.json().catch(() => ({}))
@@ -64,7 +58,6 @@ export async function POST(req: NextRequest) {
     deadline,
     supervisorId,
     departmentId,
-    teamMembers,
     tags,
     status,
     progress,
@@ -76,7 +69,6 @@ export async function POST(req: NextRequest) {
     deadline?: string
     supervisorId?: string
     departmentId?: string | null
-    teamMembers?: { name: string; avatar: string }[]
     tags?: string[]
     status?: string
     progress?: number
@@ -126,7 +118,6 @@ export async function POST(req: NextRequest) {
       supervisorName: supervisor.name,
       supervisorAvatar: supervisor.avatar || null,
       departmentId: departmentId || null,
-      teamMembers: teamMembers && teamMembers.length ? JSON.stringify(teamMembers) : null,
       tags: tags && tags.length ? JSON.stringify(tags) : null,
       featured: !!featured,
     },

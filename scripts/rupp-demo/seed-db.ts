@@ -5,6 +5,7 @@
 
 import { db } from '../../src/lib/db'
 import { hashPassword } from '../../src/lib/password'
+import { linkProjectMembers } from '../link-project-members'
 import * as demo from './data'
 
 async function main() {
@@ -32,6 +33,7 @@ async function main() {
   }
 
   for (const p of demo.projects) await db.project.create({ data: p as any })
+  await linkProjectMembers(demo.projects)
   for (const p of demo.proposals) await db.proposal.create({ data: p as any })
   for (const r of demo.proposalReviews) await db.proposalReview.create({ data: r as any })
   for (const s of demo.submissions) await db.submission.create({ data: s as any })

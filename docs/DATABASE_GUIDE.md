@@ -17,10 +17,11 @@ datasource db {
 
 ## 2. Schema Design Philosophy
 
-**No `@relation` fields exist anywhere in this schema.** Every cross-model reference (`departmentId`, `supervisorId`, `authorId`, `contentId`, `conversationId`, `projectId`, etc.) is a plain, unconstrained `String`/`String?` column — not a Prisma relation, and not a database-level foreign key. This is a deliberate simplicity tradeoff for a project at this scale, not an oversight to "fix" reflexively:
+**Most references are not `@relation` fields.** The exceptions are `ProposalReview`, `ProjectMember`, `ProjectScore` and `ScoreEntry`, which use real foreign keys. Every other cross-model reference (`departmentId`, `supervisorId`, `authorId`, `contentId`, `conversationId`, `projectId`, etc.) is a plain, unconstrained `String`/`String?` column — not a Prisma relation, and not a database-level foreign key. This is a deliberate simplicity tradeoff for a project at this scale, not an oversight to "fix" reflexively:
 
 - Referential integrity (does this `supervisorId` actually point to a real user?) is enforced, where it's enforced at all, **in the API layer** by an explicit `findUnique` existence check before use — not by the database. See `API_GUIDE.md` for exactly which routes do this and which don't.
 - One-to-many-shaped data that doesn't need relational querying is stored as a **JSON string in a single column** rather than a child table: `teamMembers`, `tags` (Project), `participants`, `agenda`, `attachments`, `actionItems` (Meeting), `participants` (Conversation), `skills`, `languages` (User), `gallery`, `tags` (Content). These are always read through the shared `parseJson<T>(value, fallback)` helper (`src/lib/utils.ts`) to safely handle malformed/empty data — never a bare `JSON.parse()`.
+- `Project.teamMembers` is only a display copy of names and avatars. `ProjectMember` decides who is on a project; `src/lib/project-team.ts` writes both together.
 
 ## 3. Entity-Relationship Diagram
 
@@ -39,6 +40,13 @@ erDiagram
     Project ||--o{ Submission : "tracked in (by projectId, unenforced)"
     User ||--o{ Proposal : "authors (by studentId, unenforced)"
     Proposal ||--o{ ProposalReview : "reviewed via (by proposalId, ENFORCED @relation, cascade delete)"
+
+    Project ||--o{ ProjectMember : "has (by projectId, ENFORCED, cascade delete)"
+    User ||--o{ ProjectMember : "works on (by studentId, ENFORCED, cascade delete)"
+    Project ||--o| ProjectScore : "is scored by (by projectId, ENFORCED, unique, cascade delete)"
+    User ||--o{ ProjectScore : "gives (by scoredById, ENFORCED, set null)"
+    ProjectScore ||--o{ ScoreEntry : "consists of (by scoreId, ENFORCED, cascade delete)"
+    User ||--o{ ScoreEntry : "receives (by studentId, ENFORCED, null = whole team)"
 
     User {
         string id PK
@@ -115,8 +123,38 @@ erDiagram
         string teamMembers "JSON string"
         string tags "JSON string"
         boolean featured
+        string teamType "SOLO|TEAM"
+        string scoringMode "SHARED|INDIVIDUAL"
         datetime createdAt
         datetime updatedAt
+    }
+    ProjectMember {
+        string id PK
+        string projectId FK
+        string studentId FK
+        datetime createdAt
+    }
+    ProjectScore {
+        string id PK
+        string projectId FK "unique: one score sheet per project"
+        string mode "SHARED|INDIVIDUAL"
+        string message
+        string scoredById FK
+        string scoredByName
+        datetime publishedAt "null = draft"
+        datetime createdAt
+        datetime updatedAt
+    }
+    ScoreEntry {
+        string id PK
+        string scoreId FK
+        string studentId FK "null = whole team"
+        string part
+        string label "copied from SCORE_PARTS"
+        float maxPoints "copied from SCORE_PARTS"
+        float points
+        string comment
+        int position
     }
     GalleryImage {
         string id PK
@@ -286,7 +324,7 @@ erDiagram
 
 ## 4. Prisma Models — Reference Table
 
-17 models total, all with `id String @id @default(cuid())` primary keys (except none use auto-increment ints):
+20 models total, all with `id String @id @default(cuid())` primary keys (except none use auto-increment ints):
 
 | Model | Purpose | Notable constraints |
 |---|---|---|
@@ -294,6 +332,9 @@ erDiagram
 | `Department` | RUPP's 8 faculties/institutes | `slug` unique — routes look up by `id` OR `slug` since seed data uses slug as the FK value elsewhere. |
 | `Content` | News/announcements/events/research/etc. | `slug` unique. Powers both `news.tsx`/`news-detail.tsx` and the Events/Gallery-adjacent content types. |
 | `Project` | Final-year projects | No unique constraints beyond `id`. `supervisorId` should reference a real `User` (API-enforced, not DB-enforced). `archived` (added this pass) soft-hides a project from the default `GET` list without deleting it. API-enforced duplicate-title prevention among non-archived projects. |
+| `ProjectMember` | The students on a project (many-to-many between `Project` and `User`) | `@@unique([projectId, studentId])`; real foreign keys. |
+| `ProjectScore` | The score sheet of a project (one-to-one) | `projectId` unique. `publishedAt` is null while it is a draft only the supervisor can see. |
+| `ScoreEntry` | Points for one part of a score | `studentId` is null when the team shares the score. Label and maximum are copied in, so changing the parts never changes an old score. |
 | `GalleryImage` | Photo gallery | Simple, no FK-shaped fields at all. |
 | `Notification` | In-app notification feed | `recipientId` is used for per-user scoping — `null` = global broadcast, a real user id = personal (see `API_GUIDE.md`). |
 | `Activity` | Activity feed entries (dashboard, analytics) | Append-only log shape; no update/delete route exists for it. |
@@ -303,10 +344,10 @@ erDiagram
 | `Testimonial` | Landing-page testimonials | Read-only from the API's perspective — no POST/PUT/DELETE route exists for this model. |
 | `Conversation` | Direct/group message threads | `participants` JSON drives all membership logic (no join table). |
 | `Message` | Individual chat messages | Plain `conversationId` string link, no relation. |
-| `Follow` | Social follow graph | `@@unique([followerId, followingId])` is the **only** composite unique constraint in the entire schema. |
+| `Follow` | Social follow graph | `@@unique([followerId, followingId])` is one of two composite unique constraints; the other is on `ProjectMember`. |
 | `Submission` | Weekly reports / defense requests / final reports (and a legacy, unused `PROJECT_PROPOSAL` type label) | The model the Review Queue workflow is built on; `supervisorId` here is what actually determines whose queue a submission appears in. Kept separate from `Proposal` below rather than overloaded, since the two have genuinely different shapes. |
 | `Proposal` | Multi-stage project-proposal workflow | `stage` drives the `DRAFT → SUBMITTED/SUPERVISOR_REVIEW → ADMIN_REVIEW → APPROVED\|REJECTED` machine, enforced server-side (see `API_GUIDE.md`). `studentId`/`supervisorId`/`adminReviewerId`/`departmentId`/`projectId` are all plain unconstrained string FKs, same convention as the rest of the schema. (`adminReviewerId` was originally `coordinatorId`, filled by a dedicated Coordinator role's final-stage review; renamed when that role was removed — see `worklog.md`.) |
-| `ProposalReview` | Audit trail for every `Proposal` stage transition (added this pass) | `@relation` to `Proposal` with `onDelete: Cascade` — the **only** real Prisma relation (not a plain string FK) anywhere in this schema. One row per transition (`SUBMIT`, `SUPERVISOR_APPROVE`, etc.), so the timeline shown in the UI is a direct read of this table, not reconstructed from `Proposal`'s current state alone. |
+| `ProposalReview` | Audit trail for every `Proposal` stage transition (added this pass) | `@relation` to `Proposal` with `onDelete: Cascade`. One row per transition (`SUBMIT`, `SUPERVISOR_APPROVE`, etc.), so the timeline shown in the UI is a direct read of this table, not reconstructed from `Proposal`'s current state alone. |
 
 ## 5. CRUD / Relationship Matrix
 

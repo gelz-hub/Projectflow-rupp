@@ -304,30 +304,46 @@ Most routes return `{ item: {...} }` (single) or `{ items: [...] }` (collection)
 - **Purpose**: list projects for the Projects grid/Kanban view, Featured Strip, and My Projects filtering.
 - **Auth**: None.
 - **Validation**: none required.
-- **Request**: query `status?`, `featured?` ('true'), `q?` (title/description search), `archived?` ('true' to include only archived — default excludes archived projects), `limit?` (default 50, max 100), `page?` (default 1).
+- **Request**: query `status?`, `featured?` ('true'), `q?` (title/description search), `archived?` ('true' to include only archived — default excludes archived projects), `mine?` ('true': the signed-in student's or supervisor's own projects, 401 without a session), `limit?` (default 50, max 100), `page?` (default 1).
 - **Response**: `200 { items: Project[], total, page, limit, totalPages }`, `createdAt desc`. (Note: the current `projects.tsx` UI still filters/searches client-side over the full fetched list rather than using `q`/`page` — both exist server-side for future use and are exercised by tests/direct callers, but no UI currently sends them.)
 
 ### `POST /api/projects`
-- **Purpose**: create a new project (`ProjectFormDialog`, create mode).
-- **Auth**: requires a valid session (any role).
+- **Purpose**: create a new project (`ProjectFormDialog`, create mode). A student's project is created by approving their proposal instead.
+- **Auth**: SUPERVISOR or ADMIN (403 otherwise).
 - **Validation**: `title`, `description`, `deadline`, `supervisorId` all required and non-empty (400 with a listing message). `deadline` must parse to a valid date (400 otherwise). `supervisorId` must reference a real `User` (400 "supervisor not found" if not) — server re-resolves `supervisorName`/`supervisorAvatar` from that user, never trusting client-supplied values for them. `departmentId`, if given, must reference a real `Department` (400 otherwise). `status` validated against the 4 allowed values (defaults to `IN_PROGRESS` if invalid/absent). `progress` clamped to 0–100. **A project with the exact same title as an existing non-archived project is rejected with 409.**
-- **Request**: `{ title, description, coverImage?, deadline, supervisorId, departmentId?, teamMembers?: {name,avatar}[], tags?: string[], status?, progress?, featured? }`.
+- **Request**: `{ title, description, coverImage?, deadline, supervisorId, departmentId?, tags?: string[], status?, progress?, featured? }`.
 - **Response**: `201 { item: Project }`. If no `coverImage` given, one is deterministically derived from a hash of the title against a fixed pool of Unsplash photo IDs.
 - **Errors**: `401` no session; `400` missing required field(s), invalid deadline, supervisor/department not found; `409` duplicate title.
 
 ### `GET /api/projects/[id]`
 - **Purpose**: project detail page.
 - **Auth**: None. **Validation**: existence only.
-- **Response**: `200 { item: Project }`.
+- **Response**: `200 { item: Project, members: {id,name,avatar}[] }`.
 - **Errors**: `404` not found.
 
 ### `PUT /api/projects/[id]`
 - **Purpose**: edit a project (`ProjectFormDialog`, edit mode), including archiving/unarchiving.
-- **Auth**: requires a valid session (any role — no ownership/assigned-supervisor check yet, see `PERMISSIONS.md`).
+- **Auth**: ADMIN, or the project's own supervisor (403 otherwise).
 - **Validation**: existence check (404). Any provided field is validated the same way as POST: `title`/`description` can't be empty strings if provided; renaming to a title that duplicates another non-archived project is rejected with 409; `status` must be valid if provided; `progress` must be 0–100 if provided; `deadline` must parse if provided; `supervisorId`/`departmentId` must reference real rows if provided (re-resolving name/avatar server-side for supervisor).
-- **Request**: any subset of `{ status, progress, title, description, coverImage, deadline, supervisorId, departmentId, teamMembers, tags, featured, archived }`.
+- **Request**: any subset of `{ status, progress, title, description, coverImage, deadline, supervisorId, departmentId, tags, featured, archived }`.
 - **Response**: `200 { item: Project }`.
 - **Errors**: `401` no session; `404` not found; `400` field-specific validation failures; `409` duplicate title.
+
+### `PUT /api/projects/[id]/team` — server-enforced (the project's supervisor only)
+- **Purpose**: choose solo or team, the students, and how a team is scored.
+- **Request**: `{ teamType: 'SOLO'|'TEAM', memberIds: string[], scoringMode: 'SHARED'|'INDIVIDUAL' }`. Solo needs exactly one student, a team at least two. `scoringMode` is ignored for solo.
+- **Response**: `200 { item: Project }`.
+- **Errors**: `401` no session; `403` not this project's supervisor; `400` invalid team; `404` not found.
+
+### `GET /api/projects/[id]/score`
+- **Purpose**: read the score. The project's supervisor sees the sheet, including a draft. A student on the project sees their own score (or the shared one) after it is published, never a teammate's. An admin sees the published sheet. Everybody else gets 403.
+- **Response**: `200 { project, members, canScore, score }`. `score` is `null` when there is nothing this person may see.
+
+### `PUT /api/projects/[id]/score` — server-enforced (the project's supervisor only)
+- **Purpose**: save a draft or publish. The parts and maximum points come from `SCORE_PARTS` in `src/lib/scoring.ts`. They are examples, not RUPP's official criteria; edit that list to change them.
+- **Request**: `{ mode: 'SHARED'|'INDIVIDUAL', message?, publish: boolean, entries: { studentId: string|null, part, points: number|null, comment? }[] }`. `studentId` is `null` for a shared score. A draft may have gaps; publishing needs every part.
+- **Response**: `200 { ok: true, published }`. Publishing notifies every member.
+- **Errors**: `401`; `403` not this project's supervisor; `400` points missing or out of range, or no students; `404`; `409` saving a draft over a published score.
 
 ### `DELETE /api/projects/[id]`
 - **Purpose**: permanently delete a project (with a confirmation dialog in the UI). For a reversible alternative, use `PUT … { archived: true }` instead.
@@ -357,7 +373,7 @@ This section covers two genuinely distinct features that happen to share a name:
 
 ### `GET /api/proposals/[id]`
 - **Purpose**: full detail + the complete, ordered `ProposalReview` timeline.
-- **Response**: `200 { item: Proposal, reviews: ProposalReview[] }`.
+- **Response**: `200 { item: Proposal, project, reviews: ProposalReview[] }`. `project` is the project this proposal belongs to, or `null`.
 - **Errors**: `404` not found.
 
 ### `PUT /api/proposals/[id]` — server-enforced (STUDENT, owner + DRAFT only)
@@ -371,7 +387,7 @@ This section covers two genuinely distinct features that happen to share a name:
 
 ### `PATCH /api/proposals/[id]` — server-enforced (role + stage transition table)
 - **Purpose**: every stage transition. `action` must be one of `SUBMIT | SUPERVISOR_APPROVE | SUPERVISOR_REJECT`; each maps to a required *current* stage and required role(s) — an action is rejected with 400 if the proposal isn't currently in the matching stage. `SUBMIT` additionally requires the caller to be the proposal's own student; `SUPERVISOR_*` actions require the caller to be the proposal's assigned `supervisorId`. The supervisor's decision is final: there is no admin step. Every successful transition writes the new stage **and** a `ProposalReview` audit row in a single `db.$transaction`, so the timeline can never desync from the current stage.
-- **Request**: `{ action, comment? }`.
+- **Request**: `{ action, comment?, team?, deadline? }`. `SUPERVISOR_APPROVE` needs `team` (same shape as `PUT /api/projects/[id]/team`, and it must include the proposal's author). It creates the project, with `deadline` (`YYYY-MM-DD`, in the future), or updates the team if the proposal already belongs to one of this supervisor's projects.
 - **Response**: `200 { item: Proposal }`.
 - **Errors**: `401` no session; `403` wrong role or not the assigned supervisor/owner; `400` invalid action or wrong current stage; `404` not found; `409` someone decided at the same moment.
 

@@ -2,15 +2,13 @@
 
 import * as React from 'react'
 import { toast } from 'sonner'
-import { Loader2, Plus, Save, Search } from 'lucide-react'
+import { Loader2, Plus, Save } from 'lucide-react'
 import { useFetch } from '@/hooks/use-fetch'
 import { parseJson } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 import {
   Dialog,
   DialogContent,
@@ -28,10 +26,6 @@ import {
 } from '@/components/ui/select'
 
 /* ---------- types ---------- */
-interface TeamMember {
-  name: string
-  avatar: string
-}
 export interface ProjectFormData {
   id: string
   title: string
@@ -43,7 +37,6 @@ export interface ProjectFormData {
   supervisorId?: string | null
   supervisorName: string
   departmentId?: string | null
-  teamMembers?: string | null
   tags?: string | null
   featured?: boolean
 }
@@ -71,10 +64,6 @@ function toDateInputValue(iso: string) {
   return d.toISOString().slice(0, 10)
 }
 
-function initials(name: string) {
-  return name.split(' ').map((p) => p[0]).slice(0, 2).join('')
-}
-
 export function ProjectFormDialog({
   open,
   onOpenChange,
@@ -97,18 +86,14 @@ export function ProjectFormDialog({
   const [supervisorId, setSupervisorId] = React.useState('')
   const [departmentId, setDepartmentId] = React.useState('')
   const [tagsInput, setTagsInput] = React.useState('')
-  const [memberSearch, setMemberSearch] = React.useState('')
-  const [selectedMembers, setSelectedMembers] = React.useState<Record<string, TeamMember>>({})
   const [saving, setSaving] = React.useState(false)
   const [errors, setErrors] = React.useState<Record<string, string>>({})
 
   const { data: supervisorsData } = useFetch<{ items: UserRow[] }>(open ? '/api/users?role=SUPERVISOR' : null, [open])
   const { data: facultyData } = useFetch<{ items: UserRow[] }>(open ? '/api/users?role=FACULTY' : null, [open])
-  const { data: studentsData } = useFetch<{ items: UserRow[] }>(open ? '/api/users?role=STUDENT' : null, [open])
   const { data: deptsData } = useFetch<{ items: DeptRow[] }>(open ? '/api/departments' : null, [open])
 
   const supervisors = [...(supervisorsData?.items ?? []), ...(facultyData?.items ?? [])]
-  const students = studentsData?.items ?? []
   const departments = deptsData?.items ?? []
 
   // Reset / hydrate form whenever the dialog opens
@@ -125,10 +110,6 @@ export function ProjectFormDialog({
       setSupervisorId(project.supervisorId || '')
       setDepartmentId(project.departmentId || '')
       setTagsInput(parseJson<string[]>(project.tags, []).join(', '))
-      const members = parseJson<TeamMember[]>(project.teamMembers, [])
-      const byName: Record<string, TeamMember> = {}
-      for (const m of members) byName[m.name] = m
-      setSelectedMembers(byName)
     } else {
       setTitle('')
       setDescription('')
@@ -139,19 +120,8 @@ export function ProjectFormDialog({
       setSupervisorId('')
       setDepartmentId('')
       setTagsInput('')
-      setSelectedMembers({})
     }
-    setMemberSearch('')
   }, [open, mode, project])
-
-  function toggleMember(u: UserRow) {
-    setSelectedMembers((prev) => {
-      const next = { ...prev }
-      if (next[u.name]) delete next[u.name]
-      else next[u.name] = { name: u.name, avatar: u.avatar || '' }
-      return next
-    })
-  }
 
   function validate() {
     const e: Record<string, string> = {}
@@ -176,7 +146,6 @@ export function ProjectFormDialog({
       .split(',')
       .map((t) => t.trim())
       .filter(Boolean)
-    const teamMembers = Object.values(selectedMembers)
 
     const payload = {
       title: title.trim(),
@@ -187,7 +156,6 @@ export function ProjectFormDialog({
       progress: Number(progress),
       supervisorId,
       departmentId: departmentId || null,
-      teamMembers,
       tags,
     }
 
@@ -214,11 +182,6 @@ export function ProjectFormDialog({
     }
   }
 
-  const filteredStudents = students.filter((s) =>
-    !memberSearch || s.name.toLowerCase().includes(memberSearch.toLowerCase())
-  )
-  const selectedList = Object.values(selectedMembers)
-
   return (
     <Dialog open={open} onOpenChange={(v) => !saving && onOpenChange(v)}>
       <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto scrollbar-thin">
@@ -226,8 +189,8 @@ export function ProjectFormDialog({
           <DialogTitle>{mode === 'create' ? 'Create a new project' : 'Edit project'}</DialogTitle>
           <DialogDescription>
             {mode === 'create'
-              ? 'Set up a new research project with a supervisor, deadline, and team.'
-              : 'Update the project details, status, and team.'}
+              ? 'Set the supervisor and deadline. The supervisor then chooses the students on the project page.'
+              : 'Update the project details and status.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -358,49 +321,6 @@ export function ProjectFormDialog({
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <Label>Team members (optional)</Label>
-            {selectedList.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 mb-1">
-                {selectedList.map((m) => (
-                  <span key={m.name} className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-xs">
-                    {m.name}
-                  </span>
-                ))}
-              </div>
-            )}
-            <div className="relative">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-              <Input
-                placeholder="Search students to add…"
-                value={memberSearch}
-                onChange={(e) => setMemberSearch(e.target.value)}
-                className="pl-8 h-8 text-sm"
-              />
-            </div>
-            <div className="max-h-40 overflow-y-auto scrollbar-thin rounded-md border divide-y">
-              {filteredStudents.length === 0 ? (
-                <div className="p-3 text-xs text-muted-foreground text-center">No students found</div>
-              ) : (
-                filteredStudents.map((s) => (
-                  <label
-                    key={s.id}
-                    className="flex items-center gap-2 px-3 py-2 text-sm cursor-pointer hover:bg-muted/50"
-                  >
-                    <Checkbox
-                      checked={!!selectedMembers[s.name]}
-                      onCheckedChange={() => toggleMember(s)}
-                    />
-                    <Avatar className="size-6">
-                      {s.avatar && <AvatarImage src={s.avatar} alt={s.name} />}
-                      <AvatarFallback className="text-[9px]">{initials(s.name)}</AvatarFallback>
-                    </Avatar>
-                    <span className="truncate">{s.name}</span>
-                  </label>
-                ))
-              )}
-            </div>
-          </div>
         </div>
 
         <DialogFooter>

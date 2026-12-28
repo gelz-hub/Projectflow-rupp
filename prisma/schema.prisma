@@ -29,6 +29,10 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
+  projectMemberships ProjectMember[]
+  scoreEntries       ScoreEntry[]
+  scoresGiven        ProjectScore[]
+
   @@index([role])
   @@index([departmentId])
   @@index([supervisorId])
@@ -95,14 +99,73 @@ model Project {
   tags             String?
   featured         Boolean  @default(false)
   archived         Boolean  @default(false)
+  /// SOLO | TEAM, chosen by the project's supervisor.
+  teamType         String   @default("SOLO")
+  /// SHARED (one score for the team) | INDIVIDUAL (a score for each student).
+  scoringMode      String   @default("SHARED")
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
+
+  members ProjectMember[]
+  score   ProjectScore?
 
   @@index([supervisorId])
   @@index([departmentId])
   @@index([status])
   @@index([featured])
   @@index([archived])
+}
+
+/// The students on a project (many-to-many between Project and User).
+/// Project.teamMembers keeps a display copy of names and avatars.
+model ProjectMember {
+  id        String   @id @default(cuid())
+  projectId String
+  studentId String
+  createdAt DateTime @default(now())
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  student   User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, studentId])
+  @@index([studentId])
+}
+
+/// One score sheet per project. Students and admins see it once publishedAt is set.
+model ProjectScore {
+  id           String       @id @default(cuid())
+  projectId    String       @unique
+  mode         String
+  message      String?
+  scoredById   String?
+  scoredByName String
+  publishedAt  DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  scoredBy     User?        @relation(fields: [scoredById], references: [id], onDelete: SetNull)
+  entries      ScoreEntry[]
+
+  @@index([scoredById])
+}
+
+/// Points for one part. studentId is null when the whole team shares the score.
+/// label and maxPoints are copied in, so changing the parts later never
+/// changes a score that was already given.
+model ScoreEntry {
+  id        String       @id @default(cuid())
+  scoreId   String
+  studentId String?
+  part      String
+  label     String
+  maxPoints Float
+  points    Float?
+  comment   String?
+  position  Int
+  score     ProjectScore @relation(fields: [scoreId], references: [id], onDelete: Cascade)
+  student   User?        @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([scoreId])
+  @@index([studentId])
 }
 
 model GalleryImage {

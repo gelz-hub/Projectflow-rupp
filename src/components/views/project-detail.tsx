@@ -62,6 +62,9 @@ import {
 } from '@/components/ui/alert-dialog'
 import { cn, parseJson } from '@/lib/utils'
 import { ProjectFormDialog } from '@/components/views/project-form-dialog'
+import { ProjectScore } from '@/components/project/project-score'
+import { TeamDialog } from '@/components/project/team-dialog'
+import type { Member, ScoringMode, TeamType } from '@/lib/scoring'
 import { format, formatDistanceToNow, differenceInDays } from 'date-fns'
 
 /* ---------- helpers ---------- */
@@ -82,6 +85,8 @@ interface Project {
   supervisorAvatar?: string | null
   departmentId?: string | null
   teamMembers?: string | null
+  teamType: TeamType
+  scoringMode: ScoringMode
   tags?: string | null
   featured?: boolean
   archived?: boolean
@@ -382,12 +387,15 @@ const FILE_ICON: Record<string, React.ReactNode> = {
 export function ProjectDetailView() {
   const { params, navigate, user } = useAppStore()
   const id = (params.id as string) || 'p-0'
-  // Mirrors the server-side role gate on PUT/DELETE /api/projects/[id] —
-  // hide actions that would otherwise 403.
-  const canEditProject = user?.role === 'SUPERVISOR' || user?.role === 'ADMIN'
   const canDeleteProject = user?.role === 'ADMIN'
-  const { data, loading, error, refetch } = useFetch<{ item: Project }>(`/api/projects/${id}`, [id])
-  const [tab, setTab] = React.useState('overview')
+  const { data, loading, error, refetch } = useFetch<{ item: Project; members: Member[] }>(`/api/projects/${id}`, [id])
+  // These mirror the server's checks, to hide what would otherwise be refused.
+  const isProjectSupervisor = user?.role === 'SUPERVISOR' && data?.item?.supervisorId === user.id
+  const canEditProject = user?.role === 'ADMIN' || isProjectSupervisor
+  const canSeeScore = user?.role === 'ADMIN' || isProjectSupervisor || !!data?.members?.some((m) => m.id === user?.id)
+  const [chosenTab, setTab] = React.useState((params.tab as string) || 'overview')
+  const tab = chosenTab === 'score' && !canSeeScore ? 'overview' : chosenTab
+  const [teamOpen, setTeamOpen] = React.useState(false)
   const [expandedMilestone, setExpandedMilestone] = React.useState<string | null>(null)
   const [commentInput, setCommentInput] = React.useState('')
   const [editOpen, setEditOpen] = React.useState(false)
@@ -614,6 +622,7 @@ export function ProjectDetailView() {
             <TabsTrigger value="timeline" className="text-xs">Timeline</TabsTrigger>
             <TabsTrigger value="files" className="text-xs">Files</TabsTrigger>
             <TabsTrigger value="discussion" className="text-xs">Discussion</TabsTrigger>
+            {canSeeScore && <TabsTrigger value="score" className="text-xs">Score</TabsTrigger>}
           </TabsList>
 
           {/* Overview tab */}
@@ -698,8 +707,16 @@ export function ProjectDetailView() {
                 {/* Team members */}
                 <Card>
                   <CardHeader>
-                    <CardTitle className="text-base">Team Members</CardTitle>
-                    <CardDescription>{members.length} contributors</CardDescription>
+                    <CardTitle className="text-base">{p.teamType === 'TEAM' ? 'Team project' : 'Solo project'}</CardTitle>
+                    <CardDescription>
+                      {members.length === 0 ? 'No students yet' : members.length === 1 ? '1 student' : `${members.length} students`}
+                      {p.teamType === 'TEAM' && (p.scoringMode === 'SHARED' ? ', one score for the team' : ', a score for each student')}
+                    </CardDescription>
+                    {isProjectSupervisor && (
+                      <Button variant="outline" size="sm" className="mt-2 w-fit" onClick={() => setTeamOpen(true)}>
+                        <Users className="size-4" /> Change team and scoring
+                      </Button>
+                    )}
                   </CardHeader>
                   <CardContent className="space-y-3 max-h-72 overflow-y-auto scrollbar-thin">
                     {members.map((m, i) => (
@@ -764,6 +781,17 @@ export function ProjectDetailView() {
               </div>
             </div>
           </TabsContent>
+
+          {/* Score tab */}
+          {canSeeScore && (
+            <TabsContent value="score" className="mt-6">
+              <ProjectScore
+                key={`${p.teamType}:${data.members.map((m) => m.id).join()}`}
+                projectId={p.id}
+                onEditTeam={() => setTeamOpen(true)}
+              />
+            </TabsContent>
+          )}
 
           {/* Timeline tab */}
           <TabsContent value="timeline" className="mt-6">
@@ -933,6 +961,16 @@ export function ProjectDetailView() {
         project={p}
         onSaved={() => refetch()}
       />
+
+      {isProjectSupervisor && teamOpen && (
+        <TeamDialog
+          projectId={p.id}
+          initial={{ teamType: p.teamType, scoringMode: p.scoringMode, members: data.members }}
+          open={teamOpen}
+          onOpenChange={setTeamOpen}
+          onSaved={refetch}
+        />
+      )}
 
       <AlertDialog open={deleteOpen} onOpenChange={(v) => !deleting && setDeleteOpen(v)}>
         <AlertDialogContent>

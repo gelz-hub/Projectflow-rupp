@@ -21,6 +21,7 @@
 | My Students | ⛔ | ✅ | ⛔ | ✅ Full — roster filtered by `User.supervisorId` |
 | Messages | ✅ | ✅ | ✅ | ✅ Full — text, voice notes, file attachments; optional real-time layer degrades gracefully to HTTP |
 | Admin Panel | ⛔ | ⛔ | ✅ | ✅ Full — user list/stats are real and live; tabs for Users / Supervisors / Proposals / Faculties / Content / System. "Add user"/"Create content" dialogs and the Supervisors/Proposals tabs are all server-enforced ADMIN-only. System tab's platform-health metrics remain illustrative/hardcoded (no real monitoring backend) |
+| Team and scoring (approval form + Project Detail → Score tab) | ✅ | ✅ | ✅ | ✅ Full — the project's supervisor chooses solo or team and gives scores; students read their own published score; admins read published scores |
 | Project Detail → Discussion tab | ✅ | ✅ | ✅ | 🔴 Honest placeholder — no schema/endpoint exists; shows "coming in a future update" empty state by design, not a bug |
 | Project Detail → Files tab | ✅ | ✅ | ✅ | 🔴 Honest placeholder — same as above |
 | Self profile edit (Edit Profile dialog) | ✅ (own profile only) | ✅ (own profile only) | ✅ (own profile only) | ✅ Works, but the underlying API has no ownership check (see `PERMISSIONS.md`) |

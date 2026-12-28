@@ -8,16 +8,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   if (!item) return NextResponse.json({ error: 'not found' }, { status: 404 })
 
   // Fetch projects where this user is a team member OR is the supervisor
-  const allProjects = await db.project.findMany()
-  const projects = allProjects.filter((p) => {
-    if (p.supervisorId === id) return true
-    try {
-      const members = JSON.parse(p.teamMembers || '[]') as Array<{ name?: string }>
-      // Match by name since teamMembers stores names, not IDs
-      return members.some((m) => m.name === item.name)
-    } catch {
-      return false
-    }
+  const projects = await db.project.findMany({
+    where: { OR: [{ supervisorId: id }, { members: { some: { studentId: id } } }] },
   })
 
   // Fetch supervisor info if the user has a supervisorId

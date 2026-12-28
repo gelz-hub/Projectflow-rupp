@@ -1,6 +1,7 @@
 
 import { db } from '../src/lib/db'
 import { hashPassword } from '../src/lib/password'
+import { linkProjectMembers } from './link-project-members'
 
 const img = (q: string, w = 1200, h = 800) =>
   `https://images.unsplash.com/photo-${q}?auto=format&fit=crop&w=${w}&h=${h}&q=80`
@@ -576,6 +577,7 @@ async function main() {
   for (const u of users) await db.user.create({ data: { ...u, password: u.password ? hashPassword(u.password) : u.password } })
   for (const c of contents) await db.content.create({ data: c })
   for (const p of projects) await db.project.create({ data: p })
+  await linkProjectMembers(projects)
   for (const g of gallery) await db.galleryImage.create({ data: g })
   for (const n of notifications) await db.notification.create({ data: n })
   for (const a of activities) await db.activity.create({ data: a })

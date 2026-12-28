@@ -6,6 +6,13 @@ All notable changes to ProjectFlow are recorded here, most recent first. This fi
 
 ## [Unreleased]
 
+### Added: solo or team projects, and supervisor scoring (2026-12-29)
+- To approve a proposal, the supervisor chooses solo or team, the students, and one shared score or a score for each student. Approval creates the project, so students can no longer create one themselves.
+- The project page has a Score tab. The project's supervisor saves a draft or publishes. Each student sees only their own published score, and admins can read published scores.
+- The score parts (report, working product, presentation, teamwork) are examples. Change them in `src/lib/scoring.ts`.
+- Project members are now a real table (`ProjectMember`), filled from the existing names by the migration. My Projects and profiles use it.
+- Supervisors can only edit the projects they supervise. The team moved from the project form to the project page.
+
 ### Changed: supervisor-only proposal approval (2026-12-29)
 - The supervisor's decision on a proposal is final. The admin approval stage and its `ADMIN_APPROVE`/`ADMIN_REJECT` actions are gone, and the student is notified as soon as the supervisor decides.
 - Admins see proposals waiting for supervisors and can send a reminder, at most once a day per proposal.

@@ -5,7 +5,7 @@ import { motion } from 'framer-motion'
 import { toast } from 'sonner'
 import {
   FileText, Loader2, CheckCircle2, XCircle, Send, Upload, Paperclip,
-  ArrowLeft, AlertCircle, Clock,
+  ArrowLeft, AlertCircle, Clock, FolderKanban,
 } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -17,7 +17,9 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { EmptyState } from '@/components/ui-shared'
 import { ProposalReminderButton } from '@/components/proposal-reminder-button'
+import { TeamSetupFields, teamPayload, type TeamDraft } from '@/components/project/team-setup-fields'
 import { useFetch } from '@/hooks/use-fetch'
+import { teamSetupProblem, type Member, type ScoringMode, type TeamSetup, type TeamType } from '@/lib/scoring'
 import { PROPOSAL_ACTION_LABELS, PROPOSAL_STAGE_COLORS, PROPOSAL_STAGE_LABELS, waitingLabel } from '@/lib/proposal-workflow'
 import { format, formatDistanceToNow } from 'date-fns'
 
@@ -38,6 +40,15 @@ interface Proposal {
   updatedAt: string
 }
 
+/** The project this proposal belongs to, once there is one. */
+interface LinkedProject {
+  id: string
+  title: string
+  teamType: TeamType
+  scoringMode: ScoringMode
+  members: Member[]
+}
+
 interface ProposalReview {
   id: string
   stage: string
@@ -51,23 +62,31 @@ interface ProposalReview {
 export function ProposalDetailView() {
   const { user, params, navigate } = useAppStore()
   const id = params.id
-  const { data, loading, error, refetch } = useFetch<{ item: Proposal; reviews: ProposalReview[] }>(id ? `/api/proposals/${id}` : null, [id])
+  const { data, loading, error, refetch } = useFetch<{ item: Proposal; project: LinkedProject | null; reviews: ProposalReview[] }>(id ? `/api/proposals/${id}` : null, [id])
 
   const [title, setTitle] = React.useState('')
   const [abstract, setAbstract] = React.useState('')
   const [comment, setComment] = React.useState('')
+  const [team, setTeam] = React.useState<TeamDraft>({ teamType: null, scoringMode: null, members: [] })
+  const [deadline, setDeadline] = React.useState('')
   const [saving, setSaving] = React.useState(false)
   const [uploading, setUploading] = React.useState(false)
   const [acting, setActing] = React.useState<string | null>(null)
   const fileInputRef = React.useRef<HTMLInputElement>(null)
 
   const proposal = data?.item
+  const project = data?.project ?? null
   const reviews = data?.reviews ?? []
 
   React.useEffect(() => {
     if (proposal) {
       setTitle(proposal.title)
       setAbstract(proposal.abstract)
+      setTeam({
+        teamType: null,
+        scoringMode: null,
+        members: [{ id: proposal.studentId, name: proposal.studentName, avatar: proposal.studentAvatar }],
+      })
     }
   }, [proposal])
 
@@ -156,12 +175,25 @@ export function ProposalDetailView() {
   }
 
   async function runAction(action: string) {
+    const approving = action === 'SUPERVISOR_APPROVE'
+    const teamChoice = teamPayload(team)
+    if (approving) {
+      const problem = teamSetupProblem(teamChoice as Partial<TeamSetup>) ?? (!project && !deadline ? 'Choose the project deadline' : null)
+      if (problem) {
+        toast.error(problem)
+        return
+      }
+    }
     setActing(action)
     try {
       const res = await fetch(`/api/proposals/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, comment: comment.trim() || undefined }),
+        body: JSON.stringify({
+          action,
+          comment: comment.trim() || undefined,
+          ...(approving && { team: teamChoice, deadline: project ? undefined : deadline }),
+        }),
       })
       const json = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(json?.error || 'Action failed')
@@ -255,9 +287,33 @@ export function ProposalDetailView() {
             </div>
           )}
 
+          {proposal.stage === 'APPROVED' && project && (
+            <div className="pt-3 border-t flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground">
+                {project.teamType === 'TEAM' ? 'Team' : 'Solo'} project: {project.members.map((m) => m.name).join(', ')}
+              </p>
+              <Button size="sm" variant="outline" onClick={() => navigate('project-detail', { id: project.id })}>
+                <FolderKanban className="h-3.5 w-3.5 mr-1" /> Open project
+              </Button>
+            </div>
+          )}
+
           {canDecide && (
             <div className="pt-3 border-t space-y-3">
-              <p className="text-sm text-muted-foreground">Your decision is final. The student is told right away.</p>
+              <p className="text-sm text-muted-foreground">
+                Your decision is final. The student is told right away. To approve, choose who works on the project. You can change the team and the scoring later.
+              </p>
+              <TeamSetupFields
+                value={team}
+                onChange={setTeam}
+                owner={{ id: proposal.studentId, name: proposal.studentName, avatar: proposal.studentAvatar }}
+              />
+              {!project && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="pd-deadline">Project deadline</Label>
+                  <Input id="pd-deadline" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className="sm:max-w-52" />
+                </div>
+              )}
               <div className="space-y-1.5">
                 <Label htmlFor="pd-comment">Review comment (optional)</Label>
                 <Textarea id="pd-comment" value={comment} onChange={(e) => setComment(e.target.value)} rows={3} placeholder="Feedback for the student…" />
