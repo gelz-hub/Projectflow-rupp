@@ -6,6 +6,12 @@ All notable changes to ProjectFlow are recorded here, most recent first. This fi
 
 ## [Unreleased]
 
+### Added: Telegram notifications (2026-12-29)
+- A person can connect their own Telegram in Settings and gets their ProjectFlow notifications there. They can disconnect in Settings or send /stop to the bot. Nobody else is messaged.
+- A daily job makes and sends deadline reminders, so people who never open ProjectFlow get them too.
+- A supervisor is told once when a proposal has waited 5 days, in the app and in Telegram.
+- Notifications no longer contain the reason a supervisor gives for saying no to a meeting. It is shown in Meetings.
+
 ### Added: student reminders and meeting requests (2026-12-29)
 - A student can remind their supervisor about a waiting proposal, every 3 days. Reminders appear in the proposal history.
 - A student asks their supervisor for a meeting. The supervisor accepts, suggests another time or says no, and it becomes a meeting only when both agree.

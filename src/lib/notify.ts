@@ -1,4 +1,5 @@
 import { db } from '@/lib/db'
+import { queueTelegram } from '@/lib/telegram'
 
 /* ------------------------------------------------------------------ */
 /* Server-side helpers that actually WRITE Notification + Activity     */
@@ -14,7 +15,11 @@ import { db } from '@/lib/db'
 type NotifType = 'MENTION' | 'ASSIGNMENT' | 'COMMENT' | 'APPROVAL' | 'DEADLINE' | 'SYSTEM'
 type NotifPriority = 'URGENT' | 'IMPORTANT' | 'NORMAL'
 
-/** Tells one person something. With nobody to tell (null) it does nothing. */
+/**
+ * Tells one person something, in the app and in their Telegram if they connected
+ * it. Keep scores, feedback and other private texts out of `message`. With
+ * nobody to tell (null) it does nothing.
+ */
 export async function notify(opts: {
   recipientId: string | null
   actorId?: string | null
@@ -26,7 +31,7 @@ export async function notify(opts: {
   link?: string | null
 }) {
   if (!opts.recipientId) return null
-  return db.notification.create({
+  const item = await db.notification.create({
     data: {
       recipientId: opts.recipientId,
       actorId: opts.actorId ?? null,
@@ -38,6 +43,8 @@ export async function notify(opts: {
       link: opts.link ?? null,
     },
   })
+  queueTelegram([opts.recipientId])
+  return item
 }
 
 type ActivityVerb = 'SUBMITTED' | 'UPLOADED' | 'APPROVED' | 'COMMENTED' | 'REJECTED' | 'SCHEDULED' | 'COMPLETED'

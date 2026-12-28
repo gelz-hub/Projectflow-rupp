@@ -59,6 +59,11 @@ FIREBASE_PRIVATE_KEY=
 
 The `NEXT_PUBLIC_*` values come from a Firebase project's Web App config (Firebase Console → Project Settings → General → Your apps). The three non-public `FIREBASE_*` values come from a service account key (Project Settings → Service Accounts → Generate new private key) — `FIREBASE_PRIVATE_KEY` must keep its literal `\n` sequences (the admin SDK unescapes them at runtime). Never commit real values for these — `.env` is already gitignored.
 
+### Telegram (optional)
+1. Make a bot with @BotFather in Telegram and put its token in `.env` after `TELEGRAM_BOT_TOKEN=`. Never share or commit it.
+2. Start the app again. On a computer the app asks Telegram for new messages itself and runs the daily job every hour, so no public address is needed.
+3. Sign in, open Settings and press **Connect Telegram**.
+
 ## 5. Generate the Prisma Client
 
 ```bash

@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { verifySessionToken, SESSION_COOKIE } from '@/lib/session'
 
 // Routes that must remain reachable without a session (login itself, and the
-// one-off dev seed script).
-const PUBLIC_PREFIXES = ['/api/auth/', '/api/seed']
+// one-off dev seed script). Telegram and Vercel call the last two, and those
+// routes check their own secret.
+const PUBLIC_PREFIXES = ['/api/auth/', '/api/seed', '/api/telegram/webhook', '/api/cron/']
 
 // What the public pages read. Every other address under /api needs a session,
 // so a new route is private until somebody adds it here.

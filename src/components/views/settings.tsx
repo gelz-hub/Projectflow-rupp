@@ -4,6 +4,7 @@ import * as React from 'react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/lib/store'
 import { PageBody, PageHeader, Panel } from '@/components/blocks'
+import { TelegramPanel } from '@/components/settings/telegram-panel'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -77,6 +78,7 @@ export function SettingsView() {
               <p className="text-[17px]">Deadlines, decisions and invitations appear inside ProjectFlow, under the bell.</p>
               <Button variant="outline" className="w-fit" onClick={() => navigate('notifications')}>Open notifications</Button>
             </Panel>
+            <TelegramPanel />
             <Panel title="Profile">
               <p className="text-[17px]">Change your photo, your details and your links.</p>
               <Button variant="outline" className="w-fit" onClick={() => navigate('student-profile', { id: user?.id })}>Open my profile</Button>

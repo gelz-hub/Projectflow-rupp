@@ -3,15 +3,18 @@ import { db } from '@/lib/db'
 import type { ServerIdentity } from '@/lib/auth-server'
 import { campusDay, campusDayLabel, campusTimeLabel } from '@/lib/dates'
 import type { ReportEvery } from '@/lib/reports'
+import { LATE_DECISION_DAYS, storedStagesFor, waitingDays, waitingSince } from '@/lib/proposal-workflow'
 import { loadReports } from '@/lib/reports-server'
+import { queueTelegram } from '@/lib/telegram'
 
 /* ------------------------------------------------------------------ */
 /* Deadline reminders inside the app.                                  */
 /*                                                                     */
 /* They are made when a signed-in person's notifications are loaded    */
 /* (the bell does this every 30 seconds), so nothing has to run in the */
-/* background and it works the same on a laptop and on Vercel. Each    */
-/* reminder has a fixed id, so the database refuses a second copy.     */
+/* background for the app itself. People who connected Telegram also   */
+/* get them from the daily job (lib/daily-job.ts). Each reminder has a */
+/* fixed id, so the database refuses a second copy.                    */
 /* ------------------------------------------------------------------ */
 
 const DAY_MS = 86_400_000
@@ -47,7 +50,7 @@ export async function createDueReminders({ userId, role }: ServerIdentity, now =
   const days = student ? STUDENT_DAYS : SUPERVISOR_DAYS
   const soon = new Date(now.getTime() + 9 * DAY_MS)
 
-  const [projects, proposals, events, reporting] = await Promise.all([
+  const [projects, proposals, events, reporting, undecided] = await Promise.all([
     db.project.findMany({
       where: {
         archived: false,
@@ -73,6 +76,12 @@ export async function createDueReminders({ userId, role }: ServerIdentity, now =
       select: { id: true, title: true, type: true, start: true, reminder: true, visibility: true, ownerId: true },
     }),
     role === 'ADMIN' ? [] : loadReports({ userId, role }, { reportEvery: { not: null }, status: { not: 'COMPLETED' } }, now),
+    role === 'SUPERVISOR'
+      ? db.proposal.findMany({
+          where: { supervisorId: userId, stage: { in: storedStagesFor('SUPERVISOR_REVIEW') } },
+          select: { id: true, title: true, studentName: true, submittedAt: true, createdAt: true },
+        })
+      : [],
   ])
 
   const sources: DeadlineSource[] = [
@@ -122,6 +131,13 @@ export async function createDueReminders({ userId, role }: ServerIdentity, now =
     add(`report:${p.id}:${campusDay(due)}:late`, `${who} not sent the progress report for "${p.title}" that was due on ${campusDayLabel(due)}.`, 'IMPORTANT', '/reports')
   }
 
+  // Once for each time a proposal was sent, when the decision is late.
+  for (const p of undecided) {
+    const days = waitingDays(p, now.getTime())
+    if (days < LATE_DECISION_DAYS) continue
+    add(`waiting:${p.id}:${waitingSince(p)}`, `The proposal "${p.title}" by ${p.studentName} has waited ${days} days for your decision.`, 'IMPORTANT', '/proposals')
+  }
+
   // "Remind me 15 minutes before", chosen by the owner in the calendar.
   for (const e of events) {
     if (e.visibility !== 'PERSONAL' || !e.reminder || e.start <= now) continue
@@ -142,7 +158,7 @@ export async function refreshReminders(identity: ServerIdentity) {
   if (now - (lastCheck.get(identity.userId) ?? 0) < CHECK_GAP_MS) return
   lastCheck.set(identity.userId, now)
   try {
-    await createDueReminders(identity)
+    if ((await createDueReminders(identity)) > 0) queueTelegram([identity.userId])
   } catch (err) {
     lastCheck.delete(identity.userId)
     console.error('[reminders] failed:', err)

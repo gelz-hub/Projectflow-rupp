@@ -66,7 +66,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (identity.role !== 'SUPERVISOR') return NextResponse.json({ error: 'Only the supervisor can say no' }, { status: 403 })
     const reason = typeof body.reason === 'string' ? body.reason.trim().slice(0, 500) : ''
     data = { status: 'DECLINED', notes: reason || null }
-    message = `cannot meet about "${request.title}" on ${when(request.date)}.${reason ? ` They wrote: "${reason}"` : ''}`
+    message = `cannot meet about "${request.title}" on ${when(request.date)}.${reason ? ' Open the meetings to read why.' : ''}`
   } else {
     return NextResponse.json({ error: 'invalid action' }, { status: 400 })
   }

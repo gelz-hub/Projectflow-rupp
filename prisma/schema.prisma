@@ -32,6 +32,8 @@ model User {
   projectMemberships ProjectMember[]
   scoreEntries       ScoreEntry[]
   scoresGiven        ProjectScore[]
+  telegramAccount    TelegramAccount?
+  telegramCode       TelegramCode?
 
   @@index([role])
   @@index([departmentId])
@@ -204,9 +206,28 @@ model Notification {
   link        String?
   imageUrl    String?
   createdAt   DateTime @default(now())
+  /// When it was sent to the person's Telegram.
+  telegramAt  DateTime?
 
   @@index([read])
   @@index([archived])
+  @@index([recipientId, createdAt])
+}
+
+/// A person who connected their own Telegram. Nobody else is ever messaged.
+model TelegramAccount {
+  userId      String   @id
+  chatId      String   @unique
+  connectedAt DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// The one-time code in a "Connect Telegram" link. Only its hash is stored.
+model TelegramCode {
+  userId    String   @id
+  codeHash  String   @unique
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Activity {

@@ -72,6 +72,14 @@ To deploy on Vercel, the following would need to change first:
 
 None of the above is implemented today. Treat "deploy to Vercel" as a real, scoped migration project, not a one-command deploy, until these are addressed.
 
+### Telegram on Vercel
+1. Run `npx prisma migrate deploy` against the production database.
+2. Set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `CRON_SECRET` and `APP_URL` in Vercel, then deploy. The two secrets are different long random texts of letters and numbers.
+3. Run `node --env-file=.env scripts/telegram-webhook.mjs https://your-site` once with the same token and webhook secret.
+4. `vercel.json` runs `/api/cron/daily` once a day, between 07:00 and 07:59 in Phnom Penh. The free plan allows one run a day and does not promise the exact minute. A failed run is not repeated, and the next one sends what is still new.
+
+One bot can serve the live site or a laptop, not both. Make a second bot for testing.
+
 ## 8. Production Deployment (as actually built: self-hosted Node/Bun process)
 
 This is what the project's own `package.json` scripts are built for:

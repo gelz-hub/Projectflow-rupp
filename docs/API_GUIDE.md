@@ -284,6 +284,12 @@ Most routes return `{ item: {...} }` (single) or `{ items: [...] }` (collection)
 
 ---
 
+## Telegram
+
+- `GET /api/telegram`: `{ ready, connected }` for the signed-in person. `POST`: `{ url }`, a personal link that works once within 10 minutes. `DELETE`: disconnect.
+- `POST /api/telegram/webhook`: for Telegram only, checked with `TELEGRAM_WEBHOOK_SECRET`.
+- `GET /api/cron/daily`: for Vercel only, checked with `CRON_SECRET`. Safe to run more than once.
+
 ## Notifications
 
 ### `GET /api/notifications`

@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { requireRole, isServerIdentity } from '@/lib/auth-server'
 import { campusDay, campusDayLabel } from '@/lib/dates'
 import { loadReports } from '@/lib/reports-server'
+import { queueTelegram } from '@/lib/telegram'
 
 /* POST /api/reports/remind — the supervisor reminds every student whose report is late, once a day at most. */
 
@@ -34,5 +35,6 @@ export async function POST(req: NextRequest) {
     )
   )
   const { count } = data.length ? await db.notification.createMany({ data, skipDuplicates: true }) : { count: 0 }
+  if (count > 0) queueTelegram(data.map((d) => d.recipientId))
   return NextResponse.json({ reminded: count, late: data.length })
 }
