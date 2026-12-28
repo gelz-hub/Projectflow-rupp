@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getServerIdentity, requireRole, isServerIdentity } from '@/lib/auth-server'
+import { checkAttachment } from '@/lib/attachments'
 import { logActivity, notify } from '@/lib/notify'
 import { MAX_REPORT_TEXT, type ReportDraft } from '@/lib/reports'
 import { loadReports } from '@/lib/reports-server'
@@ -18,9 +19,6 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ projects: await loadReports(identity, projectId ? { id: projectId } : {}) })
 }
 
-/** Only files that came from our own upload route, so a link can't lead anywhere else. */
-const UPLOADED_FILE = /^\/uploads\/[\w-]+\.\w+$/
-
 export async function POST(req: NextRequest) {
   const identity = requireRole(req, ['STUDENT'])
   if (!isServerIdentity(identity)) return identity
@@ -30,18 +28,17 @@ export async function POST(req: NextRequest) {
   if (typeof projectId !== 'string' || !projectId) return NextResponse.json({ error: 'projectId is required' }, { status: 400 })
 
   const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : null)
+  const attachment = checkAttachment(text(body.fileUrl), text(body.fileName))
+  if ('error' in attachment) return NextResponse.json({ error: attachment.error }, { status: 400 })
   const words: ReportDraft = {
     finished: text(body.finished),
     next: text(body.next),
     blockers: text(body.blockers),
-    fileUrl: text(body.fileUrl),
-    fileName: text(body.fileName)?.slice(0, 200) ?? null,
+    ...attachment,
   }
   if ([words.finished, words.next, words.blockers].some((t) => t && t.length > MAX_REPORT_TEXT)) {
     return NextResponse.json({ error: `Keep each answer under ${MAX_REPORT_TEXT} characters` }, { status: 400 })
   }
-  if (words.fileUrl && !UPLOADED_FILE.test(words.fileUrl)) return NextResponse.json({ error: 'Add the file again' }, { status: 400 })
-  if (!words.fileUrl) words.fileName = null
   if (send === true && (!words.finished || !words.next)) {
     return NextResponse.json({ error: 'Write what you finished and what is next' }, { status: 400 })
   }

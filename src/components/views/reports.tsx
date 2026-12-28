@@ -7,7 +7,8 @@ import { useAppStore } from '@/lib/store'
 import { useFetch } from '@/hooks/use-fetch'
 import { useMessagePerson } from '@/hooks/use-message-person'
 import { BlockTable, BlockTabs, DateRow, Empty, Field, Loading, PageBody, PageHeader, Panel, Person, Status } from '@/components/blocks'
-import { FileRow, ReportList, ReportStatus, ReportText, daysLate, longDay, scheduleLabel, sentWhen } from '@/components/reports/report-parts'
+import { ReportList, ReportStatus, ReportText, daysLate, longDay, scheduleLabel, sentWhen } from '@/components/reports/report-parts'
+import { AttachmentField, splitAttachment } from '@/components/attachment'
 import { ScheduleDialog } from '@/components/reports/schedule-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -32,9 +33,9 @@ function ReportForm({ project, mine, reload }: { project: ProjectReports; mine: 
   const [finished, setFinished] = React.useState(draft?.finished ?? '')
   const [next, setNext] = React.useState(draft?.next ?? '')
   const [blockers, setBlockers] = React.useState(draft?.blockers ?? '')
-  const [file, setFile] = React.useState(draft?.fileUrl ? { url: draft.fileUrl, name: draft.fileName } : null)
-  const [busy, setBusy] = React.useState<'save' | 'send' | 'upload' | null>(null)
-  const fileRef = React.useRef<HTMLInputElement>(null)
+  const [link, setLink] = React.useState(() => splitAttachment(draft?.fileUrl, draft?.fileName).link)
+  const [file, setFile] = React.useState(() => splitAttachment(draft?.fileUrl, draft?.fileName).file)
+  const [busy, setBusy] = React.useState<'save' | 'send' | null>(null)
   if (state.kind !== 'open') return null
   const { dueAt } = state
 
@@ -45,33 +46,13 @@ function ReportForm({ project, mine, reload }: { project: ProjectReports; mine: 
     }
     setBusy(send ? 'send' : 'save')
     try {
-      await post('/api/reports', 'POST', { projectId: project.id, number, dueAt, finished, next, blockers, fileUrl: file?.url, fileName: file?.name, send })
+      await post('/api/reports', 'POST', { projectId: project.id, number, dueAt, finished, next, blockers, fileUrl: file?.url ?? link, fileName: file?.name, send })
       toast.success(send ? 'Report sent' : 'Draft saved', { description: send ? `${project.supervisorName} gets a notification.` : 'Only you can see it.' })
       reload()
     } catch (err) {
       failed(send ? 'Could not send the report' : 'Could not save the draft', err)
     } finally {
       setBusy(null)
-    }
-  }
-
-  async function upload(e: React.ChangeEvent<HTMLInputElement>) {
-    const input = e.target
-    const chosen = input.files?.[0]
-    if (!chosen) return
-    setBusy('upload')
-    try {
-      const body = new FormData()
-      body.append('file', chosen)
-      const res = await fetch('/api/upload', { method: 'POST', body })
-      const json = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(json?.description ?? json?.error)
-      setFile({ url: json.file.url, name: json.file.originalName })
-    } catch (err) {
-      failed('Could not add the file', err)
-    } finally {
-      setBusy(null)
-      input.value = ''
     }
   }
 
@@ -90,12 +71,14 @@ function ReportForm({ project, mine, reload }: { project: ProjectReports; mine: 
       <Field id="report-blockers" label="Is anything blocking you? (optional)">
         <Input id="report-blockers" maxLength={MAX_REPORT_TEXT} value={blockers} onChange={(e) => setBlockers(e.target.value)} />
       </Field>
-      <input ref={fileRef} type="file" className="hidden" onChange={upload} />
-      {file ? (
-        <FileRow url={file.url} name={file.name} onRemove={() => setFile(null)} />
-      ) : (
-        <Button variant="outline" className="w-fit" disabled={busy !== null} onClick={() => fileRef.current?.click()}>{busy === 'upload' ? 'Uploading…' : 'Add a file'}</Button>
-      )}
+      <AttachmentField
+        id="report-link"
+        link={link}
+        onLink={setLink}
+        file={file}
+        onFile={(f) => { setFile(f); setLink('') }}
+        disabled={busy !== null}
+      />
       <div className="flex flex-wrap gap-3">
         <Button disabled={busy !== null} onClick={() => save(true)}>{busy === 'send' ? 'Sending…' : 'Send report'}</Button>
         <Button variant="outline" disabled={busy !== null} onClick={() => save(false)}>{busy === 'save' ? 'Saving…' : 'Save draft'}</Button>

@@ -6,12 +6,14 @@ import { useAppStore } from '@/lib/store'
 import { useFetch } from '@/hooks/use-fetch'
 import { useMessagePerson } from '@/hooks/use-message-person'
 import { BlockTable, BlockTabs, Empty, Field, Loading, PageBody, PageHeader, Panel, Person, Steps, dateParts, type StepState } from '@/components/blocks'
+import { AttachmentField, AttachmentRow, splitAttachment, type UploadedFile } from '@/components/attachment'
 import { TeamSetupFields, teamPayload, type TeamDraft } from '@/components/project/team-setup-fields'
 import { ProposalReminderButton } from '@/components/proposal-reminder-button'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { ProposalStatus, WaitingTime, type Proposal } from '@/components/views/proposals'
+import { parseLink } from '@/lib/attachments'
 import { dayFromNow, shortWhen } from '@/lib/dates'
 import { PROPOSAL_ACTION_LABELS, canEditProposal, proposalVersions } from '@/lib/proposal-workflow'
 import { teamSetupProblem, type Member, type ScoringMode, type TeamSetup, type TeamType } from '@/lib/scoring'
@@ -61,11 +63,7 @@ function ProposalSteps({ proposal }: { proposal: Proposal }) {
 }
 
 function FileLink({ proposal }: { proposal: Proposal }) {
-  return proposal.fileUrl ? (
-    <a href={proposal.fileUrl} target="_blank" rel="noreferrer" className="link w-fit max-w-full break-all">{proposal.fileName || 'Open the file'}</a>
-  ) : (
-    <p className="text-[17px]">No file added.</p>
-  )
+  return proposal.fileUrl ? <AttachmentRow url={proposal.fileUrl} name={proposal.fileName} /> : <p className="text-[17px]">No file added.</p>
 }
 
 /* ---------- Student: write and send ---------- */
@@ -75,16 +73,19 @@ function DraftEditor({ proposal, untouched, reload }: { proposal: Proposal; unto
   const { messagePerson, opening } = useMessagePerson()
   const [title, setTitle] = React.useState(proposal.title)
   const [abstract, setAbstract] = React.useState(proposal.abstract)
-  const [busy, setBusy] = React.useState<'save' | 'send' | 'upload' | null>(null)
-  const fileRef = React.useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = React.useState<'save' | 'send' | null>(null)
+  const saved = splitAttachment(proposal.fileUrl, proposal.fileName)
+  const [link, setLink] = React.useState(saved.link)
 
-  const same = untouched && title === proposal.title && abstract === proposal.abstract
+  const edited = title !== proposal.title || abstract !== proposal.abstract || (!saved.file && (parseLink(link) ?? link.trim()) !== saved.link)
+  const same = untouched && !edited
+  const words = { title, abstract, ...(!saved.file && { fileUrl: link }) }
 
   async function ask() {
     setBusy('save')
     try {
       // Opening the chat leaves this page, so keep what is written first.
-      if (title !== proposal.title || abstract !== proposal.abstract) await send(proposal.id, 'PUT', { title, abstract })
+      if (edited) await send(proposal.id, 'PUT', words)
       await messagePerson({ id: proposal.supervisorId!, name: proposal.supervisorName ?? 'Supervisor', role: 'SUPERVISOR' })
     } catch (err) {
       failed('Could not save your changes', err)
@@ -97,7 +98,7 @@ function DraftEditor({ proposal, untouched, reload }: { proposal: Proposal; unto
     setBusy(andSend ? 'send' : 'save')
     try {
       // Sending also saves, so the supervisor always reads the newest words.
-      await send(proposal.id, 'PUT', { title, abstract })
+      await send(proposal.id, 'PUT', words)
       if (andSend) await send(proposal.id, 'PATCH', { action: 'SUBMIT' })
       toast.success(andSend ? (again ? 'Sent to your supervisor again' : 'Sent to your supervisor') : 'Draft saved')
       reload()
@@ -108,50 +109,36 @@ function DraftEditor({ proposal, untouched, reload }: { proposal: Proposal; unto
     }
   }
 
-  async function upload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
-    setBusy('upload')
+  /** An uploaded file is saved right away. A link is saved with the text. */
+  async function changeFile(next: UploadedFile | null) {
+    setBusy('save')
     try {
-      const body = new FormData()
-      body.append('file', file)
-      const res = await fetch('/api/upload', { method: 'POST', body })
-      const json = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(json?.error)
-      await send(proposal.id, 'PUT', { fileUrl: json.file.url, fileName: json.file.originalName })
-      toast.success('File added')
+      await send(proposal.id, 'PUT', { fileUrl: next?.url ?? '', fileName: next?.name })
+      setLink('')
+      toast.success(next ? 'File added' : 'File removed')
       reload()
     } catch (err) {
-      failed('Could not add the file', err)
+      failed('Could not save the file', err)
     } finally {
       setBusy(null)
-      e.target.value = ''
     }
   }
 
   return (
-    <>
-      <Panel title={again ? 'Edit and send again' : 'Your proposal'}>
-        <Field id="pd-title" label="Title"><Input id="pd-title" value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
-        <Field id="pd-abstract" label="What do you want to make, and for whom?">
-          <Textarea id="pd-abstract" rows={10} value={abstract} onChange={(e) => setAbstract(e.target.value)} />
-        </Field>
-        <div className="flex flex-wrap gap-3">
-          <Button disabled={busy !== null} onClick={() => save(true)}>{busy === 'send' ? 'Sending…' : again ? 'Send again' : 'Send to supervisor'}</Button>
-          <Button variant="outline" disabled={busy !== null} onClick={() => save(false)}>{busy === 'save' ? 'Saving…' : 'Save draft'}</Button>
-          {again && proposal.supervisorId && <Button variant="outline" disabled={busy !== null || opening} onClick={ask}>Ask a question</Button>}
-        </div>
-        {again && same && <p className="text-[15px] font-bold">You have not changed anything yet.</p>}
-        <p className="text-[15px]">{again ? 'You can change it until you send it again.' : 'After you send it, you can only change it if your supervisor asks for changes.'}</p>
-      </Panel>
-      <Panel title="File">
-        <FileLink proposal={proposal} />
-        <input ref={fileRef} type="file" className="hidden" onChange={upload} />
-        <Button variant="outline" className="w-fit" disabled={busy !== null} onClick={() => fileRef.current?.click()}>
-          {busy === 'upload' ? 'Uploading…' : proposal.fileUrl ? 'Change file' : 'Add a file'}
-        </Button>
-      </Panel>
-    </>
+    <Panel title={again ? 'Edit and send again' : 'Your proposal'}>
+      <Field id="pd-title" label="Title"><Input id="pd-title" value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
+      <Field id="pd-abstract" label="What do you want to make, and for whom?">
+        <Textarea id="pd-abstract" rows={10} value={abstract} onChange={(e) => setAbstract(e.target.value)} />
+      </Field>
+      <AttachmentField id="pd-link" link={link} onLink={setLink} file={saved.file} onFile={changeFile} disabled={busy !== null} />
+      <div className="flex flex-wrap gap-3">
+        <Button disabled={busy !== null} onClick={() => save(true)}>{busy === 'send' ? 'Sending…' : again ? 'Send again' : 'Send to supervisor'}</Button>
+        <Button variant="outline" disabled={busy !== null} onClick={() => save(false)}>{busy === 'save' ? 'Saving…' : 'Save draft'}</Button>
+        {again && proposal.supervisorId && <Button variant="outline" disabled={busy !== null || opening} onClick={ask}>Ask a question</Button>}
+      </div>
+      {again && same && <p className="text-[15px] font-bold">You have not changed anything yet.</p>}
+      <p className="text-[15px]">{again ? 'You can change it until you send it again.' : 'After you send it, you can only change it if your supervisor asks for changes.'}</p>
+    </Panel>
   )
 }
 

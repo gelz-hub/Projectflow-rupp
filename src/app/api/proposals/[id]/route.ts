@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireRole, isServerIdentity, getServerIdentity } from '@/lib/auth-server'
+import { checkAttachment } from '@/lib/attachments'
 import { notify } from '@/lib/notify'
 import { replaceTeam, resolveTeam, teamColumns, TX_OPTIONS, type ResolvedTeam } from '@/lib/project-team'
 import { defaultCover } from '@/lib/project-cover'
@@ -89,8 +90,11 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   if (title !== undefined) data.title = title.trim()
   if (abstract !== undefined) data.abstract = abstract.trim()
   if (departmentId !== undefined) data.departmentId = departmentId || null
-  if (fileUrl !== undefined) data.fileUrl = fileUrl || null
-  if (fileName !== undefined) data.fileName = fileName || null
+  if (fileUrl !== undefined) {
+    const attachment = checkAttachment(typeof fileUrl === 'string' ? fileUrl : null, typeof fileName === 'string' ? fileName : null)
+    if ('error' in attachment) return NextResponse.json({ error: attachment.error }, { status: 400 })
+    Object.assign(data, attachment)
+  }
   if (supervisorId !== undefined) {
     if (supervisorId) {
       const sup = await db.user.findUnique({ where: { id: supervisorId } })

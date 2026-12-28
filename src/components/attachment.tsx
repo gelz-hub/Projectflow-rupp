@@ -1,0 +1,88 @@
+'use client'
+
+import * as React from 'react'
+import { FileText, Link2 } from 'lucide-react'
+import { toast } from 'sonner'
+import { Field } from '@/components/blocks'
+import { Input } from '@/components/ui/input'
+import { isUploadedFile, linkSite, parseLink } from '@/lib/attachments'
+
+export interface UploadedFile { url: string; name: string | null }
+
+/** The attachment as other people see it: an uploaded file, or a link with the site it opens. */
+export function AttachmentRow({ url, name, onRemove, disabled }: UploadedFile & { onRemove?: () => void; disabled?: boolean }) {
+  const uploaded = isUploadedFile(url)
+  const link = uploaded ? null : parseLink(url)
+  const Icon = uploaded ? FileText : Link2
+  return (
+    <div className="flex items-center gap-3 border-3 border-foreground p-4">
+      <Icon aria-hidden className="size-6 shrink-0" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[17px] font-bold break-words">{link ? `Link to ${linkSite(link)}` : name || 'File'}</span>
+        {link && <span className="block text-[15px]">The file can change after it was sent.</span>}
+      </span>
+      {(uploaded || link) && <a href={link ?? url} target="_blank" rel="noreferrer" className="link shrink-0">Open</a>}
+      {onRemove && <button type="button" disabled={disabled} className="link min-h-11 shrink-0" onClick={onRemove}>Remove</button>}
+    </div>
+  )
+}
+
+/** The starting values for AttachmentField from what was saved. */
+export function splitAttachment(url: string | null | undefined, name: string | null | undefined): { link: string; file: UploadedFile | null } {
+  return url && isUploadedFile(url) ? { link: '', file: { url, name: name ?? null } } : { link: url ?? '', file: null }
+}
+
+/** Paste a link, or upload a file instead. The link is saved together with the rest of the form. */
+export function AttachmentField({
+  id, link, onLink, file, onFile, disabled,
+}: {
+  id: string
+  link: string
+  onLink: (link: string) => void
+  file: UploadedFile | null
+  onFile: (file: UploadedFile | null) => void | Promise<void>
+  disabled?: boolean
+}) {
+  const [uploading, setUploading] = React.useState(false)
+  const fileRef = React.useRef<HTMLInputElement>(null)
+  const address = parseLink(link)
+
+  async function upload(e: React.ChangeEvent<HTMLInputElement>) {
+    const input = e.target
+    const chosen = input.files?.[0]
+    if (!chosen) return
+    setUploading(true)
+    try {
+      const body = new FormData()
+      body.append('file', chosen)
+      const res = await fetch('/api/upload', { method: 'POST', body })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(json?.description ?? json?.error)
+      await onFile({ url: json.file.url, name: json.file.originalName })
+    } catch (err) {
+      toast.error('Could not add the file', { description: err instanceof Error ? err.message : undefined })
+    } finally {
+      setUploading(false)
+      input.value = ''
+    }
+  }
+
+  if (file) return <AttachmentRow {...file} disabled={disabled} onRemove={() => onFile(null)} />
+  return (
+    <div className="flex flex-col gap-3">
+      <Field
+        id={id}
+        label="Link to your file (optional)"
+        error={link.trim() && !address ? 'That is not a web link. Copy the whole link, starting with https://' : undefined}
+        hint="In Google Drive, press Share and choose “Anyone with the link”. If you don't, your supervisor can't open it."
+      >
+        <Input id={id} type="url" inputMode="url" placeholder="https://drive.google.com/…" value={link} onChange={(e) => onLink(e.target.value)} aria-invalid={!!link.trim() && !address} />
+      </Field>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        {address && <a href={address} target="_blank" rel="noreferrer" className="link">Check that it opens</a>}
+        <input ref={fileRef} type="file" className="hidden" onChange={upload} />
+        <button type="button" className="link min-h-11" disabled={disabled || uploading} onClick={() => fileRef.current?.click()}>{uploading ? 'Uploading…' : 'Upload a file instead'}</button>
+      </div>
+    </div>
+  )
+}

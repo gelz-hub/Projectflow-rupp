@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { format } from 'date-fns'
-import { FileText } from 'lucide-react'
+import { AttachmentRow } from '@/components/attachment'
 import { Status, type StatusTone } from '@/components/blocks'
 import { daysUntil } from '@/lib/dates'
 import type { ReportEvery, ReportItem } from '@/lib/reports'
@@ -39,17 +39,6 @@ export function ReportStatus({ report, reading }: { report: ReportItem; reading?
   return <Status tone={tone}>{label}</Status>
 }
 
-export function FileRow({ url, name, onRemove }: { url: string; name: string | null; onRemove?: () => void }) {
-  return (
-    <div className="flex items-center gap-3 border-3 border-foreground p-4">
-      <FileText aria-hidden className="size-6 shrink-0" />
-      <span className="min-w-0 flex-1 text-[17px] font-bold break-words">{name || 'File'}</span>
-      <a href={url} target="_blank" rel="noreferrer" className="link shrink-0">Open</a>
-      {onRemove && <button type="button" className="link min-h-11 shrink-0" onClick={onRemove}>Remove</button>}
-    </div>
-  )
-}
-
 /** What the student wrote. */
 export function ReportText({ report }: { report: ReportItem }) {
   const parts = [['Finished', report.finished], ['Next', report.next], ['Blocked by', report.blockers]].filter(([, text]) => text)
@@ -62,7 +51,7 @@ export function ReportText({ report }: { report: ReportItem }) {
           <p className="text-[17px] break-words whitespace-pre-wrap">{text}</p>
         </div>
       ))}
-      {report.fileUrl && <FileRow url={report.fileUrl} name={report.fileName} />}
+      {report.fileUrl && <AttachmentRow url={report.fileUrl} name={report.fileName} />}
     </>
   )
 }
