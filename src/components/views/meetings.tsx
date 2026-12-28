@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { format } from 'date-fns'
 import { toast } from 'sonner'
+import { MeetingTimeDialog, RequestsPanel, useMeetingRequests } from '@/components/meetings/requests'
 import { useAppStore } from '@/lib/store'
 import { useFetch } from '@/hooks/use-fetch'
 import { PeoplePicker, type PickedPerson } from '@/components/people-picker'
@@ -178,10 +179,19 @@ function ScheduleDialog({
 
 /* ---------- Main view ---------- */
 export function MeetingsView() {
-  const navigate = useAppStore((s) => s.navigate)
-  const [tab, setTab] = React.useState<'upcoming' | 'past'>('upcoming')
+  const { user, navigate } = useAppStore()
+  const student = user?.role === 'STUDENT'
+  const [tab, setTab] = React.useState<'upcoming' | 'requests' | 'past'>('upcoming')
+  const [asking, setAsking] = React.useState(false)
   const [scheduleOpen, setScheduleOpen] = React.useState(false)
   const { data, loading, refetch } = useFetch<{ items: Meeting[] }>('/api/meetings', [])
+  const requests = useMeetingRequests()
+  const open = requests.data?.items ?? []
+  const supervisors = requests.data?.supervisors ?? []
+  const reload = () => {
+    refetch()
+    requests.refetch()
+  }
 
   // The API returns the earliest meeting first.
   const now = Date.now()
@@ -189,28 +199,43 @@ export function MeetingsView() {
   const items = data?.items ?? []
   const upcoming = items.filter((m) => !ended(m))
   const past = items.filter(ended).reverse()
-  const shown = tab === 'upcoming' ? upcoming : past
+  const shown = tab === 'past' ? past : upcoming
   const thisWeek = upcoming.filter((m) => daysUntil(m.date) < 7).length
+
+  function ask() {
+    if (supervisors.length > 0) setAsking(true)
+    else toast.error('You have no supervisor yet', { description: 'Choose one in your proposal first. Then you can ask for a meeting.' })
+  }
+  const requestList = open.length > 0 && <RequestsPanel items={open} onChanged={reload} />
 
   return (
     <>
       <PageHeader
         title="Meetings"
-        subtitle={loading ? undefined : `${thisWeek} in the next 7 days`}
-        actions={<Button onClick={() => setScheduleOpen(true)}>Plan meeting</Button>}
+        subtitle={!data ? undefined : student && supervisors.length === 1 ? `With ${supervisors[0].name}` : `${thisWeek} in the next 7 days`}
+        actions={student ? (
+          <>
+            <Button variant="outline" onClick={() => setScheduleOpen(true)}>Plan with students</Button>
+            <Button onClick={ask} disabled={!requests.data}>Ask for a meeting</Button>
+          </>
+        ) : <Button onClick={() => setScheduleOpen(true)}>Plan meeting</Button>}
       />
       <PageBody>
         <BlockTabs
           label="Which meetings"
           value={tab}
           onChange={setTab}
-          options={[{ value: 'upcoming', label: 'Coming up', count: upcoming.length }, { value: 'past', label: 'Past', count: past.length }]}
+          options={[{ value: 'upcoming', label: 'Coming up', count: upcoming.length }, ...(user?.role === 'SUPERVISOR' ? [{ value: 'requests' as const, label: 'Requests', count: open.length }] : []), { value: 'past', label: 'Past', count: past.length }]}
         />
-        {loading ? <Loading /> : shown.length === 0 ? (
+        {/* A request needs an answer, so the supervisor sees it above the meetings. */}
+        {!student && tab !== 'past' && requestList}
+        {tab === 'requests' ? (
+          open.length === 0 && <Empty title="No requests" description="When a student asks for a meeting, it appears here." />
+        ) : loading && !data ? <Loading /> : shown.length === 0 ? (
           <Empty
             title={tab === 'upcoming' ? 'No meetings coming up' : 'No past meetings'}
-            description={tab === 'upcoming' ? 'Plan one to talk about your project.' : 'Meetings appear here when they are over.'}
-            action={tab === 'upcoming' && <Button onClick={() => setScheduleOpen(true)}>Plan meeting</Button>}
+            description={tab === 'upcoming' ? student ? 'Ask your supervisor for one to talk about your project.' : 'Plan one to talk about your project.' : 'Meetings appear here when they are over.'}
+            action={tab === 'upcoming' && !student && <Button onClick={() => setScheduleOpen(true)}>Plan meeting</Button>}
           />
         ) : (
           <Panel title={tab === 'upcoming' ? 'Coming up' : 'Past'}>
@@ -225,7 +250,9 @@ export function MeetingsView() {
             ))}
           </Panel>
         )}
+        {student && tab === 'upcoming' && requestList}
       </PageBody>
+      {asking && <MeetingTimeDialog supervisors={supervisors} onClose={() => setAsking(false)} onDone={requests.refetch} />}
       <ScheduleDialog open={scheduleOpen} onOpenChange={setScheduleOpen} onScheduled={refetch} />
     </>
   )

@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { requireRole, isServerIdentity, getServerIdentity } from '@/lib/auth-server'
 import { campusDayLabel, campusTimeLabel } from '@/lib/dates'
 import { isInMeeting, type MeetingPerson } from '@/lib/meeting-people'
+import { REQUEST_STATUSES } from '@/lib/meeting-requests'
 import { notify } from '@/lib/notify'
 
 const MAX_PEOPLE = 50
@@ -21,7 +22,7 @@ export async function GET(req: NextRequest) {
   // Everybody, the admin too, gets only the meetings they are in: this list also
   // fills the dashboard and the calendar. The text filter narrows the rows, and
   // isInMeeting makes the decision.
-  const rows = await db.meeting.findMany({ where: { participants: { contains: identity.userId } }, orderBy: { date: 'asc' } })
+  const rows = await db.meeting.findMany({ where: { participants: { contains: identity.userId }, status: { notIn: REQUEST_STATUSES } }, orderBy: { date: 'asc' } })
   return NextResponse.json({ items: rows.filter((m) => isInMeeting(identity, m.participants)) })
 }
 
@@ -54,14 +55,18 @@ export async function POST(req: NextRequest) {
   // Names and pictures come from the database, never from the request.
   const people = await db.user.findMany({
     where: { id: { in: [identity.userId, ...others] }, role: { in: ['STUDENT', 'SUPERVISOR', 'ADMIN'] } },
-    select: { id: true, name: true, avatar: true },
+    select: { id: true, name: true, avatar: true, role: true },
   })
+  // A supervisor's time is theirs to give: see /api/meetings/requests.
+  if (identity.role === 'STUDENT' && people.some((p) => p.role !== 'STUDENT')) {
+    return NextResponse.json({ error: 'Ask your supervisor for a meeting instead' }, { status: 403 })
+  }
   const planner = people.find((p) => p.id === identity.userId)
   if (!planner || people.length !== others.length + 1) {
     return NextResponse.json({ error: 'Somebody you chose has no account' }, { status: 400 })
   }
   const invited = people.filter((p) => p !== planner)
-  const participants: MeetingPerson[] = [{ ...planner, rsvp: 'YES' }, ...invited.map((p) => ({ ...p, rsvp: 'INVITED' }))]
+  const participants: MeetingPerson[] = [planner, ...invited].map(({ id, name, avatar }) => ({ id, name, avatar, rsvp: id === planner.id ? 'YES' : 'INVITED' }))
 
   const item = await db.meeting.create({
     data: {

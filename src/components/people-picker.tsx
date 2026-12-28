@@ -21,10 +21,12 @@ export function PeoplePicker({ value, onChange }: { value: PickedPerson[]; onCha
     return () => clearTimeout(timer)
   }, [search])
 
-  // Supervisors start with their own students, everybody else with the supervisors.
-  const filter = query
-    ? `q=${encodeURIComponent(query)}`
-    : user?.role === 'SUPERVISOR' ? `role=STUDENT&supervisorId=${user.id}` : 'role=SUPERVISOR'
+  // Supervisors start with their own students, admins with the supervisors.
+  // Students plan with other students, and ask a supervisor for a meeting instead.
+  const byName = query && `q=${encodeURIComponent(query)}`
+  const filter = user?.role === 'STUDENT'
+    ? `role=STUDENT&${byName}`
+    : byName || (user?.role === 'SUPERVISOR' ? `role=STUDENT&supervisorId=${user.id}` : 'role=SUPERVISOR')
   const url = `/api/users?limit=100&${filter}`
   const { data, loading, error } = useFetch<{ items: UserItem[] }>(url, [url])
   // Lecturers have no way to sign in, so they cannot be invited.

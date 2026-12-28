@@ -71,6 +71,8 @@ export const PROPOSAL_ACTION_LABELS: Record<string, string> = {
   SUPERVISOR_REQUEST_CHANGES: 'Supervisor asked for changes',
   SUPERVISOR_APPROVE: 'Approved by supervisor',
   SUPERVISOR_REJECT: 'Not approved by supervisor',
+  STUDENT_REMIND: 'Reminder sent to the supervisor',
+  ADMIN_REMIND: 'Reminder sent by the admin office',
   ADMIN_APPROVE: 'Approved by admin',
   ADMIN_REJECT: 'Not approved by admin',
 }
@@ -107,6 +109,14 @@ export const LATE_DECISION_DAYS = 5
 
 export function waitingDays(p: Waitable, now: number = Date.now()): number {
   return Math.max(0, Math.floor((now - waitingSince(p)) / DAY_MS))
+}
+
+/** Days a student waits after sending, and after each reminder, before the next one. */
+export const STUDENT_REMINDER_DAYS = 3
+
+export function nextStudentReminder(p: Waitable, lastReminder?: string | Date | null): Date {
+  const from = Math.max(waitingSince(p), lastReminder ? new Date(lastReminder).getTime() : 0)
+  return new Date(from + STUDENT_REMINDER_DAYS * DAY_MS)
 }
 
 export function waitingLabel(p: Waitable, now: number = Date.now()): string {

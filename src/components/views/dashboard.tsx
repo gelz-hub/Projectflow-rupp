@@ -7,6 +7,7 @@ import { useFetch } from '@/hooks/use-fetch'
 import { useMessagePerson } from '@/hooks/use-message-person'
 import { BlockTable, Bubble, DateRow, Loading, PageBody, PageHeader, Panel, Person, Status, Steps, dateParts, type StatusTone, type StepState } from '@/components/blocks'
 import { Button } from '@/components/ui/button'
+import { ProposalReminderButton } from '@/components/proposal-reminder-button'
 import { AdminView } from '@/components/views/admin'
 import { daysUntil, dueLabel, shortWhen, timeRange } from '@/lib/dates'
 import { LATE_DECISION_DAYS, sortWaitingFirst, waitingDays } from '@/lib/proposal-workflow'
@@ -16,7 +17,7 @@ import { parseJson } from '@/lib/utils'
 interface ProjectItem { id: string; title: string; status: string; deadline: string; supervisorName: string; teamType: string }
 interface ProposalItem {
   id: string; title: string; stage: string; studentName: string; studentAvatar: string | null
-  supervisorId: string | null; supervisorName: string | null; submittedAt: string | null; changesDueAt: string | null; createdAt: string; updatedAt: string
+  supervisorId: string | null; supervisorName: string | null; submittedAt: string | null; changesDueAt: string | null; createdAt: string; updatedAt: string; reminderAt: string
 }
 interface MeetingItem { id: string; title: string; date: string; duration: number; location: string }
 interface EventItem { id: string; title: string; type: string; start: string; isCompleted: boolean }
@@ -65,13 +66,13 @@ function useNextMeetings() {
 }
 
 function MeetingRows({ items, loading, count }: { items: MeetingItem[]; loading: boolean; count: number }) {
-  const { navigate } = useAppStore()
+  const { user, navigate } = useAppStore()
   if (loading) return <Loading rows={2} />
   if (items.length === 0) {
     return (
       <>
         <p className="text-[17px]">You have no meetings coming up.</p>
-        <Button variant="outline" className="w-fit" onClick={() => navigate('meetings')}>Plan a meeting</Button>
+        <Button variant="outline" className="w-fit" onClick={() => navigate('meetings')}>{user?.role === 'STUDENT' ? 'Ask for a meeting' : 'Plan a meeting'}</Button>
       </>
     )
   }
@@ -172,6 +173,7 @@ function ProposalPanel({ p }: { p: ProposalItem }) {
       />
       <div className="flex flex-wrap gap-3">
         <Button variant={changing ? 'default' : 'outline'} onClick={() => navigate('proposal-detail', { id: p.id })}>{changing ? 'Make changes' : 'Open proposal'}</Button>
+        {p.stage === 'SUPERVISOR_REVIEW' && p.supervisorId && <ProposalReminderButton size="default" proposalId={p.id} availableAt={p.reminderAt} />}
         {p.supervisorId && p.supervisorName && (
           <Button
             variant="outline"

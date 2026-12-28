@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireRole, isServerIdentity, getServerIdentity } from '@/lib/auth-server'
-import { normalizeStage, storedStagesFor } from '@/lib/proposal-workflow'
+import { nextStudentReminder, normalizeStage, storedStagesFor } from '@/lib/proposal-workflow'
 
 /* ------------------------------------------------------------------ */
 /* Proposals API — the supervisor's decision is final                  */
@@ -40,10 +40,16 @@ export async function GET(req: NextRequest) {
   const supervisorIds = [...new Set(rows.map((r) => r.supervisorId).filter((id): id is string => !!id))]
   const supervisors = await db.user.findMany({ where: { id: { in: supervisorIds } }, select: { id: true, name: true } })
   const nameById = new Map(supervisors.map((s) => [s.id, s.name]))
+  // When the student may remind the supervisor about each waiting proposal.
+  const reminders = identity.role === 'STUDENT'
+    ? await db.proposalReview.findMany({ where: { proposalId: { in: rows.map((r) => r.id) }, action: 'STUDENT_REMIND' }, orderBy: { createdAt: 'asc' } })
+    : []
+  const lastReminder = new Map(reminders.map((r) => [r.proposalId, r.createdAt]))
   const items = rows.map((r) => ({
     ...r,
     stage: normalizeStage(r.stage),
     supervisorName: r.supervisorId ? nameById.get(r.supervisorId) ?? null : null,
+    reminderAt: nextStudentReminder(r, lastReminder.get(r.id)),
   }))
   return NextResponse.json({ items })
 }

@@ -15,7 +15,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { ProposalStatus, WaitingTime, type Proposal } from '@/components/views/proposals'
 import { parseLink } from '@/lib/attachments'
 import { dayFromNow, shortWhen } from '@/lib/dates'
-import { PROPOSAL_ACTION_LABELS, canEditProposal, proposalVersions } from '@/lib/proposal-workflow'
+import { PROPOSAL_ACTION_LABELS, STUDENT_REMINDER_DAYS, canEditProposal, nextStudentReminder, proposalVersions } from '@/lib/proposal-workflow'
 import { teamSetupProblem, type Member, type ScoringMode, type TeamSetup, type TeamType } from '@/lib/scoring'
 
 /** The project this proposal belongs to, once there is one. */
@@ -246,6 +246,7 @@ export function ProposalDetailView() {
   const writing = mine && canEditProposal(proposal.stage)
   const request = proposal.stage === 'CHANGES_REQUESTED' ? reviews.filter((r) => r.action === 'SUPERVISOR_REQUEST_CHANGES').at(-1) : undefined
   const versions = proposalVersions(proposal.stage, reviews)
+  const reminderAt = nextStudentReminder(proposal, reviews.filter((r) => r.action === 'STUDENT_REMIND').at(-1)?.createdAt).toISOString()
   const deciding = user?.role === 'SUPERVISOR' && waiting && proposal.supervisorId === user.id
   const supervisor = proposal.supervisorId ? { id: proposal.supervisorId, name: proposal.supervisorName ?? 'Supervisor', role: 'SUPERVISOR' } : null
 
@@ -326,8 +327,17 @@ export function ProposalDetailView() {
                     <Person name={supervisor.name} onClick={() => navigate('student-profile', { id: supervisor.id })} />
                     <div className="flex flex-wrap gap-3">
                       {supervisor.id !== user?.id && <Button variant="outline" disabled={opening} onClick={() => messagePerson(supervisor)}>Message</Button>}
-                      {user?.role === 'ADMIN' && waiting && <ProposalReminderButton proposalId={proposal.id} />}
+                      {(mine || user?.role === 'ADMIN') && waiting && (
+                        <ProposalReminderButton key={reminderAt} size="default" proposalId={proposal.id} availableAt={mine ? reminderAt : null} onSent={refetch} />
+                      )}
                     </div>
+                    {mine && waiting && (
+                      <p className="text-[15px]">
+                        {+new Date(reminderAt) > Date.now()
+                          ? `You can send a reminder from ${dayAndDate(reminderAt)} at ${dateParts(reminderAt).time}.`
+                          : `You can send one reminder every ${STUDENT_REMINDER_DAYS} days.`}
+                      </p>
+                    )}
                   </>
                 ) : (
                   <p className="text-[17px]">No supervisor chosen yet.</p>
