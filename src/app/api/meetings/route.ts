@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireRole, isServerIdentity, getServerIdentity } from '@/lib/auth-server'
+import { campusDayLabel, campusTimeLabel } from '@/lib/dates'
+import { isInMeeting, type MeetingPerson } from '@/lib/meeting-people'
+import { notify } from '@/lib/notify'
+
+const MAX_PEOPLE = 50
 
 /** Parse a value into a valid Date, or null if it isn't one. */
 function parseDate(v: unknown): Date | null {
@@ -13,8 +18,11 @@ export async function GET(req: NextRequest) {
   const identity = getServerIdentity(req)
   if (!identity) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
 
-  const items = await db.meeting.findMany({ orderBy: { date: 'asc' } })
-  return NextResponse.json({ items })
+  // Everybody, the admin too, gets only the meetings they are in: this list also
+  // fills the dashboard and the calendar. The text filter narrows the rows, and
+  // isInMeeting makes the decision.
+  const rows = await db.meeting.findMany({ where: { participants: { contains: identity.userId } }, orderBy: { date: 'asc' } })
+  return NextResponse.json({ items: rows.filter((m) => isInMeeting(identity, m.participants)) })
 }
 
 export async function POST(req: NextRequest) {
@@ -22,13 +30,13 @@ export async function POST(req: NextRequest) {
   if (!isServerIdentity(identity)) return identity
 
   const body = await req.json().catch(() => ({}))
-  const { title, description, date, duration, location, participants, agenda, coverImage } = body as {
+  const { title, description, date, duration, location, participantIds, agenda, coverImage } = body as {
     title?: string
     description?: string
     date?: string
     duration?: number
     location?: string
-    participants?: string
+    participantIds?: unknown
     agenda?: string
     coverImage?: string
   }
@@ -36,6 +44,25 @@ export async function POST(req: NextRequest) {
   if (!title?.trim() || !when || !location?.trim()) {
     return NextResponse.json({ error: 'title, a valid date, and location are required' }, { status: 400 })
   }
+
+  const others = Array.isArray(participantIds)
+    ? [...new Set(participantIds.filter((id): id is string => typeof id === 'string' && id !== identity.userId))]
+    : []
+  if (others.length === 0) return NextResponse.json({ error: 'Choose who joins the meeting' }, { status: 400 })
+  if (others.length > MAX_PEOPLE) return NextResponse.json({ error: `Choose at most ${MAX_PEOPLE} people` }, { status: 400 })
+
+  // Names and pictures come from the database, never from the request.
+  const people = await db.user.findMany({
+    where: { id: { in: [identity.userId, ...others] }, role: { in: ['STUDENT', 'SUPERVISOR', 'ADMIN'] } },
+    select: { id: true, name: true, avatar: true },
+  })
+  const planner = people.find((p) => p.id === identity.userId)
+  if (!planner || people.length !== others.length + 1) {
+    return NextResponse.json({ error: 'Somebody you chose has no account' }, { status: 400 })
+  }
+  const invited = people.filter((p) => p !== planner)
+  const participants: MeetingPerson[] = [{ ...planner, rsvp: 'YES' }, ...invited.map((p) => ({ ...p, rsvp: 'INVITED' }))]
+
   const item = await db.meeting.create({
     data: {
       title: title.trim(),
@@ -43,7 +70,7 @@ export async function POST(req: NextRequest) {
       date: when,
       duration: typeof duration === 'number' && duration > 0 ? duration : 60,
       location: location.trim(),
-      participants: participants || null,
+      participants: JSON.stringify(participants),
       agenda: agenda || null,
       coverImage: coverImage || null,
       notes: null,
@@ -52,5 +79,20 @@ export async function POST(req: NextRequest) {
       status: 'SCHEDULED',
     },
   })
+
+  // The meeting is saved, so a notification that fails must not undo it.
+  await Promise.allSettled(
+    invited.map((p) =>
+      notify({
+        recipientId: p.id,
+        actorId: planner.id,
+        actorName: planner.name,
+        actorAvatar: planner.avatar,
+        message: `invited you to the meeting "${item.title}" on ${campusDayLabel(when)} at ${campusTimeLabel(when)}.`,
+        type: 'ASSIGNMENT',
+        link: '/meetings',
+      })
+    )
+  )
   return NextResponse.json({ item })
 }

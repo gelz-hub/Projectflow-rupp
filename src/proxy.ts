@@ -2,9 +2,12 @@ import { NextRequest, NextResponse } from 'next/server'
 import { verifySessionToken, SESSION_COOKIE } from '@/lib/session'
 
 // Routes that must remain reachable without a session (login itself, and the
-// one-off dev seed script). Everything else under /api is either public-GET
-// (browsing) or a protected mutation.
+// one-off dev seed script).
 const PUBLIC_PREFIXES = ['/api/auth/', '/api/seed']
+
+// What the public pages read. Every other address under /api needs a session,
+// so a new route is private until somebody adds it here.
+const PUBLIC_READS = ['/api/contents', '/api/departments', '/api/gallery', '/api/testimonials']
 
 export const config = {
   matcher: ['/api/:path*'],
@@ -29,8 +32,9 @@ export default async function proxy(req: NextRequest) {
     requestHeaders.set('x-user-role', session.role)
   }
 
-  const isMutation = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)
-  if (isMutation && !isPublicPrefix && !session) {
+  const isRead = ['GET', 'HEAD', 'OPTIONS'].includes(req.method)
+  const isPublicRead = isRead && PUBLIC_READS.some((p) => pathname === p || pathname.startsWith(`${p}/`))
+  if (!isPublicPrefix && !isPublicRead && !session) {
     return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
   }
 

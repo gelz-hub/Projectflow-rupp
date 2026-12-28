@@ -8,9 +8,6 @@ import { cn } from '@/lib/utils'
 import { shortWhen } from '@/lib/dates'
 import { BlockTabs, Empty, Loading, PageBody, PageHeader } from '@/components/blocks'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
-import { Switch } from '@/components/ui/switch'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -62,7 +59,7 @@ export function useNotifications(enabled = true) {
       const res = await fetch('/api/notifications', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...body, userId: user?.id }),
+        body: JSON.stringify(body),
       })
       if (!res.ok) throw new Error()
     } catch {
@@ -132,95 +129,6 @@ export function NotificationRow({ n, onOpen, onRemove }: { n: Notif; onOpen: () 
   )
 }
 
-/* ---------- Preferences, also opened from Settings ---------- */
-
-interface Prefs { email: boolean; push: boolean; inApp: boolean; categories: Record<string, boolean> }
-
-const CATEGORIES = [
-  { id: 'MENTION', label: 'Somebody mentions you' },
-  { id: 'ASSIGNMENT', label: 'You are added to a project' },
-  { id: 'COMMENT', label: 'Comments' },
-  { id: 'APPROVAL', label: 'Decisions on proposals and reports' },
-  { id: 'DEADLINE', label: 'Deadlines' },
-  { id: 'SYSTEM', label: 'News about ProjectFlow' },
-]
-const CHANNELS = [
-  { id: 'inApp', label: 'Inside ProjectFlow' },
-  { id: 'email', label: 'By email' },
-  { id: 'push', label: 'On your phone' },
-] as const
-
-const DEFAULT_PREFS: Prefs = { email: true, push: true, inApp: true, categories: Object.fromEntries(CATEGORIES.map((c) => [c.id, true])) }
-
-function PrefRow({ id, label, checked, onChange }: { id: string; label: string; checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <div className="flex min-h-14 items-center justify-between gap-4 py-2">
-      <Label htmlFor={id}>{label}</Label>
-      <Switch id={id} checked={checked} onCheckedChange={onChange} />
-    </div>
-  )
-}
-
-export function PreferencesSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
-  const [prefs, setPrefs] = React.useState<Prefs>(() => {
-    if (typeof window === 'undefined') return DEFAULT_PREFS
-    try {
-      return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem('rupp-notif-prefs') || '{}') }
-    } catch {
-      return DEFAULT_PREFS
-    }
-  })
-
-  const save = () => {
-    try {
-      localStorage.setItem('rupp-notif-prefs', JSON.stringify(prefs))
-      toast.success('Saved on this device')
-    } catch {
-      toast.error('Could not save your choices')
-    }
-    onOpenChange(false)
-  }
-
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full gap-0 sm:max-w-md">
-        <SheetHeader className="border-b-3 border-foreground p-6 pr-16">
-          <SheetTitle>Notifications</SheetTitle>
-          <SheetDescription>Choose what you hear about and where.</SheetDescription>
-        </SheetHeader>
-        <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-6">
-          <section>
-            <h3 className="display-xs mb-2">Where</h3>
-            <div className="divide-y-3 divide-foreground border-y-3 border-foreground">
-              {CHANNELS.map((c) => (
-                <PrefRow key={c.id} id={`pref-${c.id}`} label={c.label} checked={prefs[c.id]} onChange={(v) => setPrefs((p) => ({ ...p, [c.id]: v }))} />
-              ))}
-            </div>
-          </section>
-          <section>
-            <h3 className="display-xs mb-2">About what</h3>
-            <div className="divide-y-3 divide-foreground border-y-3 border-foreground">
-              {CATEGORIES.map((c) => (
-                <PrefRow
-                  key={c.id}
-                  id={`pref-${c.id}`}
-                  label={c.label}
-                  checked={prefs.categories[c.id]}
-                  onChange={(v) => setPrefs((p) => ({ ...p, categories: { ...p.categories, [c.id]: v } }))}
-                />
-              ))}
-            </div>
-          </section>
-        </div>
-        <SheetFooter className="flex-row border-t-3 border-foreground p-6">
-          <Button className="flex-1" onClick={save}>Save</Button>
-          <Button className="flex-1" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-        </SheetFooter>
-      </SheetContent>
-    </Sheet>
-  )
-}
-
 /* ---------- Screen ---------- */
 
 type Filter = 'ALL' | 'DEADLINES' | 'PROPOSALS' | 'MESSAGES'
@@ -236,7 +144,6 @@ export function NotificationsView() {
   const { items, unread, loading, refetch, markRead, markAllRead, remove, clear } = useNotifications()
   const [filter, setFilter] = React.useState<Filter>('ALL')
   const [visible, setVisible] = React.useState(PAGE_SIZE)
-  const [prefsOpen, setPrefsOpen] = React.useState(false)
 
   React.useEffect(() => {
     const timer = setInterval(refetch, 30_000)
@@ -256,12 +163,7 @@ export function NotificationsView() {
       <PageHeader
         title="Notifications"
         subtitle={loading ? undefined : unread === 0 ? 'You have read everything' : `${unread} new`}
-        actions={
-          <>
-            <Button variant="outline" onClick={() => setPrefsOpen(true)}>Choose notifications</Button>
-            <Button variant="outline" onClick={markAllRead} disabled={unread === 0}>Mark all as read</Button>
-          </>
-        }
+        actions={<Button variant="outline" onClick={markAllRead} disabled={unread === 0}>Mark all as read</Button>}
       />
       <PageBody>
         <BlockTabs
@@ -307,7 +209,6 @@ export function NotificationsView() {
           </div>
         )}
       </PageBody>
-      <PreferencesSheet open={prefsOpen} onOpenChange={setPrefsOpen} />
     </>
   )
 }

@@ -32,7 +32,7 @@ interface Meeting {
   actionItems?: string | null
 }
 
-const RSVP_LABEL: Record<string, string> = { YES: 'Coming', MAYBE: 'Maybe', NO: 'Not coming' }
+const RSVP_LABEL: Record<string, string> = { YES: 'Coming', MAYBE: 'Maybe', NO: 'Not coming', INVITED: 'Invited' }
 
 /* ---------- Main view ---------- */
 export function MeetingDetailView() {
@@ -104,7 +104,7 @@ export function MeetingDetailView() {
       <>
         <PageHeader title="Meeting" />
         <PageBody>
-          <Empty title="This meeting could not be opened" description="It may have been deleted." action={<Button onClick={() => navigate('meetings')}>All meetings</Button>} />
+          <Empty title="This meeting could not be opened" description="It may have been deleted, or you are not in it." action={<Button onClick={() => navigate('meetings')}>All meetings</Button>} />
         </PageBody>
       </>
     )

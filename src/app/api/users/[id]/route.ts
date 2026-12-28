@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireRole, isServerIdentity } from '@/lib/auth-server'
+import { requireRole, isServerIdentity, getServerIdentity } from '@/lib/auth-server'
 import { withStatus } from '@/lib/project-status'
 
-export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  // A profile holds an email address, so it is for signed-in people only.
+  if (!getServerIdentity(req)) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
+
   const { id } = await params
   const item = await db.user.findUnique({ where: { id }, omit: { password: true } })
   if (!item) return NextResponse.json({ error: 'not found' }, { status: 404 })

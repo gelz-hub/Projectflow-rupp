@@ -14,6 +14,7 @@ import { db } from '@/lib/db'
 type NotifType = 'MENTION' | 'ASSIGNMENT' | 'COMMENT' | 'APPROVAL' | 'DEADLINE' | 'SYSTEM'
 type NotifPriority = 'URGENT' | 'IMPORTANT' | 'NORMAL'
 
+/** Tells one person something. With nobody to tell (null) it does nothing. */
 export async function notify(opts: {
   recipientId: string | null
   actorId?: string | null
@@ -24,6 +25,7 @@ export async function notify(opts: {
   priority?: NotifPriority
   link?: string | null
 }) {
+  if (!opts.recipientId) return null
   return db.notification.create({
     data: {
       recipientId: opts.recipientId,

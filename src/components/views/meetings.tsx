@@ -5,6 +5,7 @@ import { format } from 'date-fns'
 import { toast } from 'sonner'
 import { useAppStore } from '@/lib/store'
 import { useFetch } from '@/hooks/use-fetch'
+import { PeoplePicker, type PickedPerson } from '@/components/people-picker'
 import { BlockTabs, DateRow, Empty, Loading, PageBody, PageHeader, Panel } from '@/components/blocks'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -44,6 +45,7 @@ function ScheduleDialog({
   const [duration, setDuration] = React.useState('60')
   const [location, setLocation] = React.useState('')
   const [agenda, setAgenda] = React.useState('')
+  const [people, setPeople] = React.useState<PickedPerson[]>([])
   const [saving, setSaving] = React.useState(false)
 
   function resetForm() {
@@ -53,11 +55,16 @@ function ScheduleDialog({
     setDuration('60')
     setLocation('')
     setAgenda('')
+    setPeople([])
   }
 
   async function handleSave() {
     if (!title.trim() || !date || !location.trim()) {
       toast.error('Fill in the title, date and place')
+      return
+    }
+    if (people.length === 0) {
+      toast.error('Choose who joins the meeting')
       return
     }
     // Combine date + time into an ISO string (default 09:00 if no time given)
@@ -84,7 +91,7 @@ function ScheduleDialog({
           date: isoDate.toISOString(),
           duration: Number(duration) || 60,
           location: location.trim(),
-          participants: JSON.stringify([]),
+          participantIds: people.map((p) => p.id),
           agenda: JSON.stringify(agendaArr),
         }),
       })
@@ -106,7 +113,7 @@ function ScheduleDialog({
         <DialogHeader>
           <DialogTitle>Plan a meeting</DialogTitle>
           <DialogDescription>
-            Choose a day, a time and a place.
+            Choose who joins, a day, a time and a place.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
@@ -144,6 +151,7 @@ function ScheduleDialog({
               />
             </div>
           </div>
+          <PeoplePicker value={people} onChange={setPeople} />
           <div className="space-y-2">
             <Label htmlFor="m-agenda">What to talk about, one topic per line</Label>
             <Textarea

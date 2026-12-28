@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { withStatus } from '@/lib/project-status'
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -13,17 +12,21 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   // Sub-entities may store departmentId as either the dept's cuid id or its slug.
   const subWhere = { OR: [{ departmentId: item.id }, { departmentId: item.slug }] }
 
-  const [faculty, students, projects, news] = await Promise.all([
-    db.user.findMany({ where: { ...subWhere, role: 'FACULTY' }, omit: { password: true } }),
-    db.user.findMany({ where: { ...subWhere, role: 'STUDENT' }, take: 8, omit: { password: true } }),
-    db.project.findMany({ where: subWhere, take: 6, orderBy: { createdAt: 'desc' } }),
-    db.content.findMany({ where: subWhere, take: 4, orderBy: { createdAt: 'desc' } }),
+  // This page is public, so only what it shows is sent: no email addresses,
+  // and no names of students.
+  const [faculty, projects, news] = await Promise.all([
+    db.user.findMany({
+      where: { ...subWhere, role: 'FACULTY' },
+      select: { id: true, name: true, avatar: true, title: true },
+    }),
+    db.project.findMany({
+      where: { ...subWhere, archived: false },
+      take: 6,
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, title: true, deadline: true, supervisorName: true, _count: { select: { members: true } } },
+    }),
+    db.content.findMany({ where: subWhere, take: 4, orderBy: { createdAt: 'desc' }, select: { id: true, title: true, createdAt: true } }),
   ])
 
-  // Resolve Head of Department: explicit headId or first faculty member.
-  const headId = item.headId
-  const head =
-    (headId ? faculty.find((f) => f.id === headId) : undefined) ?? faculty[0] ?? null
-
-  return NextResponse.json({ item, faculty, students, projects: projects.map((p) => withStatus(p)), news, head })
+  return NextResponse.json({ item, faculty, projects: projects.map(({ _count, ...p }) => ({ ...p, teamSize: _count.members })), news })
 }

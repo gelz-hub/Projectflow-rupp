@@ -7,11 +7,9 @@ import { PageBody, PageHeader, Panel } from '@/components/blocks'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { PreferencesSheet } from '@/components/views/notifications'
 
 export function SettingsView() {
   const { user, navigate } = useAppStore()
-  const [prefsOpen, setPrefsOpen] = React.useState(false)
 
   const [currentPassword, setCurrentPassword] = React.useState('')
   const [newPassword, setNewPassword] = React.useState('')
@@ -76,8 +74,8 @@ export function SettingsView() {
           </Panel>
           <div className="flex flex-col gap-6">
             <Panel title="Notifications">
-              <p className="text-[17px]">Choose what you hear about.</p>
-              <Button variant="outline" className="w-fit" onClick={() => setPrefsOpen(true)}>Choose notifications</Button>
+              <p className="text-[17px]">Deadlines, decisions and invitations appear inside ProjectFlow, under the bell.</p>
+              <Button variant="outline" className="w-fit" onClick={() => navigate('notifications')}>Open notifications</Button>
             </Panel>
             <Panel title="Profile">
               <p className="text-[17px]">Change your photo, your details and your links.</p>
@@ -86,7 +84,6 @@ export function SettingsView() {
           </div>
         </div>
       </PageBody>
-      <PreferencesSheet open={prefsOpen} onOpenChange={setPrefsOpen} />
     </>
   )
 }

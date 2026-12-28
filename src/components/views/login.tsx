@@ -20,7 +20,9 @@ interface DemoAccount {
   password: string
 }
 
-const DEMO_ACCOUNTS: DemoAccount[] = [
+// Only on a developer's computer. The build puts false here for a live site,
+// so these passwords are left out of what browsers download.
+const DEMO_ACCOUNTS: DemoAccount[] = process.env.NODE_ENV !== 'development' ? [] : [
   {
     id: 'STUDENT',
     title: 'Student',
@@ -177,14 +179,16 @@ export function LoginView() {
               <button className="link min-h-11" onClick={() => navigate('landing')}>Back to home</button>
             </div>
 
-            <div className="flex flex-col gap-3 border-t-3 border-foreground pt-5">
-              <p className="text-[15px] font-bold">Demo accounts. Pick one to fill in the form.</p>
-              <div className="flex flex-wrap gap-3">
-                {DEMO_ACCOUNTS.map((a) => (
-                  <Button key={a.id} type="button" variant="outline" size="sm" onClick={() => fillDemo(a)}>{a.title}</Button>
-                ))}
+            {DEMO_ACCOUNTS.length > 0 && (
+              <div className="flex flex-col gap-3 border-t-3 border-foreground pt-5">
+                <p className="text-[15px] font-bold">Demo accounts. Pick one to fill in the form.</p>
+                <div className="flex flex-wrap gap-3">
+                  {DEMO_ACCOUNTS.map((a) => (
+                    <Button key={a.id} type="button" variant="outline" size="sm" onClick={() => fillDemo(a)}>{a.title}</Button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </main>

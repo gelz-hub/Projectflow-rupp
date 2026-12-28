@@ -356,7 +356,7 @@ supervisors.forEach((sup, si) => {
   const mine = students.filter((s) => s.supervisorId === sup.id)
   meetingTitles.forEach((title, mi) => {
     const date = new Date(now - (21 - mi * 7) * day + 32400000)
-    const participants = [{ name: sup.name, avatar: sup.avatar, rsvp: 'YES' }, ...mine.map((s) => ({ name: s.name, avatar: s.avatar, rsvp: ['YES', 'YES', 'MAYBE'][mi % 3] }))]
+    const participants = [{ id: sup.id, name: sup.name, avatar: sup.avatar, rsvp: 'YES' }, ...mine.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, rsvp: ['YES', 'YES', 'MAYBE'][mi % 3] }))]
     meetings.push({
       id: `MTG-${sup.id}-${mi + 1}`,
       title: `${title} — ${sup.name}'s Group`,
@@ -377,7 +377,7 @@ supervisors.forEach((sup, si) => {
 // ── Notifications ────────────────────────────────────────────────────────
 export const notifications: any[] = []
 let notifId = 0
-function addNotif(recipientId: string | null, actorName: string, message: string, type: string, priority: string, read: boolean, link: string) {
+function addNotif(recipientId: string, actorName: string, message: string, type: string, priority: string, read: boolean, link: string) {
   notifId++
   notifications.push({ id: `NOTIF${String(notifId).padStart(4, '0')}`, recipientId, actorName, actorAvatar: actorName === 'System' ? null : avatar(actorName), message, type, priority, read, link, imageUrl: null })
 }
@@ -389,11 +389,11 @@ proposals.filter((p) => p.stage === 'APPROVED').slice(0, 15).forEach((p) => {
   addNotif(p.studentId, supById[p.supervisorId].name, `approved your project proposal "${p.title}"`, 'APPROVAL', 'IMPORTANT', Math.random() > 0.5, '/proposals')
 })
 projects.filter((p) => p.status === 'OVERDUE').forEach((p) => {
-  addNotif(null, 'System', `Project deadline for "${p.title}" has passed — please update your supervisor.`, 'DEADLINE', 'URGENT', false, '/projects')
+  addNotif(stuById[projectRoster.find(([id]) => id === p.id)![2]].id, 'System', `Project deadline for "${p.title}" has passed — please update your supervisor.`, 'DEADLINE', 'URGENT', false, '/projects')
 })
 meetings.slice(0, 20).forEach((m) => {
   const participants = JSON.parse(m.participants)
-  const studentParticipant = students.find((s) => participants.some((p: any) => p.name === s.name))
+  const studentParticipant = students.find((s) => participants.some((p: any) => p.id === s.id))
   if (studentParticipant) addNotif(studentParticipant.id, 'System', `Meeting "${m.title}" is scheduled for ${new Date(m.date).toDateString()}`, 'SYSTEM', 'NORMAL', m.status === 'COMPLETED', '/meetings')
 })
 

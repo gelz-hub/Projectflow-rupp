@@ -276,13 +276,11 @@ const gallery: any[] = galleryPhotos.map(([id, title], i) => ({
 }))
 
 const notifications: any[] = []
-// recipientId: null means a global/system broadcast visible to every user;
-// a real user id scopes the notification to that user's personal feed only
-// (see GET/PATCH /api/notifications, which filter and bulk-act strictly on this column).
-const notifTemplates: [string, string, string, string, string | null][] = [
+// Every notification belongs to one person (see GET/PATCH /api/notifications).
+const notifTemplates: [string, string, string, string, string][] = [
   ['Sarah Chen', 'approved your weekly report', 'APPROVAL', 'IMPORTANT', 'demo-student'],
   ['Marcus Lin', 'mentioned you in the Quantum project', 'MENTION', 'URGENT', 'demo-student'],
-  ['System', 'Project deadline approaching in 2 days', 'DEADLINE', 'URGENT', null],
+  ['System', 'Project deadline approaching in 2 days', 'DEADLINE', 'URGENT', 'demo-student'],
   ['Elena Rodriguez', 'commented on your submission', 'COMMENT', 'NORMAL', 'demo-student'],
   ['James Okoro', 'assigned you a new task', 'ASSIGNMENT', 'IMPORTANT', 'demo-supervisor'],
   ['System', 'Your defense has been scheduled', 'SYSTEM', 'NORMAL', 'demo-student'],
@@ -324,7 +322,7 @@ for (let i = 0; i < 24; i++) {
 const meetings: any[] = []
 const meetingTitles = ['Weekly Supervisor Sync', 'Project Review — Quantum Lab', 'Thesis Defense Prep', 'Cross-department Collaboration', 'Industry Partner Update', 'Research Group Standup']
 meetingTitles.forEach((title, i) => {
-  const participants = [facultyNames[i % facultyNames.length], ...studentNames.slice(i, i + 3)].map((n) => ({ name: n, avatar: avatar(n), rsvp: ['YES', 'MAYBE', 'NO', 'YES'][i % 4] }))
+  const participants = [facultyNames[i % facultyNames.length], ...studentNames.slice(i, i + 3)].map((n, k) => ({ id: k === 0 ? `fac-${i % facultyNames.length}` : `stu-${i + k - 1}`, name: n, avatar: avatar(n), rsvp: ['YES', 'MAYBE', 'NO', 'YES'][i % 4] }))
   meetings.push({
     id: `m-${i}`,
     title,

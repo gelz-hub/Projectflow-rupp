@@ -7,12 +7,11 @@ import { FACULTY_ROLE_LABEL } from '@/lib/constants'
 import { SharedScreen } from '@/components/app/marketing-shell'
 import { DateRow, Empty, Loading, Panel, Person, dateParts } from '@/components/blocks'
 import { Button } from '@/components/ui/button'
-import { parseJson } from '@/lib/utils'
 
 interface DepartmentData {
   item: { id: string; name: string; description: string; mission: string }
   faculty: { id: string; name: string; avatar: string | null; title: string | null }[]
-  projects: { id: string; title: string; deadline: string; supervisorName: string; teamMembers: string | null }[]
+  projects: { id: string; title: string; deadline: string; supervisorName: string; teamSize: number }[]
   news: { id: string; title: string; createdAt: string }[]
 }
 
@@ -51,18 +50,15 @@ export function DepartmentDetailView() {
           {projects.length > 0 && (
             <section className="flex flex-col gap-4">
               <h2 className="display-s">Projects</h2>
-              {projects.map((p) => {
-                const team = parseJson<unknown[]>(p.teamMembers, []).length
-                return (
-                  <DateRow
-                    key={p.id}
-                    date={p.deadline}
-                    title={p.title}
-                    detail={`${team > 1 ? `Team of ${team}` : 'Solo'}, supervised by ${p.supervisorName}`}
-                    onClick={user ? () => navigate('project-detail', { id: p.id }) : undefined}
-                  />
-                )
-              })}
+              {projects.map((p) => (
+                <DateRow
+                  key={p.id}
+                  date={p.deadline}
+                  title={p.title}
+                  detail={`${p.teamSize > 1 ? `Team of ${p.teamSize}` : 'Solo'}, supervised by ${p.supervisorName}`}
+                  onClick={user ? () => navigate('project-detail', { id: p.id }) : undefined}
+                />
+              ))}
             </section>
           )}
         </div>
