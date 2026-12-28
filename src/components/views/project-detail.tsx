@@ -5,10 +5,11 @@ import { toast } from 'sonner'
 import { useAppStore } from '@/lib/store'
 import { useFetch } from '@/hooks/use-fetch'
 import { useMessagePerson } from '@/hooks/use-message-person'
-import { BlockTabs, DateRow, Empty, Loading, PageBody, PageHeader, Panel, Person, Status, dateParts } from '@/components/blocks'
+import { BlockTabs, DateRow, Empty, Loading, PageBody, PageHeader, Panel, Person, Status } from '@/components/blocks'
 import { ProjectScore } from '@/components/project/project-score'
 import { TeamDialog } from '@/components/project/team-dialog'
-import { SendReportButton } from '@/components/send-report-button'
+import { ReportList, scheduleLabel } from '@/components/reports/report-parts'
+import { ScheduleDialog } from '@/components/reports/schedule-dialog'
 import { SmartImage, StatusPill } from '@/components/ui-shared'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -17,8 +18,8 @@ import {
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { ProjectFormDialog, type ProjectFormData } from '@/components/views/project-form-dialog'
-import { SUBMISSION_TYPES, type Submission } from '@/components/views/review-queue'
 import { dueLabel } from '@/lib/dates'
+import type { ProjectReports } from '@/lib/reports'
 import type { Member, ScoringMode, TeamType } from '@/lib/scoring'
 import { parseJson } from '@/lib/utils'
 
@@ -37,48 +38,43 @@ function teamLabel(project: Project, size: number) {
 
 /* ---------- Reports ---------- */
 
-const REPORT_STATUS: Record<string, { label: string; tone: 'good' | 'waiting' | 'action' }> = {
-  PENDING: { label: 'Waiting for an answer', tone: 'waiting' },
-  APPROVED: { label: 'Approved', tone: 'good' },
-  CHANGES_REQUESTED: { label: 'Needs changes', tone: 'action' },
-}
-
-/** Students get their own reports from the server, supervisors those sent to them. */
+/** A student gets their own reports from the server, the supervisor and the admin everybody's. */
 function Reports({ project, isMember, isSupervisor }: { project: Project; isMember: boolean; isSupervisor: boolean }) {
   const { navigate } = useAppStore()
-  const { data, error, refetch } = useFetch<{ items: Submission[] }>('/api/submissions')
+  const { data, error, refetch } = useFetch<{ projects: ProjectReports[] }>(`/api/reports?projectId=${project.id}`)
+  const [editing, setEditing] = React.useState(false)
   if (error) return <Empty title="We could not load the reports" action={<Button onClick={refetch}>Try again</Button>} />
   if (!data) return <Loading />
-  const items = data.items.filter((s) => s.projectId === project.id)
+  const reports = data.projects[0]
+  // An archived project has no open reports.
+  if (!reports) return <Empty title="No reports to show" />
 
   return (
-    <Panel
-      title="Reports"
-      action={
-        isMember ? <SendReportButton project={project} onSent={refetch} /> : isSupervisor && <Button variant="outline" onClick={() => navigate('review-queue')}>Open review queue</Button>
-      }
-    >
-      {items.length === 0 ? (
-        <p className="text-[17px]">No reports sent yet.</p>
-      ) : (
-        <ul className="divide-y-3 divide-foreground border-y-3 border-foreground">
-          {items.map((s) => {
-            const status = REPORT_STATUS[s.status] ?? { label: s.status, tone: 'waiting' as const }
-            const d = dateParts(s.submittedAt)
-            return (
-              <li key={s.id} className="flex flex-col gap-3 py-4 md:flex-row md:items-center md:justify-between">
-                <div className="min-w-0">
-                  <p className="text-[17px] font-bold">{SUBMISSION_TYPES[s.type] ?? s.title}, {d.day} {d.monthLong} {d.year}</p>
-                  <p className="text-[15px]">Sent by {s.studentName}</p>
-                  {s.feedback && <p className="mt-1 text-[17px]">{s.feedback}</p>}
-                </div>
-                <Status tone={status.tone}>{status.label}</Status>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-    </Panel>
+    <>
+      <Panel
+        title={reports.reportEvery ? scheduleLabel(reports.reportEvery, reports.dueAt) : 'No due date for reports'}
+        action={
+          !reports.finished && (isMember ? <Button onClick={() => navigate('reports', { project: project.id })}>Write report</Button>
+            : isSupervisor && <Button variant={reports.reportEvery ? 'outline' : 'default'} onClick={() => setEditing(true)}>{reports.reportEvery ? 'Change' : 'Choose how often'}</Button>)
+        }
+      >
+        {reports.dueAt && !reports.finished ? (
+          <DateRow date={reports.dueAt} title="Progress report" detail={dueLabel(reports.dueAt)} />
+        ) : (
+          <p className="text-[17px]">{reports.finished ? 'This project is finished, so no more reports are due.' : isSupervisor ? 'Choose if students report every week, every month or once a semester.' : `${reports.supervisorName} has not chosen a date.${isMember ? ' You can still send a report.' : ''}`}</p>
+        )}
+      </Panel>
+      {reports.students.map((s) => (
+        <Panel
+          key={s.student.id}
+          title={isMember ? 'Your reports' : s.student.name}
+          action={isSupervisor ? <button className="link min-h-11" onClick={() => navigate('reports', { project: project.id })}>Answer reports</button> : undefined}
+        >
+          <ReportList reports={s.reports} reading={isSupervisor} />
+        </Panel>
+      ))}
+      {editing && <ScheduleDialog project={reports} onClose={() => setEditing(false)} onSaved={refetch} />}
+    </>
   )
 }
 
@@ -178,7 +174,7 @@ export function ProjectScreen({ id, initialTab }: { id: string; initialTab?: str
           <>
             <StatusPill status={project.status} />
             {supervisor && !isSupervisor && <Button variant="outline" disabled={opening} onClick={() => messagePerson(supervisor)}>Message supervisor</Button>}
-            {isMember && <SendReportButton project={project} />}
+            {isMember && project.status !== 'COMPLETED' && <Button onClick={() => navigate('reports', { project: project.id })}>Write report</Button>}
           </>
         }
       />

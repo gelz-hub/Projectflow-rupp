@@ -27,6 +27,7 @@ export type ViewId =
   | 'notifications'
   | 'my-projects'
   | 'review-queue'
+  | 'reports'
   | 'my-students'
   | 'messages'
   | 'admin'
@@ -192,14 +193,14 @@ export const ROLE_VIEWS: Record<Role, ViewId[]> = {
     'dashboard', 'news', 'news-detail', 'gallery', 'departments',
     'department-detail', 'students', 'student-profile', 'projects',
     'project-detail', 'analytics', 'calendar', 'meetings',
-    'meeting-detail', 'notifications', 'my-projects', 'messages', 'settings',
+    'meeting-detail', 'notifications', 'my-projects', 'reports', 'messages', 'settings',
     'proposals', 'proposal-detail',
   ],
   SUPERVISOR: [
     'dashboard', 'news', 'news-detail', 'gallery', 'departments',
     'department-detail', 'students', 'student-profile', 'projects',
     'project-detail', 'analytics', 'calendar', 'meetings',
-    'meeting-detail', 'notifications', 'review-queue', 'my-students', 'messages', 'settings',
+    'meeting-detail', 'notifications', 'review-queue', 'reports', 'my-students', 'messages', 'settings',
     'proposals', 'proposal-detail',
   ],
   ADMIN: [

@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireRole, isServerIdentity, getServerIdentity } from '@/lib/auth-server'
 import { defaultCover } from '@/lib/project-cover'
-
-const STATUS_VALUES = ['IN_PROGRESS', 'UNDER_REVIEW', 'COMPLETED', 'OVERDUE']
+import { CHOSEN_STATUSES, statusWhere, withStatus } from '@/lib/project-status'
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
@@ -15,7 +14,8 @@ export async function GET(req: NextRequest) {
   const page = Math.max(Number(searchParams.get('page') || '1'), 1)
 
   const where: Record<string, unknown> = {}
-  if (status) where.status = status
+  // Kept apart from the text search below, which may use the same fields.
+  if (status) where.AND = [statusWhere(status)]
   if (featured === 'true') where.featured = true
   // ?mine=true — the projects the signed-in person works on or supervises.
   if (searchParams.get('mine') === 'true') {
@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
     }),
     db.project.count({ where }),
   ])
-  return NextResponse.json({ items, total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) })
+  return NextResponse.json({ items: items.map((p) => withStatus(p)), total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) })
 }
 
 export async function POST(req: NextRequest) {
@@ -104,7 +104,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'A project with this exact title already exists' }, { status: 409 })
   }
 
-  const resolvedStatus = status && STATUS_VALUES.includes(status) ? status : 'IN_PROGRESS'
+  const resolvedStatus = status && CHOSEN_STATUSES.includes(status) ? status : 'IN_PROGRESS'
 
   const item = await db.project.create({
     data: {
@@ -122,5 +122,5 @@ export async function POST(req: NextRequest) {
       featured: !!featured,
     },
   })
-  return NextResponse.json({ item }, { status: 201 })
+  return NextResponse.json({ item: withStatus(item) }, { status: 201 })
 }

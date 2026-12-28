@@ -1,6 +1,9 @@
 import type { Prisma } from '@prisma/client'
 import { db } from '@/lib/db'
 import type { ServerIdentity } from '@/lib/auth-server'
+import { campusDay, campusDayLabel, campusTimeLabel } from '@/lib/dates'
+import type { ReportEvery } from '@/lib/reports'
+import { loadReports } from '@/lib/reports-server'
 
 /* ------------------------------------------------------------------ */
 /* Deadline reminders inside the app.                                  */
@@ -12,8 +15,6 @@ import type { ServerIdentity } from '@/lib/auth-server'
 /* ------------------------------------------------------------------ */
 
 const DAY_MS = 86_400_000
-const TIME_ZONE = 'Asia/Phnom_Penh'
-const ZONE_OFFSET_MS = 7 * 3_600_000 // Cambodia has no daylight saving time.
 
 /** Marks reminder rows. These are archived, never deleted: see the notifications API. */
 export const REMINDER_ID_PREFIX = 'reminder:'
@@ -23,21 +24,15 @@ const DEADLINE_EVENT_TYPES = ['PROJECT_DEADLINE', 'SUBMISSION_DEADLINE', 'DEFENS
 /** Days before a deadline that get a reminder. Supervisors only hear about the last day. */
 const STUDENT_DAYS = [1, 3, 7]
 const SUPERVISOR_DAYS = [1]
-
-const dayNumber = (d: Date) => Math.floor((d.getTime() + ZONE_OFFSET_MS) / DAY_MS)
-
-function dayLabel(d: Date) {
-  const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, ...options }).format(d)
-  return `${part({ weekday: 'long' })} ${part({ day: 'numeric' })} ${part({ month: 'long' })}`
-}
-const timeLabel = (d: Date) => new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit' }).format(d)
+/** A weekly report would be announced all week long with the usual days. */
+const REPORT_DAYS: Record<ReportEvery, number[]> = { WEEKLY: [1], MONTHLY: [1, 3], SEMESTER: STUDENT_DAYS }
 
 /**
  * The one reminder that fits today: 'late', '0' (due today), or the closest of
  * `days`. After a week away a person gets the newest reminder, not all of them.
  */
 export function reminderStep(due: Date, now: Date, days: number[]): string | null {
-  const left = dayNumber(due) - dayNumber(now)
+  const left = campusDay(due) - campusDay(now)
   if (left < 0) return 'late'
   if (left === 0) return '0'
   const step = days.find((d) => left <= d)
@@ -52,7 +47,7 @@ export async function createDueReminders({ userId, role }: ServerIdentity, now =
   const days = student ? STUDENT_DAYS : SUPERVISOR_DAYS
   const soon = new Date(now.getTime() + 9 * DAY_MS)
 
-  const [projects, proposals, events] = await Promise.all([
+  const [projects, proposals, events, reporting] = await Promise.all([
     db.project.findMany({
       where: {
         archived: false,
@@ -77,6 +72,7 @@ export async function createDueReminders({ userId, role }: ServerIdentity, now =
       },
       select: { id: true, title: true, type: true, start: true, reminder: true, visibility: true, ownerId: true },
     }),
+    role === 'ADMIN' ? [] : loadReports({ userId, role }, { reportEvery: { not: null }, status: { not: 'COMPLETED' } }, now),
   ])
 
   const sources: DeadlineSource[] = [
@@ -90,6 +86,13 @@ export async function createDueReminders({ userId, role }: ServerIdentity, now =
       days,
       late: true,
     })),
+    ...(student ? reporting : []).flatMap((p) =>
+      p.students.flatMap(({ state }) =>
+        state.kind === 'open' && state.dueAt
+          ? [{ key: `report:${p.id}`, title: `Your progress report for "${p.title}"`, due: new Date(state.dueAt), link: '/reports', days: REPORT_DAYS[p.reportEvery!], late: true }]
+          : []
+      )
+    ),
     ...events
       .filter((e) => DEADLINE_EVENT_TYPES.includes(e.type))
       // Nobody can tick off a university-wide date, so it never counts as late.
@@ -105,16 +108,25 @@ export async function createDueReminders({ userId, role }: ServerIdentity, now =
     if (!step || (step === 'late' && !s.late)) continue
     // The date is written out because the message is read later than it is made.
     const verb = step === 'late' ? (s.plural ? 'were' : 'was') : s.plural ? 'are' : 'is'
-    const message = `${s.title} ${verb} due on ${dayLabel(s.due)}.${step === 'late' ? (s.plural ? ' They are late.' : ' It is late.') : ''}`
+    const message = `${s.title} ${verb} due on ${campusDayLabel(s.due)}.${step === 'late' ? (s.plural ? ' They are late.' : ' It is late.') : ''}`
     // The day is part of the key, so a moved deadline gets its own reminders.
-    add(`${s.key}:${dayNumber(s.due)}:${step}`, message, step === '7' ? 'NORMAL' : step === '3' ? 'IMPORTANT' : 'URGENT', s.link)
+    add(`${s.key}:${campusDay(s.due)}:${step}`, message, step === '7' ? 'NORMAL' : step === '3' ? 'IMPORTANT' : 'URGENT', s.link)
+  }
+
+  // Supervisors hear once about each date that passed without every report.
+  for (const p of student ? [] : reporting) {
+    const late = p.students.flatMap(({ state }) => (state.kind === 'open' && state.late && state.dueAt ? [state.dueAt] : []))
+    if (late.length === 0) continue
+    const due = new Date(late[0])
+    const who = late.length === 1 ? '1 student has' : `${late.length} students have`
+    add(`report:${p.id}:${campusDay(due)}:late`, `${who} not sent the progress report for "${p.title}" that was due on ${campusDayLabel(due)}.`, 'IMPORTANT', '/reports')
   }
 
   // "Remind me 15 minutes before", chosen by the owner in the calendar.
   for (const e of events) {
     if (e.visibility !== 'PERSONAL' || !e.reminder || e.start <= now) continue
     if (e.start.getTime() - e.reminder * 60_000 > now.getTime()) continue
-    add(`event:${e.id}:${e.start.getTime()}:before`, `"${e.title}" starts at ${timeLabel(e.start)} on ${dayLabel(e.start)}.`, 'IMPORTANT', '/calendar')
+    add(`event:${e.id}:${e.start.getTime()}:before`, `"${e.title}" starts at ${campusTimeLabel(e.start)} on ${campusDayLabel(e.start)}.`, 'IMPORTANT', '/calendar')
   }
 
   if (rows.length === 0) return 0

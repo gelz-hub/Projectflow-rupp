@@ -1,20 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireRole, isServerIdentity } from '@/lib/auth-server'
+import { CHOSEN_STATUSES, withStatus } from '@/lib/project-status'
 import { getMembers } from '@/lib/project-team'
-
-const STATUS_VALUES = ['IN_PROGRESS', 'UNDER_REVIEW', 'COMPLETED', 'OVERDUE']
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const item = await db.project.findUnique({ where: { id } })
   if (!item) return NextResponse.json({ error: 'not found' }, { status: 404 })
-  return NextResponse.json({ item, members: await getMembers(id) })
+  return NextResponse.json({ item: withStatus(item), members: await getMembers(id) })
 }
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   // Editing the shared project registry (status, deadline, supervisor…) is a
-  // staff action. The team has its own route, for the supervisor only. Students work through My Projects / proposals / weekly
+  // staff action. The team and the report dates have their own routes, for the
+  // supervisor only. Students work through My Projects, proposals and progress
   // reports, which are scoped to them individually.
   const identity = requireRole(req, ['SUPERVISOR', 'ADMIN'])
   if (!isServerIdentity(identity)) return identity
@@ -69,8 +69,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   if (description !== undefined && !description.trim()) {
     return NextResponse.json({ error: 'description cannot be empty' }, { status: 400 })
   }
-  if (status !== undefined && !STATUS_VALUES.includes(status)) {
-    return NextResponse.json({ error: 'invalid status' }, { status: 400 })
+  if (status !== undefined && !CHOSEN_STATUSES.includes(status)) {
+    return NextResponse.json({ error: status === 'OVERDUE' ? 'A project becomes overdue by itself when its deadline passes' : 'invalid status' }, { status: 400 })
   }
   if (progress !== undefined && (isNaN(progress) || progress < 0 || progress > 100)) {
     return NextResponse.json({ error: 'progress must be between 0 and 100' }, { status: 400 })
@@ -114,7 +114,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   if (typeof archived === 'boolean') data.archived = archived
 
   const item = await db.project.update({ where: { id }, data })
-  return NextResponse.json({ item })
+  return NextResponse.json({ item: withStatus(item) })
 }
 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

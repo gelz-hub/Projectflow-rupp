@@ -35,6 +35,7 @@ const LINKS: Partial<Record<ViewId, string>> = {
   'my-projects': 'Open project',
   projects: 'Open projects',
   'review-queue': 'Review',
+  reports: 'Open reports',
   meetings: 'See meeting',
   calendar: 'Open calendar',
   messages: 'Read',

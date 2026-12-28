@@ -63,7 +63,8 @@ function BoardCard({ p, canMove }: { p: Project; canMove: boolean }) {
 }
 
 function BoardColumn({ id, label, children, count }: { id: string; label: string; count: number; children: React.ReactNode }) {
-  const { setNodeRef, isOver } = useDroppable({ id })
+  // Nobody sets "overdue": a project gets there when its deadline passes.
+  const { setNodeRef, isOver } = useDroppable({ id, disabled: id === 'OVERDUE' })
   return (
     <section ref={setNodeRef} className={cn('flex min-w-[260px] flex-1 flex-col gap-3 border-3 border-foreground p-4', isOver && 'border-6 p-[13px]')}>
       <h2 className="display-xs">{label} {count}</h2>
@@ -80,7 +81,7 @@ function Board({ projects, onMove, canMove }: { projects: Project[]; onMove: (p:
   }
   return (
     <>
-      <p className="text-[17px]">Drag a project to another column to change its status. You can also change it with “Edit project”.</p>
+      <p className="text-[17px]">Drag a project to another column to change its status. A project becomes overdue by itself when its deadline passes. You can also change it with “Edit project”.</p>
       <DndContext sensors={sensors} onDragEnd={onDragEnd}>
         <div className="flex items-stretch gap-4 overflow-x-auto pb-2">
           {STATUSES.map((s) => {
@@ -117,11 +118,17 @@ export function ProjectsView() {
   const shown = status === 'ALL' || board ? found : found.filter((p) => p.status === status)
 
   async function move(p: Project, next: string) {
+    if (p.status === 'OVERDUE' && next !== 'COMPLETED') {
+      toast.info('This project is past its deadline', { description: 'Open it and move the deadline, or move it to Completed when it is finished.' })
+      return
+    }
     const setStatusOf = (value: string) => setData((d) => d && { ...d, items: d.items.map((x) => (x.id === p.id ? { ...x, status: value } : x)) })
     setStatusOf(next)
     try {
       const res = await fetch(`/api/projects/${p.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: next }) })
       if (!res.ok) throw new Error()
+      // Reopening a finished project can make it overdue.
+      setStatusOf((await res.json()).item.status)
       toast.success('Status changed')
     } catch {
       setStatusOf(p.status)

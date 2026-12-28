@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireRole, isServerIdentity } from '@/lib/auth-server'
+import { withStatus } from '@/lib/project-status'
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -24,9 +25,9 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const followingCount = await db.follow.count({ where: { followerId: id } })
 
   // Fetch submissions count for this user (as student)
-  const submissionsCount = await db.submission.count({ where: { studentId: id } })
+  const submissionsCount = await db.submission.count({ where: { studentId: id, status: { not: 'DRAFT' } } })
 
-  return NextResponse.json({ item, projects, supervisor, followersCount, followingCount, submissionsCount })
+  return NextResponse.json({ item, projects: projects.map((p) => withStatus(p)), supervisor, followersCount, followingCount, submissionsCount })
 }
 
 /**

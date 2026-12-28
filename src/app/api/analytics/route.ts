@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireRole, isServerIdentity } from '@/lib/auth-server'
+import { projectStatus } from '@/lib/project-status'
 
 export async function GET(req: NextRequest) {
   const identity = requireRole(req, ['STUDENT', 'SUPERVISOR', 'ADMIN'])
@@ -13,7 +14,7 @@ export async function GET(req: NextRequest) {
     db.content.count({ where: { type: 'EVENT' } }),
     db.content.count({ where: { type: 'NEWS' } }),
     db.activity.findMany({ orderBy: { createdAt: 'desc' } }),
-    db.submission.findMany(),
+    db.submission.findMany({ where: { status: { not: 'DRAFT' } } }),
   ])
 
   // ── Contribution heatmap (real data based on activities per day, last 365 days) ──
@@ -66,7 +67,7 @@ export async function GET(req: NextRequest) {
   const projectsAll = await db.project.findMany()
   const statusDist = ['IN_PROGRESS', 'UNDER_REVIEW', 'COMPLETED', 'OVERDUE'].map((s) => ({
     name: s,
-    value: projectsAll.filter((p) => p.status === s).length,
+    value: projectsAll.filter((p) => projectStatus(p) === s).length,
   }))
 
   // ── Department distribution — real ──

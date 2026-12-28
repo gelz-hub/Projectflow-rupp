@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { ProposalStatus, WaitingTime, type Proposal } from '@/components/views/proposals'
-import { shortWhen } from '@/lib/dates'
+import { dayFromNow, shortWhen } from '@/lib/dates'
 import { PROPOSAL_ACTION_LABELS, canEditProposal, proposalVersions } from '@/lib/proposal-workflow'
 import { teamSetupProblem, type Member, type ScoringMode, type TeamSetup, type TeamType } from '@/lib/scoring'
 
@@ -29,13 +29,6 @@ const longDate = (value: string) => {
 const dayAndDate = (value: string) => {
   const d = dateParts(value)
   return `${d.weekday} ${d.day} ${d.monthLong}`
-}
-
-/** A day from now in the form a date input wants, on this computer's calendar. */
-const dayFromNow = (days: number) => {
-  const d = new Date()
-  d.setDate(d.getDate() + days)
-  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-')
 }
 
 async function send(id: string, method: 'PUT' | 'PATCH', body: object) {

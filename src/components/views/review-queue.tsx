@@ -8,6 +8,7 @@ import { Empty, Field, Loading, PageBody, PageHeader, Panel, Person, Status } fr
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { shortWhen } from '@/lib/dates'
+import { REPORT_TYPES } from '@/lib/reports'
 
 export interface Submission {
   id: string
@@ -25,7 +26,8 @@ export interface Submission {
 }
 
 export const SUBMISSION_TYPES: Record<string, string> = {
-  WEEKLY_REPORT: 'Weekly report',
+  PROGRESS_REPORT: 'Progress report',
+  WEEKLY_REPORT: 'Progress report',
   PROJECT_PROPOSAL: 'Project proposal',
   DEFENSE_REQUEST: 'Defense request',
   FINAL_REPORT: 'Final report',
@@ -69,8 +71,14 @@ function QueueItem({ item, onDecided }: { item: Submission; onDecided: () => voi
         {!asking && (
           <div className="flex flex-wrap items-center gap-3">
             {item.projectId && <button className="link mr-2 min-h-11" onClick={() => navigate('project-detail', { id: item.projectId! })}>Open project</button>}
-            <Button variant="outline" disabled={busy} onClick={() => setAsking(true)}>Ask for changes</Button>
-            <Button variant="green" disabled={busy} onClick={() => decide('APPROVE')}>Approve</Button>
+            {REPORT_TYPES.includes(item.type) ? (
+              <Button onClick={() => navigate('reports')}>Read reports</Button>
+            ) : (
+              <>
+                <Button variant="outline" disabled={busy} onClick={() => setAsking(true)}>Ask for changes</Button>
+                <Button variant="green" disabled={busy} onClick={() => decide('APPROVE')}>Approve</Button>
+              </>
+            )}
           </div>
         )}
       </div>
@@ -108,7 +116,7 @@ export function ReviewQueueView() {
         ) : !data ? (
           <Loading />
         ) : items.length === 0 ? (
-          <Empty title="You have answered everything" description="Weekly reports and requests from your students appear here." />
+          <Empty title="You have answered everything" description="Reports and requests from your students appear here." />
         ) : (
           items.map((item) => <QueueItem key={item.id} item={item} onDecided={refetch} />)
         )}

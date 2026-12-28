@@ -2,7 +2,7 @@ import type { ViewId, Role } from '@/lib/store'
 import type { LucideIcon } from 'lucide-react'
 import {
   LayoutDashboard, FolderKanban, Users, FileText, Video, CalendarDays, Bell, UserCircle,
-  Newspaper, Images, Building2, BarChart3, MessageSquare, ClipboardCheck, Settings,
+  Newspaper, Images, Building2, BarChart3, MessageSquare, ClipboardCheck, ClipboardList, Settings,
 } from 'lucide-react'
 
 export interface PortalNavItem {
@@ -22,6 +22,7 @@ export interface PortalNavItem {
 export function userPortalPrimaryNav(role: Role | null): PortalNavItem[] {
   const dashboard: PortalNavItem = { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard }
   const proposal: PortalNavItem = { id: 'proposals', label: role === 'SUPERVISOR' ? 'Proposal Reviews' : 'Proposal', icon: FileText }
+  const reports: PortalNavItem = { id: 'reports', label: 'Progress Reports', icon: ClipboardList }
   const meetings: PortalNavItem = { id: 'meetings', label: 'Meetings', icon: Video }
   const calendar: PortalNavItem = { id: 'calendar', label: 'Calendar', icon: CalendarDays }
   const notifications: PortalNavItem = { id: 'notifications', label: 'Notifications', icon: Bell }
@@ -32,6 +33,7 @@ export function userPortalPrimaryNav(role: Role | null): PortalNavItem[] {
       dashboard,
       { id: 'my-students', label: 'Assigned Students', icon: Users },
       proposal,
+      reports,
       meetings,
       calendar,
       notifications,
@@ -44,6 +46,7 @@ export function userPortalPrimaryNav(role: Role | null): PortalNavItem[] {
     dashboard,
     { id: 'my-projects', label: 'My Project', icon: FolderKanban },
     proposal,
+    reports,
     meetings,
     calendar,
     notifications,

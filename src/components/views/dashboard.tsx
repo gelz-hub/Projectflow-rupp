@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { AdminView } from '@/components/views/admin'
 import { daysUntil, dueLabel, shortWhen, timeRange } from '@/lib/dates'
 import { LATE_DECISION_DAYS, sortWaitingFirst, waitingDays } from '@/lib/proposal-workflow'
+import type { ProjectReports } from '@/lib/reports'
 import { parseJson } from '@/lib/utils'
 
 interface ProjectItem { id: string; title: string; status: string; deadline: string; supervisorName: string; teamType: string }
@@ -29,7 +30,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 interface Deadline { key: string; title: string; date: string; kind: string; open: () => void }
 
 /** Unfinished project and calendar deadlines: late ones first, then the nearest. */
-function useDeadlines(proposals: ProposalItem[] = []) {
+function useDeadlines(proposals: ProposalItem[] = [], reports: ProjectReports[] = []) {
   const { navigate } = useAppStore()
   const [range] = React.useState(() => {
     const from = new Date()
@@ -45,6 +46,11 @@ function useDeadlines(proposals: ProposalItem[] = []) {
     ...(projects.data?.items ?? [])
       .filter((p) => p.status !== 'COMPLETED')
       .map((p) => ({ key: p.id, title: p.title, date: p.deadline, kind: 'Project deadline', open: () => navigate('project-detail', { id: p.id }) })),
+    ...reports.flatMap((p) => {
+      const state = p.students[0]?.state
+      if (state?.kind !== 'open' || !state.dueAt) return []
+      return [{ key: `report-${p.id}`, title: p.title, date: state.dueAt, kind: 'Progress report', open: () => navigate('reports', { project: p.id }) }]
+    }),
     ...(events.data?.items ?? [])
       .filter((e) => DEADLINE_TYPES.includes(e.type) && !e.isCompleted)
       .map((e) => ({ key: e.id, title: e.title, date: e.start, kind: e.type === 'DEFENSE' ? 'Defense' : 'Deadline', open: () => navigate('calendar') })),
@@ -120,7 +126,7 @@ function NextDeadline({ item }: { item: Deadline }) {
         <h2 className="display-m break-words">{item.title}</h2>
         <p className="body-l">{item.kind}</p>
         <div className="flex flex-wrap gap-3">
-          <Button onClick={item.open}>{item.kind === 'Project deadline' ? 'Open project' : item.kind === 'Proposal changes' ? 'Make changes' : 'Open calendar'}</Button>
+          <Button onClick={item.open}>{item.kind === 'Project deadline' ? 'Open project' : item.kind === 'Proposal changes' ? 'Make changes' : item.kind === 'Progress report' ? 'Write report' : 'Open calendar'}</Button>
           <Button variant="outline" onClick={() => navigate('calendar')}>See all deadlines</Button>
         </div>
       </div>
@@ -183,7 +189,8 @@ function ProposalPanel({ p }: { p: ProposalItem }) {
 function StudentDashboard() {
   const { navigate } = useAppStore()
   const { data, loading } = useFetch<{ items: ProposalItem[] }>('/api/proposals')
-  const deadlines = useDeadlines(data?.items)
+  const reports = useFetch<{ projects: ProjectReports[] }>('/api/reports')
+  const deadlines = useDeadlines(data?.items, reports.data?.projects)
   const meetings = useNextMeetings()
   const proposal = data?.items[0]
   const firstDay = !loading && !deadlines.loading && !proposal && deadlines.projects.length === 0
@@ -199,7 +206,7 @@ function StudentDashboard() {
             <Button onClick={() => navigate('proposals')}>Write your proposal</Button>
           </section>
         )}
-        {deadlines.loading ? <Loading rows={2} /> : deadlines.items[0] && <NextDeadline item={deadlines.items[0]} />}
+        {deadlines.loading || reports.loading ? <Loading rows={2} /> : deadlines.items[0] && <NextDeadline item={deadlines.items[0]} />}
         {loading ? <Loading rows={2} /> : proposal && <ProposalPanel p={proposal} />}
         <div className="grid items-start gap-6 xl:grid-cols-2">
           <Panel title="Next meeting"><MeetingRows {...meetings} count={2} /></Panel>
@@ -211,6 +218,24 @@ function StudentDashboard() {
 }
 
 /* ---------- Supervisor ---------- */
+
+function ReportsPanel() {
+  const { navigate } = useAppStore()
+  const { data } = useFetch<{ projects: ProjectReports[] }>('/api/reports')
+  const students = data?.projects.flatMap((p) => p.students) ?? []
+  const unread = students.reduce((n, s) => n + s.reports.filter((r) => r.status === 'PENDING').length, 0)
+  const late = students.filter((s) => s.state.kind === 'open' && s.state.late).length
+  return (
+    <Panel title="Progress reports" action={<button className="link" onClick={() => navigate('reports')}>Open all reports</button>}>
+      {!data ? <Loading rows={1} /> : (
+        <p className="body-l">
+          {unread === 0 ? 'No reports are waiting for you.' : unread === 1 ? '1 report is waiting for you.' : `${unread} reports are waiting for you.`}
+          {late > 0 && (late === 1 ? ' 1 student is late.' : ` ${late} students are late.`)}
+        </p>
+      )}
+    </Panel>
+  )
+}
 
 function SupervisorDashboard() {
   const { navigate } = useAppStore()
@@ -249,6 +274,7 @@ function SupervisorDashboard() {
             </>
           )}
         </Panel>
+        <ReportsPanel />
         <div className="grid items-start gap-6 xl:grid-cols-2">
           <Panel title="Next deadlines">
             {deadlines.loading ? <Loading rows={2} /> : deadlines.items.length === 0 ? <p className="text-[17px]">No open deadlines.</p> : (

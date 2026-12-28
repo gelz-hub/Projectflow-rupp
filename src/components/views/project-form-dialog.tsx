@@ -31,6 +31,8 @@ export interface ProjectFormData {
   description: string
   coverImage: string
   status: string
+  /** The status somebody chose. `status` says OVERDUE when the deadline has passed. */
+  chosenStatus?: string
   progress: number
   deadline: string
   supervisorId?: string | null
@@ -54,7 +56,6 @@ const STATUS_OPTIONS = [
   { id: 'IN_PROGRESS', label: 'In progress' },
   { id: 'UNDER_REVIEW', label: 'Under review' },
   { id: 'COMPLETED', label: 'Completed' },
-  { id: 'OVERDUE', label: 'Overdue' },
 ]
 
 function toDateInputValue(iso: string) {
@@ -104,7 +105,7 @@ export function ProjectFormDialog({
       setDescription(project.description)
       setCoverImage(project.coverImage)
       setDeadline(toDateInputValue(project.deadline))
-      setStatus(project.status)
+      setStatus(project.chosenStatus ?? project.status)
       setProgress(String(project.progress))
       setSupervisorId(project.supervisorId || '')
       setDepartmentId(project.departmentId || '')
@@ -208,7 +209,7 @@ export function ProjectFormDialog({
           <Field id="p-deadline" label="Deadline" error={errors.deadline}>
             <Input id="p-deadline" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} aria-invalid={!!errors.deadline} />
           </Field>
-          <Field id="p-status" label="Status">
+          <Field id="p-status" label="Status" hint="It shows as overdue by itself when the deadline has passed.">
             <Select value={status} onValueChange={setStatus}>
               <SelectTrigger id="p-status" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>{STATUS_OPTIONS.map((s) => <SelectItem key={s.id} value={s.id}>{s.label}</SelectItem>)}</SelectContent>

@@ -16,6 +16,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { timeRange } from '@/lib/dates'
 import { toast } from 'sonner'
+import type { ProjectReports } from '@/lib/reports'
 import { cn } from '@/lib/utils'
 
 interface CalEvent {
@@ -332,6 +333,7 @@ export function CalendarView() {
   )
   const meetings = useFetch<{ items: { id: string; title: string; date: string; duration: number; location: string }[] }>('/api/meetings')
   const projects = useFetch<{ items: { id: string; title: string; deadline: string; status: string }[] }>('/api/projects?mine=true')
+  const reports = useFetch<{ projects: ProjectReports[] }>(user && user.role !== 'ADMIN' ? '/api/reports' : null)
 
   const openEvent = (e: CalEvent) => { setSelectedEvent(e); setDialogOpen(true) }
   const addEvent = (d: Date) => { setSelectedEvent(null); setSelectedDate(d); setDialogOpen(true) }
@@ -349,6 +351,12 @@ export function CalendarView() {
       key: p.id, kind: 'deadline' as const, title: p.title, date: new Date(p.deadline), done: p.status === 'COMPLETED',
       detail: 'Project deadline', open: () => navigate('project-detail', { id: p.id }),
     })),
+    // The report that is due next, for each project.
+    ...(reports.data?.projects ?? []).flatMap((p) => {
+      const state = p.students[0]?.state
+      const due = user?.role === 'STUDENT' ? (state?.kind === 'open' ? state.dueAt : state?.kind === 'sent' ? state.nextDue : null) : p.finished ? null : p.dueAt
+      return due ? [{ key: `report-${p.id}`, kind: 'deadline' as const, title: p.title, date: new Date(due), done: false, detail: 'Progress report', open: () => navigate('reports', { project: p.id }) }] : []
+    }),
   ]
     .filter((e) => isSameMonth(e.date, month))
     .sort((a, b) => +a.date - +b.date)

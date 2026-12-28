@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { withStatus } from '@/lib/project-status'
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -24,5 +25,5 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const head =
     (headId ? faculty.find((f) => f.id === headId) : undefined) ?? faculty[0] ?? null
 
-  return NextResponse.json({ item, faculty, students, projects, news, head })
+  return NextResponse.json({ item, faculty, students, projects: projects.map((p) => withStatus(p)), news, head })
 }

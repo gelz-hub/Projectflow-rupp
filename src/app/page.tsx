@@ -32,6 +32,7 @@ import { MeetingDetailView } from '@/components/views/meeting-detail'
 import { NotificationsView } from '@/components/views/notifications'
 import { MyProjectsView } from '@/components/views/my-projects'
 import { ReviewQueueView } from '@/components/views/review-queue'
+import { ReportsView } from '@/components/views/reports'
 import { MyStudentsView } from '@/components/views/my-students'
 import { MessagesView } from '@/components/views/messages'
 import { AdminView } from '@/components/views/admin'
@@ -67,6 +68,7 @@ const APP_VIEWS: Record<string, React.ComponentType> = {
   notifications: NotificationsView,
   'my-projects': MyProjectsView,
   'review-queue': ReviewQueueView,
+  reports: ReportsView,
   'my-students': MyStudentsView,
   messages: MessagesView,
   admin: AdminView,

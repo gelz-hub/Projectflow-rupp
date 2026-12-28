@@ -106,6 +106,12 @@ model Project {
   /// The supervisor's own score parts, [{ id, label, maxPoints }]. Null means
   /// the starting parts in src/lib/scoring.ts.
   scoreParts       Json?
+  /// How often each student reports: WEEKLY | MONTHLY | SEMESTER, chosen by the
+  /// supervisor. Null: nothing chosen yet, so reports have no due date.
+  reportEvery      String?
+  /// The first due date. Later ones are counted from it (src/lib/reports.ts).
+  /// SEMESTER has this one date only: the supervisor sets each next one.
+  reportDueAt      DateTime?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
@@ -326,11 +332,19 @@ model Submission {
   priority      String    @default("NORMAL")
   status        String    @default("PENDING")
   feedback      String?
+  /// Progress reports only. A report with status DRAFT is for its student alone.
+  finished      String?
+  next          String?
+  blockers      String?
+  fileUrl       String?
+  fileName      String?
+  dueAt         DateTime?
   submittedAt   DateTime  @default(now())
   reviewedAt    DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
+  @@unique([projectId, studentId, dueAt])
   @@index([supervisorId])
   @@index([studentId])
   @@index([status])

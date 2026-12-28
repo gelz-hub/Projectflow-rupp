@@ -4,7 +4,6 @@ import * as React from 'react'
 import { useAppStore } from '@/lib/store'
 import { useFetch } from '@/hooks/use-fetch'
 import { DateRow, Empty, Loading, PageBody, PageHeader, Panel } from '@/components/blocks'
-import { SendReportButton } from '@/components/send-report-button'
 import { StatusPill } from '@/components/ui-shared'
 import { Button } from '@/components/ui/button'
 import { ProjectScreen } from '@/components/views/project-detail'
@@ -41,7 +40,7 @@ export function MyProjectsView() {
               />
               <div className="flex flex-wrap gap-3">
                 <Button onClick={() => navigate('project-detail', { id: p.id })}>Open project</Button>
-                <SendReportButton project={p} variant="outline" />
+                {p.status !== 'COMPLETED' && <Button variant="outline" onClick={() => navigate('reports', { project: p.id })}>Write report</Button>}
                 <Button variant="outline" onClick={() => navigate('project-detail', { id: p.id, tab: 'score' })}>See score</Button>
               </div>
             </Panel>

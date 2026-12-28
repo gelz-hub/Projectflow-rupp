@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireRole, isServerIdentity, getServerIdentity } from '@/lib/auth-server'
 import { notify, logActivity } from '@/lib/notify'
+import { REPORT_TYPES } from '@/lib/reports'
 
 /* ------------------------------------------------------------------ */
 /* Submissions API — used by the Review Queue (Supervisor)             */
@@ -18,7 +19,8 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
   const status = searchParams.get('status')
 
-  const where: Record<string, unknown> = {}
+  // Report drafts are only for the student, on the reports screen.
+  const where: Record<string, unknown> = { NOT: { status: 'DRAFT' } }
   if (status) where.status = status
 
   // A student may only list their own submissions; a supervisor only those
@@ -52,6 +54,11 @@ export async function POST(req: NextRequest) {
   }
   if (!type || !title?.trim()) {
     return NextResponse.json({ error: 'type and title are required' }, { status: 400 })
+  }
+
+  // Progress reports have text and a due date: POST /api/reports.
+  if (REPORT_TYPES.includes(type)) {
+    return NextResponse.json({ error: 'Send progress reports from the reports screen' }, { status: 400 })
   }
 
   // Identity (student + supervisor) is derived server-side, never trusted from
@@ -121,6 +128,11 @@ export async function PATCH(req: NextRequest) {
   // A supervisor may only act on submissions routed to them.
   if (identity.role === 'SUPERVISOR' && existing.supervisorId && existing.supervisorId !== identity.userId) {
     return NextResponse.json({ error: 'This submission is not in your review queue' }, { status: 403 })
+  }
+
+  // Feedback on a progress report goes through PATCH /api/reports/[id].
+  if (REPORT_TYPES.includes(existing.type) && action !== 'DELETE') {
+    return NextResponse.json({ error: 'Answer progress reports from the reports screen' }, { status: 400 })
   }
 
   // Only a supervisor can decide on a proposal, including one sent as a submission.
