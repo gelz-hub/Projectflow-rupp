@@ -1,20 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getServerIdentity } from '@/lib/auth-server'
+import { REMINDER_ID_PREFIX, refreshReminders } from '@/lib/deadline-reminders'
 
 export async function GET(req: NextRequest) {
+  // The feed is private: the user id comes only from the verified session, and
+  // any ?userId= sent by the client is ignored.
+  const identity = getServerIdentity(req)
+  if (!identity) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
+  const userId = identity.userId
+  await refreshReminders(identity)
+
   const { searchParams } = new URL(req.url)
   const filter = searchParams.get('filter') // ALL | UNREAD | MENTIONS | SYSTEM | ARCHIVED
-  // Prefer the server-verified identity so a caller cannot read another user's
-  // feed by passing ?userId=<someone-else>. Fall back to the query param only
-  // when there is no session (keeps the marketing/logged-out shell working).
-  const identity = getServerIdentity(req)
-  const userId = identity?.userId ?? searchParams.get('userId')
   const where: Record<string, unknown> = {}
   // Scope to the requesting user's own notifications plus global broadcasts
-  // (recipientId: null). Without a userId, fall back to global-only so an
-  // unauthenticated/unspecified caller never sees another user's personal feed.
-  const recipientScope = userId ? { OR: [{ recipientId: userId }, { recipientId: null }] } : { recipientId: null }
+  // (recipientId: null).
+  const recipientScope = { OR: [{ recipientId: userId }, { recipientId: null }] }
   Object.assign(where, recipientScope)
   // By default, hide archived notifications unless filter=ARCHIVED
   if (filter === 'ARCHIVED') {
@@ -62,8 +64,15 @@ export async function PATCH(req: NextRequest) {
     }
     if (action === 'CLEAR_ALL') {
       if (!userId) return NextResponse.json({ error: 'userId is required' }, { status: 400 })
+      // A deleted reminder would be made again on the next check, so hide those.
+      await db.notification.updateMany({
+        where: { recipientId: userId, id: { startsWith: REMINDER_ID_PREFIX } },
+        data: { archived: true, read: true },
+      })
       // Same broadcast-inclusion fix as READ_ALL above.
-      await db.notification.deleteMany({ where: { OR: [{ recipientId: userId }, { recipientId: null }] } })
+      await db.notification.deleteMany({
+        where: { NOT: { id: { startsWith: REMINDER_ID_PREFIX } }, OR: [{ recipientId: userId }, { recipientId: null }] },
+      })
       return NextResponse.json({ ok: true })
     }
 
@@ -83,7 +92,8 @@ export async function PATCH(req: NextRequest) {
     } else if (action === 'UNARCHIVE') {
       await db.notification.updateMany({ where: scope, data: { archived: false } })
     } else if (action === 'DELETE') {
-      await db.notification.deleteMany({ where: scope })
+      if (id.startsWith(REMINDER_ID_PREFIX)) await db.notification.updateMany({ where: scope, data: { archived: true, read: true } })
+      else await db.notification.deleteMany({ where: scope })
     } else {
       return NextResponse.json({ error: 'invalid action' }, { status: 400 })
     }

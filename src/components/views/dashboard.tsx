@@ -29,7 +29,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 interface Deadline { key: string; title: string; date: string; kind: string; open: () => void }
 
 /** Unfinished project and calendar deadlines: late ones first, then the nearest. */
-function useDeadlines() {
+function useDeadlines(proposals: ProposalItem[] = []) {
   const { navigate } = useAppStore()
   const [range] = React.useState(() => {
     const from = new Date()
@@ -39,6 +39,9 @@ function useDeadlines() {
   const projects = useFetch<{ items: ProjectItem[] }>('/api/projects?mine=true')
   const events = useFetch<{ items: EventItem[] }>(`/api/calendar?${range}`)
   const items: Deadline[] = [
+    ...proposals
+      .filter((p) => p.stage === 'CHANGES_REQUESTED' && p.changesDueAt)
+      .map((p) => ({ key: p.id, title: p.title, date: p.changesDueAt!, kind: 'Proposal changes', open: () => navigate('proposal-detail', { id: p.id }) })),
     ...(projects.data?.items ?? [])
       .filter((p) => p.status !== 'COMPLETED')
       .map((p) => ({ key: p.id, title: p.title, date: p.deadline, kind: 'Project deadline', open: () => navigate('project-detail', { id: p.id }) })),
@@ -117,7 +120,7 @@ function NextDeadline({ item }: { item: Deadline }) {
         <h2 className="display-m break-words">{item.title}</h2>
         <p className="body-l">{item.kind}</p>
         <div className="flex flex-wrap gap-3">
-          <Button onClick={item.open}>{item.kind === 'Project deadline' ? 'Open project' : 'Open calendar'}</Button>
+          <Button onClick={item.open}>{item.kind === 'Project deadline' ? 'Open project' : item.kind === 'Proposal changes' ? 'Make changes' : 'Open calendar'}</Button>
           <Button variant="outline" onClick={() => navigate('calendar')}>See all deadlines</Button>
         </div>
       </div>
@@ -179,9 +182,9 @@ function ProposalPanel({ p }: { p: ProposalItem }) {
 
 function StudentDashboard() {
   const { navigate } = useAppStore()
-  const deadlines = useDeadlines()
-  const meetings = useNextMeetings()
   const { data, loading } = useFetch<{ items: ProposalItem[] }>('/api/proposals')
+  const deadlines = useDeadlines(data?.items)
+  const meetings = useNextMeetings()
   const proposal = data?.items[0]
   const firstDay = !loading && !deadlines.loading && !proposal && deadlines.projects.length === 0
 

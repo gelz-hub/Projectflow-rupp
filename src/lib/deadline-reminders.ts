@@ -1,0 +1,138 @@
+import type { Prisma } from '@prisma/client'
+import { db } from '@/lib/db'
+import type { ServerIdentity } from '@/lib/auth-server'
+
+/* ------------------------------------------------------------------ */
+/* Deadline reminders inside the app.                                  */
+/*                                                                     */
+/* They are made when a signed-in person's notifications are loaded    */
+/* (the bell does this every 30 seconds), so nothing has to run in the */
+/* background and it works the same on a laptop and on Vercel. Each    */
+/* reminder has a fixed id, so the database refuses a second copy.     */
+/* ------------------------------------------------------------------ */
+
+const DAY_MS = 86_400_000
+const TIME_ZONE = 'Asia/Phnom_Penh'
+const ZONE_OFFSET_MS = 7 * 3_600_000 // Cambodia has no daylight saving time.
+
+/** Marks reminder rows. These are archived, never deleted: see the notifications API. */
+export const REMINDER_ID_PREFIX = 'reminder:'
+
+const DEADLINE_EVENT_TYPES = ['PROJECT_DEADLINE', 'SUBMISSION_DEADLINE', 'DEFENSE']
+
+/** Days before a deadline that get a reminder. Supervisors only hear about the last day. */
+const STUDENT_DAYS = [1, 3, 7]
+const SUPERVISOR_DAYS = [1]
+
+const dayNumber = (d: Date) => Math.floor((d.getTime() + ZONE_OFFSET_MS) / DAY_MS)
+
+function dayLabel(d: Date) {
+  const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, ...options }).format(d)
+  return `${part({ weekday: 'long' })} ${part({ day: 'numeric' })} ${part({ month: 'long' })}`
+}
+const timeLabel = (d: Date) => new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit' }).format(d)
+
+/**
+ * The one reminder that fits today: 'late', '0' (due today), or the closest of
+ * `days`. After a week away a person gets the newest reminder, not all of them.
+ */
+export function reminderStep(due: Date, now: Date, days: number[]): string | null {
+  const left = dayNumber(due) - dayNumber(now)
+  if (left < 0) return 'late'
+  if (left === 0) return '0'
+  const step = days.find((d) => left <= d)
+  return step === undefined ? null : String(step)
+}
+
+interface DeadlineSource { key: string; title: string; plural?: boolean; due: Date; link: string; days: number[]; late: boolean }
+
+/** Makes the reminders this person should have by now. Safe to call at any time. */
+export async function createDueReminders({ userId, role }: ServerIdentity, now = new Date()): Promise<number> {
+  const student = role === 'STUDENT'
+  const days = student ? STUDENT_DAYS : SUPERVISOR_DAYS
+  const soon = new Date(now.getTime() + 9 * DAY_MS)
+
+  const [projects, proposals, events] = await Promise.all([
+    db.project.findMany({
+      where: {
+        archived: false,
+        status: { not: 'COMPLETED' },
+        deadline: { lte: soon },
+        ...(student ? { members: { some: { studentId: userId } } } : { supervisorId: userId }),
+      },
+      select: { id: true, title: true, deadline: true },
+    }),
+    db.proposal.findMany({
+      where: { stage: 'CHANGES_REQUESTED', changesDueAt: { lte: soon }, ...(student ? { studentId: userId } : { supervisorId: userId }) },
+      select: { id: true, title: true, changesDueAt: true },
+    }),
+    db.calendarEvent.findMany({
+      where: {
+        isCompleted: false,
+        start: { lte: soon },
+        OR: [
+          { visibility: 'PERSONAL', ownerId: userId, OR: [{ type: { in: DEADLINE_EVENT_TYPES } }, { reminder: { gt: 0 }, start: { gt: now } }] },
+          { visibility: 'GLOBAL', type: { in: DEADLINE_EVENT_TYPES }, start: { gte: new Date(now.getTime() - DAY_MS) } },
+        ],
+      },
+      select: { id: true, title: true, type: true, start: true, reminder: true, visibility: true, ownerId: true },
+    }),
+  ])
+
+  const sources: DeadlineSource[] = [
+    ...projects.map((p) => ({ key: `project:${p.id}`, title: `The project "${p.title}"`, due: p.deadline, link: student ? '/my-projects' : '/projects', days, late: true })),
+    ...proposals.map((p) => ({
+      key: `changes:${p.id}`,
+      title: student ? `Your changes to the proposal "${p.title}"` : `The changes to the proposal "${p.title}"`,
+      plural: true,
+      due: p.changesDueAt!,
+      link: '/proposals',
+      days,
+      late: true,
+    })),
+    ...events
+      .filter((e) => DEADLINE_EVENT_TYPES.includes(e.type))
+      // Nobody can tick off a university-wide date, so it never counts as late.
+      .map((e) => ({ key: `event:${e.id}`, title: `"${e.title}"`, due: e.start, link: '/calendar', days: STUDENT_DAYS, late: e.visibility === 'PERSONAL' })),
+  ]
+
+  const rows: Prisma.NotificationCreateManyInput[] = []
+  const add = (key: string, message: string, priority: string, link: string) =>
+    rows.push({ id: `${REMINDER_ID_PREFIX}${userId}:${key}`, recipientId: userId, actorName: 'Deadline', message, type: 'DEADLINE', priority, link })
+
+  for (const s of sources) {
+    const step = reminderStep(s.due, now, s.days)
+    if (!step || (step === 'late' && !s.late)) continue
+    // The date is written out because the message is read later than it is made.
+    const verb = step === 'late' ? (s.plural ? 'were' : 'was') : s.plural ? 'are' : 'is'
+    const message = `${s.title} ${verb} due on ${dayLabel(s.due)}.${step === 'late' ? (s.plural ? ' They are late.' : ' It is late.') : ''}`
+    // The day is part of the key, so a moved deadline gets its own reminders.
+    add(`${s.key}:${dayNumber(s.due)}:${step}`, message, step === '7' ? 'NORMAL' : step === '3' ? 'IMPORTANT' : 'URGENT', s.link)
+  }
+
+  // "Remind me 15 minutes before", chosen by the owner in the calendar.
+  for (const e of events) {
+    if (e.visibility !== 'PERSONAL' || !e.reminder || e.start <= now) continue
+    if (e.start.getTime() - e.reminder * 60_000 > now.getTime()) continue
+    add(`event:${e.id}:${e.start.getTime()}:before`, `"${e.title}" starts at ${timeLabel(e.start)} on ${dayLabel(e.start)}.`, 'IMPORTANT', '/calendar')
+  }
+
+  if (rows.length === 0) return 0
+  return (await db.notification.createMany({ data: rows, skipDuplicates: true })).count
+}
+
+const CHECK_GAP_MS = 60_000
+const lastCheck = new Map<string, number>()
+
+/** For the notifications API: at most one check a minute for each person, and never an error. */
+export async function refreshReminders(identity: ServerIdentity) {
+  const now = Date.now()
+  if (now - (lastCheck.get(identity.userId) ?? 0) < CHECK_GAP_MS) return
+  lastCheck.set(identity.userId, now)
+  try {
+    await createDueReminders(identity)
+  } catch (err) {
+    lastCheck.delete(identity.userId)
+    console.error('[reminders] failed:', err)
+  }
+}
