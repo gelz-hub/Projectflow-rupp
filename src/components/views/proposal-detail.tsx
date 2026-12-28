@@ -16,7 +16,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { EmptyState } from '@/components/ui-shared'
+import { ProposalReminderButton } from '@/components/proposal-reminder-button'
 import { useFetch } from '@/hooks/use-fetch'
+import { PROPOSAL_ACTION_LABELS, PROPOSAL_STAGE_COLORS, PROPOSAL_STAGE_LABELS, waitingLabel } from '@/lib/proposal-workflow'
 import { format, formatDistanceToNow } from 'date-fns'
 
 interface Proposal {
@@ -27,7 +29,7 @@ interface Proposal {
   title: string
   abstract: string
   supervisorId: string | null
-  adminReviewerId: string | null
+  supervisorName: string | null
   fileUrl: string | null
   fileName: string | null
   stage: string
@@ -44,32 +46,6 @@ interface ProposalReview {
   reviewerName: string
   comment: string | null
   createdAt: string
-}
-
-const STAGE_LABELS: Record<string, string> = {
-  DRAFT: 'Draft',
-  SUBMITTED: 'Submitted',
-  SUPERVISOR_REVIEW: 'Supervisor Review',
-  ADMIN_REVIEW: 'Admin Review',
-  APPROVED: 'Approved',
-  REJECTED: 'Rejected',
-}
-
-const STAGE_COLORS: Record<string, string> = {
-  DRAFT: 'bg-muted text-muted-foreground',
-  SUBMITTED: 'bg-info/15 text-info',
-  SUPERVISOR_REVIEW: 'bg-warning/15 text-warning',
-  ADMIN_REVIEW: 'bg-accent/15 text-accent-foreground',
-  APPROVED: 'bg-success/15 text-success',
-  REJECTED: 'bg-destructive/15 text-destructive',
-}
-
-const ACTION_LABELS: Record<string, string> = {
-  SUBMIT: 'Submitted for review',
-  SUPERVISOR_APPROVE: 'Approved by supervisor',
-  SUPERVISOR_REJECT: 'Rejected by supervisor',
-  ADMIN_APPROVE: 'Approved by admin',
-  ADMIN_REJECT: 'Rejected by admin',
 }
 
 export function ProposalDetailView() {
@@ -132,8 +108,8 @@ export function ProposalDetailView() {
   const isOwner = user?.id === proposal.studentId
   const isDraft = proposal.stage === 'DRAFT'
   const canEdit = isOwner && isDraft
-  const canSupervisorAct = user?.role === 'SUPERVISOR' && proposal.stage === 'SUPERVISOR_REVIEW' && (!proposal.supervisorId || proposal.supervisorId === user.id)
-  const canAdminAct = user?.role === 'ADMIN' && proposal.stage === 'ADMIN_REVIEW'
+  const isWaiting = proposal.stage === 'SUPERVISOR_REVIEW'
+  const canDecide = user?.role === 'SUPERVISOR' && isWaiting && proposal.supervisorId === user.id
 
   async function saveDraft() {
     setSaving(true)
@@ -185,11 +161,11 @@ export function ProposalDetailView() {
       const res = await fetch(`/api/proposals/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, comment: comment.trim() || undefined, reviewerName: user?.name }),
+        body: JSON.stringify({ action, comment: comment.trim() || undefined }),
       })
       const json = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(json?.error || 'Action failed')
-      toast.success(ACTION_LABELS[action] || 'Updated')
+      toast.success(PROPOSAL_ACTION_LABELS[action] || 'Updated')
       setComment('')
       refetch()
     } catch (err) {
@@ -206,7 +182,8 @@ export function ProposalDetailView() {
           <ArrowLeft className="h-3.5 w-3.5 mr-1" /> Back to Proposals
         </Button>
         <div className="flex flex-wrap items-center gap-2 mb-3">
-          <Badge className={STAGE_COLORS[proposal.stage] || 'bg-muted text-muted-foreground'}>{STAGE_LABELS[proposal.stage] || proposal.stage}</Badge>
+          <Badge className={PROPOSAL_STAGE_COLORS[proposal.stage] || 'bg-muted text-muted-foreground'}>{PROPOSAL_STAGE_LABELS[proposal.stage] || proposal.stage}</Badge>
+          {isWaiting && <Badge variant="outline">{waitingLabel(proposal)}</Badge>}
         </div>
         <div className="flex items-center gap-3 mb-2">
           <Avatar className="h-9 w-9">
@@ -269,8 +246,18 @@ export function ProposalDetailView() {
             </div>
           )}
 
-          {(canSupervisorAct || canAdminAct) && (
+          {isWaiting && !canDecide && (
+            <div className="pt-3 border-t flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground">
+                Waiting for {proposal.supervisorName || 'a supervisor'} to decide.
+              </p>
+              {user?.role === 'ADMIN' && <ProposalReminderButton proposalId={proposal.id} />}
+            </div>
+          )}
+
+          {canDecide && (
             <div className="pt-3 border-t space-y-3">
+              <p className="text-sm text-muted-foreground">Your decision is final. The student is told right away.</p>
               <div className="space-y-1.5">
                 <Label htmlFor="pd-comment">Review comment (optional)</Label>
                 <Textarea id="pd-comment" value={comment} onChange={(e) => setComment(e.target.value)} rows={3} placeholder="Feedback for the student…" />
@@ -280,7 +267,7 @@ export function ProposalDetailView() {
                   size="sm"
                   className="bg-success text-success-foreground hover:bg-success/90"
                   disabled={acting !== null}
-                  onClick={() => runAction(canSupervisorAct ? 'SUPERVISOR_APPROVE' : 'ADMIN_APPROVE')}
+                  onClick={() => runAction('SUPERVISOR_APPROVE')}
                 >
                   {acting?.endsWith('APPROVE') ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5 mr-1" />}
                   Approve
@@ -290,7 +277,7 @@ export function ProposalDetailView() {
                   variant="outline"
                   className="border-destructive/30 text-destructive hover:bg-destructive/5"
                   disabled={acting !== null}
-                  onClick={() => runAction(canSupervisorAct ? 'SUPERVISOR_REJECT' : 'ADMIN_REJECT')}
+                  onClick={() => runAction('SUPERVISOR_REJECT')}
                 >
                   {acting?.endsWith('REJECT') ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <XCircle className="h-3.5 w-3.5 mr-1" />}
                   Reject
@@ -316,7 +303,7 @@ export function ProposalDetailView() {
                 <li key={r.id} className="flex gap-3">
                   <div className="h-2 w-2 rounded-full bg-primary mt-1.5 shrink-0" />
                   <div className="min-w-0">
-                    <div className="text-sm font-medium">{ACTION_LABELS[r.action] || r.action}</div>
+                    <div className="text-sm font-medium">{PROPOSAL_ACTION_LABELS[r.action] || r.action}</div>
                     <div className="text-xs text-muted-foreground">
                       {r.reviewerName} · {format(new Date(r.createdAt), 'PPp')}
                     </div>

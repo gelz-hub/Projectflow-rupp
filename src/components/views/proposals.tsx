@@ -21,7 +21,9 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog'
 import { EmptyState } from '@/components/ui-shared'
+import { ProposalReminderButton } from '@/components/proposal-reminder-button'
 import { useFetch } from '@/hooks/use-fetch'
+import { PROPOSAL_STAGE_COLORS, PROPOSAL_STAGE_LABELS, sortWaitingFirst, waitingLabel } from '@/lib/proposal-workflow'
 import { formatDistanceToNow } from 'date-fns'
 
 interface Proposal {
@@ -32,7 +34,7 @@ interface Proposal {
   title: string
   abstract: string
   supervisorId: string | null
-  adminReviewerId: string | null
+  supervisorName: string | null
   fileUrl: string | null
   fileName: string | null
   stage: string
@@ -44,24 +46,6 @@ interface Proposal {
 interface SupervisorRow {
   id: string
   name: string
-}
-
-const STAGE_LABELS: Record<string, string> = {
-  DRAFT: 'Draft',
-  SUBMITTED: 'Submitted',
-  SUPERVISOR_REVIEW: 'Supervisor Review',
-  ADMIN_REVIEW: 'Admin Review',
-  APPROVED: 'Approved',
-  REJECTED: 'Rejected',
-}
-
-const STAGE_COLORS: Record<string, string> = {
-  DRAFT: 'bg-muted text-muted-foreground',
-  SUBMITTED: 'bg-info/15 text-info',
-  SUPERVISOR_REVIEW: 'bg-warning/15 text-warning',
-  ADMIN_REVIEW: 'bg-accent/15 text-accent-foreground',
-  APPROVED: 'bg-success/15 text-success',
-  REJECTED: 'bg-destructive/15 text-destructive',
 }
 
 function NewProposalDialog({
@@ -185,9 +169,9 @@ export function ProposalsView() {
   }, [user])
 
   const { data, loading, error, refetch } = useFetch<{ items: Proposal[] }>(queryUrl, [queryUrl])
-  const items = data?.items ?? []
-
   const isStudent = user?.role === 'STUDENT'
+  const isAdmin = user?.role === 'ADMIN'
+  const items = isStudent ? data?.items ?? [] : sortWaitingFirst(data?.items ?? [])
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 lg:py-12">
@@ -201,8 +185,10 @@ export function ProposalsView() {
             <h1 className="saas-page-title">Proposals</h1>
             <p className="mt-2 text-muted-foreground max-w-2xl">
               {isStudent
-                ? 'Draft, edit, and submit your project proposal. Track its progress through supervisor and admin review.'
-                : 'Proposals awaiting or moving through your review stage.'}
+                ? 'Draft, edit, and submit your project proposal. Your supervisor makes the decision.'
+                : isAdmin
+                  ? 'Supervisors approve proposals. You can see them and send reminders.'
+                  : 'Only you can approve these proposals. The longest wait is at the top.'}
             </p>
           </div>
           {isStudent && (
@@ -233,8 +219,8 @@ export function ProposalsView() {
 
         {!loading && !error && items.length === 0 && (
           <EmptyState
-            title={isStudent ? 'No proposals yet' : 'Nothing to review'}
-            description={isStudent ? 'Start a new proposal draft to get going.' : 'No proposals are currently at your review stage.'}
+            title={isStudent || isAdmin ? 'No proposals yet' : 'Nothing to review'}
+            description={isStudent ? 'Start a new proposal draft to get going.' : isAdmin ? 'Proposals will appear here once students create them.' : 'No student has sent you a proposal yet.'}
             icon={<FileText className="h-16 w-16" />}
           />
         )}
@@ -247,20 +233,22 @@ export function ProposalsView() {
             transition={{ delay: i * 0.04, duration: 0.25 }}
           >
             <Card className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => navigate('proposal-detail', { id: item.id })}>
-              <CardContent className="p-4 flex items-start gap-3">
+              <CardContent className="p-4 flex flex-wrap items-start gap-3">
                 <Avatar className="h-10 w-10 shrink-0">
                   <AvatarImage src={item.studentAvatar || undefined} />
                   <AvatarFallback>{item.studentName[0]}</AvatarFallback>
                 </Avatar>
-                <div className="flex-1 min-w-0">
+                <div className="flex-1 min-w-0 basis-48">
                   <div className="flex flex-wrap items-center gap-2 mb-1">
-                    <Badge className={STAGE_COLORS[item.stage] || 'bg-muted text-muted-foreground'}>{STAGE_LABELS[item.stage] || item.stage}</Badge>
+                    <Badge className={PROPOSAL_STAGE_COLORS[item.stage] || 'bg-muted text-muted-foreground'}>{PROPOSAL_STAGE_LABELS[item.stage] || item.stage}</Badge>
+                    {item.stage === 'SUPERVISOR_REVIEW' && <Badge variant="outline">{waitingLabel(item)}</Badge>}
                   </div>
                   <div className="font-medium text-sm truncate">{item.title}</div>
                   <div className="text-xs text-muted-foreground mt-0.5">
-                    {item.studentName} · updated {formatDistanceToNow(new Date(item.updatedAt), { addSuffix: true })}
+                    {item.studentName}{user?.role !== 'SUPERVISOR' && item.supervisorName ? ` · supervisor ${item.supervisorName}` : ''} · updated {formatDistanceToNow(new Date(item.updatedAt), { addSuffix: true })}
                   </div>
                 </div>
+                {isAdmin && item.stage === 'SUPERVISOR_REVIEW' && <ProposalReminderButton proposalId={item.id} />}
               </CardContent>
             </Card>
           </motion.div>

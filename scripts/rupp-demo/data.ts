@@ -231,18 +231,15 @@ projectRoster.forEach(([prjId, title, stuId], i) => {
   // a couple are still mid-pipeline to show a live review queue; one was rejected once then resubmitted.
   let stage: string
   if (prjId === 'PRJ002') stage = 'SUPERVISOR_REVIEW'
-  else if (prjId === 'PRJ005') stage = 'ADMIN_REVIEW'
-  else if (prjId === 'PRJ009') stage = 'SUBMITTED'
+  else if (prjId === 'PRJ009') stage = 'SUPERVISOR_REVIEW'
   else stage = 'APPROVED'
 
-  const adminReviewerId = i % 2 === 0 ? 'ADM001' : 'ADM002'
   const proposal = {
     id: `PROP${prjId.slice(3)}`,
     studentId: stuId, studentName: student.name, studentAvatar: student.avatar,
     title: `${title} — Project Proposal`,
     abstract: `This proposal outlines the design and development of "${title}", a final year capstone project supervised by ${project.supervisorName}. ${describe(title).desc} The system will be built using a modern web stack, evaluated against usability and performance criteria, and delivered incrementally over the semester.`,
     projectId: prjId, departmentId: project.departmentId, supervisorId: project.supervisorId,
-    adminReviewerId: stage === 'SUBMITTED' || stage === 'SUPERVISOR_REVIEW' ? null : adminReviewerId,
     fileUrl: `/uploads/proposals/${prjId.toLowerCase()}-proposal.pdf`,
     fileName: `${prjId}_Proposal.pdf`,
     stage, submittedAt,
@@ -251,30 +248,24 @@ projectRoster.forEach(([prjId, title, stuId], i) => {
 
   // Review history, built up to whatever stage was reached.
   let reviewDate = submittedAt
-  proposalReviews.push({ id: `PR${prjId.slice(3)}-1`, proposalId: proposal.id, stage: 'SUBMITTED', action: 'SUBMIT', reviewerId: stuId, reviewerName: student.name, comment: 'Initial proposal submission.', createdAt: reviewDate })
+  proposalReviews.push({ id: `PR${prjId.slice(3)}-1`, proposalId: proposal.id, stage: 'SUPERVISOR_REVIEW', action: 'SUBMIT', reviewerId: stuId, reviewerName: student.name, comment: 'Initial proposal submission.', createdAt: reviewDate })
 
   if (stage === 'REJECTED_ONCE' as any) { /* unreachable, kept for clarity of state machine */ }
 
-  if (['ADMIN_REVIEW', 'APPROVED'].includes(stage) || stage === 'SUPERVISOR_REVIEW') {
-    if (stage !== 'SUPERVISOR_REVIEW') {
-      reviewDate = new Date(reviewDate.getTime() + 3 * day)
-      proposalReviews.push({ id: `PR${prjId.slice(3)}-2`, proposalId: proposal.id, stage: 'ADMIN_REVIEW', action: 'SUPERVISOR_APPROVE', reviewerId: project.supervisorId, reviewerName: project.supervisorName, comment: approveComments[i % approveComments.length], createdAt: reviewDate })
-    }
-  }
   if (stage === 'APPROVED') {
-    reviewDate = new Date(reviewDate.getTime() + 4 * day)
-    proposalReviews.push({ id: `PR${prjId.slice(3)}-3`, proposalId: proposal.id, stage: 'APPROVED', action: 'ADMIN_APPROVE', reviewerId: adminReviewerId, reviewerName: adminReviewerId === 'ADM001' ? 'System Administrator' : 'Faculty Administrator', comment: 'All requirements met. Final approval granted — project may proceed.', createdAt: reviewDate })
+    reviewDate = new Date(reviewDate.getTime() + 3 * day)
+    proposalReviews.push({ id: `PR${prjId.slice(3)}-2`, proposalId: proposal.id, stage: 'APPROVED', action: 'SUPERVISOR_APPROVE', reviewerId: project.supervisorId, reviewerName: project.supervisorName, comment: approveComments[i % approveComments.length], createdAt: reviewDate })
   }
 })
 // PRJ009 shows a full reject → revise → approve cycle for realism.
 ;(() => {
   const prjId = 'PRJ009'; const proposal = proposals.find((p) => p.id === `PROP${prjId.slice(3)}`)!
   const project = prjById[prjId]
-  proposal.stage = 'SUBMITTED'
+  proposal.stage = 'SUPERVISOR_REVIEW'
   const base = new Date(now - 40 * day)
   proposalReviews.push(
     { id: `PR${prjId.slice(3)}-2`, proposalId: proposal.id, stage: 'REJECTED', action: 'SUPERVISOR_REJECT', reviewerId: project.supervisorId, reviewerName: project.supervisorName, comment: changeRequestComments[0], createdAt: new Date(base.getTime() + 3 * day) },
-    { id: `PR${prjId.slice(3)}-3`, proposalId: proposal.id, stage: 'SUBMITTED', action: 'SUBMIT', reviewerId: 'STU009', reviewerName: stuById['STU009'].name, comment: 'Revised proposal addressing supervisor feedback — added evaluation metrics.', createdAt: new Date(base.getTime() + 6 * day) },
+    { id: `PR${prjId.slice(3)}-3`, proposalId: proposal.id, stage: 'SUPERVISOR_REVIEW', action: 'SUBMIT', reviewerId: 'STU009', reviewerName: stuById['STU009'].name, comment: 'Revised proposal addressing supervisor feedback — added evaluation metrics.', createdAt: new Date(base.getTime() + 6 * day) },
   )
 })()
 
@@ -395,7 +386,7 @@ submissions.filter((s) => s.status !== 'PENDING').slice(0, 40).forEach((s) => {
   addNotif(s.studentId, sup.name, s.status === 'APPROVED' ? `approved your submission "${s.title}"` : `requested changes on "${s.title}"`, s.status === 'APPROVED' ? 'APPROVAL' : 'COMMENT', s.status === 'CHANGES_REQUESTED' ? 'IMPORTANT' : 'NORMAL', Math.random() > 0.4, `/projects`)
 })
 proposals.filter((p) => p.stage === 'APPROVED').slice(0, 15).forEach((p) => {
-  addNotif(p.studentId, p.adminReviewerId === 'ADM001' ? 'System Administrator' : 'Faculty Administrator', `approved your project proposal "${p.title}"`, 'APPROVAL', 'IMPORTANT', Math.random() > 0.5, '/proposals')
+  addNotif(p.studentId, supById[p.supervisorId].name, `approved your project proposal "${p.title}"`, 'APPROVAL', 'IMPORTANT', Math.random() > 0.5, '/proposals')
 })
 projects.filter((p) => p.status === 'OVERDUE').forEach((p) => {
   addNotif(null, 'System', `Project deadline for "${p.title}" has passed — please update your supervisor.`, 'DEADLINE', 'URGENT', false, '/projects')

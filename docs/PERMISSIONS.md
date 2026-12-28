@@ -4,7 +4,7 @@
 
 Four role values exist at the database level (`STUDENT | FACULTY | SUPERVISOR | ADMIN`), but only three can log in — `FACULTY` is rejected at login (403) and exists purely as directory/reference data (department faculty listings, project supervisor targets). This document covers the three that can actually authenticate.
 
-> **Note on scope**: ProjectFlow previously had a fourth login-capable role, Coordinator, with its own portal for assigning supervisors and performing the final-stage proposal review. That role was **removed as a deliberate project scope decision** — the FYP supports exactly three roles (Student, Supervisor, Admin). Coordinator's two responsibilities were folded into Admin rather than dropped: supervisor assignment (`PATCH /api/users/[id]`) and final-stage proposal review (the `ADMIN_REVIEW` stage, formerly `COORDINATOR_REVIEW`) are now both Admin-only actions, exposed via new tabs on the Admin Panel. See `worklog.md`'s `remove-coordinator-role` entry for the full removal record.
+> **Note on scope**: ProjectFlow previously had a fourth login-capable role, Coordinator, with its own portal for assigning supervisors and performing the final-stage proposal review. That role was **removed as a deliberate project scope decision** — the FYP supports exactly three roles (Student, Supervisor, Admin). Coordinator's two responsibilities were folded into Admin rather than dropped: supervisor assignment (`PATCH /api/users/[id]`) is an Admin-only action. Final-stage proposal review was also Admin-only until 2026-12-29, when it was removed: the supervisor's decision on a proposal is now final. See `worklog.md`'s `remove-coordinator-role` entry for the full removal record.
 
 ---
 
@@ -47,11 +47,11 @@ Dashboard, News & Updates (+ detail), Gallery, Faculties, Students (+ profile), 
 - Everything listed under Student's "Allowed actions" above **except** "My Projects"/"Submit weekly report" and proposal *creation* (a supervisor cannot `POST /api/proposals` — server-enforced STUDENT-only).
 - **Review Queue** (server-enforced role, not yet server-enforced ownership): `PATCH /api/submissions` requires SUPERVISOR/ADMIN, but does not yet check that the specific submission's `supervisorId` matches the caller — the UI only shows a supervisor their own queue, but a different supervisor's client could still act on someone else's submission via a direct call.
 - **My Students**: view the roster of students whose `User.supervisorId` points to them; view each student's linked projects; send messages/schedule reviews from that roster.
-- **Proposals**: view/act on any proposal at the `SUPERVISOR_REVIEW` stage where they are the assigned supervisor (server-enforced — `SUPERVISOR_APPROVE`/`SUPERVISOR_REJECT` require the caller's verified id to match `Proposal.supervisorId`, unless it's unassigned).
+- **Proposals**: view/act on any proposal at the `SUPERVISOR_REVIEW` stage where they are the assigned supervisor (server-enforced — `SUPERVISOR_APPROVE`/`SUPERVISOR_REJECT` require the caller's verified id to match `Proposal.supervisorId`). The decision is final; no admin step follows.
 - Create/edit/delete/archive any project, same as any role (the API does not yet restrict project mutation to a project's assigned supervisor).
 
 ### Restricted actions
-- **Server-enforced**: cannot act on a proposal at the admin-review stage (403); cannot create a user or content (403); cannot assign a student's supervisor (403).
+- **Server-enforced**: cannot send proposal reminders (403); cannot create a user or content (403); cannot assign a student's supervisor (403).
 - **UI-only**: cannot see **My Projects** or the **Admin Panel** in the sidebar. The Calendar's "Global" event toggle is gated to `isAdmin` client-side — the API itself still accepts `visibility: 'GLOBAL'` from any authenticated caller.
 
 ---
@@ -62,11 +62,11 @@ Dashboard, News & Updates (+ detail), Gallery, Faculties, Students (+ profile), 
 Dashboard, News & Updates (+ detail), Gallery, Faculties, Students (+ profile), Projects (+ detail), Analytics, Calendar, Meetings (+ detail), Notifications, Messages, Settings, **Proposals** (+ detail), **Admin Panel**.
 
 ### Allowed actions
-- Everything available to every other role — Admin is a superset. Every server-enforced check in this document that lists multiple allowed roles includes ADMIN.
+- Everything available to every other role, except deciding on proposals, which only the assigned supervisor can do. Every server-enforced check in this document that lists multiple allowed roles includes ADMIN.
 - **Admin Panel** (`AdminView`): view platform-wide stats; view the full Registered Users list across all roles; tabs for Users / Supervisors / Proposals / Faculties / Content / System.
   - **Users tab**: the "Add user" dialog (`POST /api/users`, server-enforced ADMIN-only).
   - **Supervisors tab** (formerly the Coordinator role's "Assign Supervisors"): assign or unassign a student's supervisor (`PATCH /api/users/[id]`, server-enforced ADMIN-only, validates the target is a real SUPERVISOR/ADMIN).
-  - **Proposals tab** (formerly the Coordinator role's final-stage review): act on any proposal at the `ADMIN_REVIEW` stage (`ADMIN_APPROVE`/`ADMIN_REJECT`, server-enforced ADMIN-only).
+  - **Proposals tab** (formerly the Coordinator role's final-stage review): view proposals waiting for a supervisor and send that supervisor a reminder (`POST /api/proposals/[id]/remind`, server-enforced ADMIN-only, once per 24 hours). Admins cannot approve or reject a proposal.
   - **Content tab**: the "Create content" dialog (`POST /api/contents`, server-enforced ADMIN-only).
 - Create GLOBAL-visibility calendar events via the Calendar UI's admin-only "Global" toggle (client-side gate only — the API itself still accepts `visibility: 'GLOBAL'` from any authenticated caller).
 

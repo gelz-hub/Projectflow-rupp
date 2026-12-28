@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireRole, isServerIdentity, getServerIdentity } from '@/lib/auth-server'
 import { notify } from '@/lib/notify'
+import { PROPOSAL_TRANSITIONS, normalizeStage, storedStagesFor, type ProposalAction } from '@/lib/proposal-workflow'
 
 /* ------------------------------------------------------------------ */
 /* GET    /api/proposals/[id]    — detail + full review timeline       */
@@ -25,7 +26,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   }
 
   const reviews = await db.proposalReview.findMany({ where: { proposalId: id }, orderBy: { createdAt: 'asc' } })
-  return NextResponse.json({ item, reviews })
+  const supervisor = item.supervisorId
+    ? await db.user.findUnique({ where: { id: item.supervisorId }, select: { name: true } })
+    : null
+  return NextResponse.json({
+    item: { ...item, stage: normalizeStage(item.stage), supervisorName: supervisor?.name ?? null },
+    reviews,
+  })
 }
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -61,7 +68,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   if (supervisorId !== undefined) {
     if (supervisorId) {
       const sup = await db.user.findUnique({ where: { id: supervisorId } })
-      if (!sup) return NextResponse.json({ error: 'supervisor not found' }, { status: 400 })
+      if (sup?.role !== 'SUPERVISOR') return NextResponse.json({ error: 'supervisor not found' }, { status: 400 })
     }
     data.supervisorId = supervisorId || null
   }
@@ -87,36 +94,26 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   return NextResponse.json({ ok: true })
 }
 
-type Action = 'SUBMIT' | 'SUPERVISOR_APPROVE' | 'SUPERVISOR_REJECT' | 'ADMIN_APPROVE' | 'ADMIN_REJECT'
-
-const TRANSITIONS: Record<Action, { from: string; to: string; roles: string[] }> = {
-  SUBMIT: { from: 'DRAFT', to: 'SUPERVISOR_REVIEW', roles: ['STUDENT'] },
-  SUPERVISOR_APPROVE: { from: 'SUPERVISOR_REVIEW', to: 'ADMIN_REVIEW', roles: ['SUPERVISOR'] },
-  SUPERVISOR_REJECT: { from: 'SUPERVISOR_REVIEW', to: 'REJECTED', roles: ['SUPERVISOR'] },
-  ADMIN_APPROVE: { from: 'ADMIN_REVIEW', to: 'APPROVED', roles: ['ADMIN'] },
-  ADMIN_REJECT: { from: 'ADMIN_REVIEW', to: 'REJECTED', roles: ['ADMIN'] },
-}
-
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const identity = getServerIdentity(req)
   if (!identity) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
 
   const { id } = await params
   const body = await req.json().catch(() => ({}))
-  const { action, comment } = body as { action?: Action; comment?: string }
+  const { action, comment } = body as { action?: ProposalAction; comment?: string }
 
-  if (!action || !TRANSITIONS[action]) {
+  if (!action || !Object.hasOwn(PROPOSAL_TRANSITIONS, action)) {
     return NextResponse.json({ error: 'invalid action' }, { status: 400 })
   }
-  const transition = TRANSITIONS[action]
+  const transition = PROPOSAL_TRANSITIONS[action]
 
-  if (!transition.roles.includes(identity.role)) {
+  if (identity.role !== transition.role) {
     return NextResponse.json({ error: 'You do not have permission to perform this action' }, { status: 403 })
   }
 
   const existing = await db.proposal.findUnique({ where: { id } })
   if (!existing) return NextResponse.json({ error: 'Proposal not found' }, { status: 404 })
-  if (existing.stage !== transition.from) {
+  if (normalizeStage(existing.stage) !== transition.from) {
     return NextResponse.json({ error: `Proposal must be in ${transition.from} to perform ${action}` }, { status: 400 })
   }
   if (action === 'SUBMIT') {
@@ -129,7 +126,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     }
   }
   // No null-bypass: a SUPERVISOR action requires being the assigned supervisor.
-  if (action.startsWith('SUPERVISOR_') && identity.role === 'SUPERVISOR' && existing.supervisorId !== identity.userId) {
+  if (transition.role === 'SUPERVISOR' && existing.supervisorId !== identity.userId) {
     return NextResponse.json({ error: 'You are not the assigned supervisor for this proposal' }, { status: 403 })
   }
 
@@ -140,11 +137,16 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   const data: Record<string, unknown> = { stage: transition.to }
   if (action === 'SUBMIT') data.submittedAt = new Date()
-  if (action.startsWith('ADMIN_')) data.adminReviewerId = identity.userId
 
-  const [item] = await db.$transaction([
-    db.proposal.update({ where: { id }, data }),
-    db.proposalReview.create({
+  // The stage is checked again inside the update, so two decisions sent at the
+  // same moment can't both be recorded.
+  const item = await db.$transaction(async (tx) => {
+    const { count } = await tx.proposal.updateMany({
+      where: { id, stage: { in: storedStagesFor(transition.from) } },
+      data,
+    })
+    if (count === 0) return null
+    await tx.proposalReview.create({
       data: {
         proposalId: id,
         stage: transition.to,
@@ -153,33 +155,30 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         reviewerName,
         comment: comment?.trim() || null,
       },
-    }),
-  ])
+    })
+    return tx.proposal.findUnique({ where: { id } })
+  })
+  if (!item) {
+    return NextResponse.json({ error: 'This proposal was already decided. Refresh to see the result.' }, { status: 409 })
+  }
 
-  // Notify the next actor in the workflow (best-effort).
+  // Tell the supervisor about a new proposal, or the student about the decision
+  // (best-effort).
   try {
-    const terminal = transition.to === 'APPROVED' || transition.to === 'REJECTED'
     const base = {
       actorId: identity.userId,
       actorName: reviewerName,
       actorAvatar: reviewer?.avatar,
       type: 'APPROVAL' as const,
-      priority: (terminal ? 'IMPORTANT' : 'NORMAL') as 'IMPORTANT' | 'NORMAL',
+      priority: (action === 'SUBMIT' ? 'NORMAL' : 'IMPORTANT') as 'IMPORTANT' | 'NORMAL',
       link: '/proposals',
     }
-    const stageLabel = transition.to.replace(/_/g, ' ').toLowerCase()
 
-    if (action === 'SUBMIT' && existing.supervisorId) {
+    if (action === 'SUBMIT') {
       await notify({ ...base, recipientId: existing.supervisorId, message: `submitted the proposal "${existing.title}" for your review` })
-    } else if (action === 'SUPERVISOR_APPROVE') {
-      // No admin is assigned yet — let every admin know one is waiting.
-      const admins = await db.user.findMany({ where: { role: 'ADMIN' } })
-      await Promise.all(
-        admins.map((a) => notify({ ...base, recipientId: a.id, message: `approved "${existing.title}" — it now needs admin review` }))
-      )
     } else {
-      // SUPERVISOR_REJECT / ADMIN_APPROVE / ADMIN_REJECT → back to the student.
-      await notify({ ...base, recipientId: existing.studentId, message: `moved your proposal "${existing.title}" to ${stageLabel}` })
+      const decision = action === 'SUPERVISOR_APPROVE' ? 'approved' : 'rejected'
+      await notify({ ...base, recipientId: existing.studentId, message: `${decision} your proposal "${existing.title}"` })
     }
   } catch (err) {
     console.error('[proposals] notify failed:', err)

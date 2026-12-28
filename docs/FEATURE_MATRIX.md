@@ -15,7 +15,7 @@
 | Calendar | ✅ | ✅ | ✅ | ✅ Full CRUD; "Global" event creation is UI-gated to admin only (client-side, not API-enforced) |
 | Meetings (list + detail) | ✅ | ✅ | ✅ | ✅ Full — schedule, notes, action items |
 | Notifications | ✅ | ✅ | ✅ | ✅ Full — scoped per-recipient (global broadcasts + personal notifications); bulk actions scoped to the requesting user |
-| Proposals (list + detail) | ✅ | ✅ | ✅ | ✅ Full — multi-stage workflow (draft/edit/upload/submit/approve/reject), server-enforced role + stage checks, full audit timeline. Final-stage review (`ADMIN_REVIEW`) is an Admin-only action — see the note below |
+| Proposals (list + detail) | ✅ | ✅ | ✅ | ✅ Full — multi-stage workflow (draft/edit/upload/submit/approve/reject), server-enforced role + stage checks, full audit timeline. The supervisor's decision is final; admins can view proposals and send reminders |
 | My Projects | ✅ | ⛔ | ⛔ | ✅ Full — team-membership filtering, weekly-report submission correctly linked to the project's real supervisor |
 | Review Queue | ⛔ | ✅ | ⛔ | ✅ Full — approve/request-changes, server-enforced (SUPERVISOR/ADMIN), verified end-to-end |
 | My Students | ⛔ | ✅ | ⛔ | ✅ Full — roster filtered by `User.supervisorId` |
@@ -31,7 +31,7 @@
 
 ProjectFlow previously had a fourth role, Coordinator, with its own portal for assigning supervisors and performing the final-stage proposal review. **That role was removed as a deliberate project scope decision** — only three roles (Student, Supervisor, Admin) are supported. Its two responsibilities were folded into Admin rather than dropped:
 - **Assign supervisors** → now the Admin Panel's "Supervisors" tab (`PATCH /api/users/[id]`, server-enforced ADMIN-only).
-- **Final-stage proposal review** → now the Admin Panel's "Proposals" tab (the workflow's last stage was renamed `COORDINATOR_REVIEW` → `ADMIN_REVIEW`, and its approve/reject actions `COORDINATOR_APPROVE`/`COORDINATOR_REJECT` → `ADMIN_APPROVE`/`ADMIN_REJECT`, server-enforced ADMIN-only).
+- **Final-stage proposal review** → first moved to Admin, then removed on 2026-12-29. The supervisor's decision is final, and the Admin Panel's "Proposals" tab is view-only with a "Send reminder" button.
 
 See `worklog.md`'s `remove-coordinator-role` entry for the full removal record.
 

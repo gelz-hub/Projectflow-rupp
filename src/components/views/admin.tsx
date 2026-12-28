@@ -25,7 +25,9 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog'
 import { AnimatedCounter, EmptyState } from '@/components/ui-shared'
+import { ProposalReminderButton } from '@/components/proposal-reminder-button'
 import { useFetch } from '@/hooks/use-fetch'
+import { sortWaitingFirst, waitingLabel } from '@/lib/proposal-workflow'
 
 interface UserRow {
   id: string; name: string; email: string; avatar: string; role: string
@@ -37,6 +39,7 @@ interface DeptRow {
 }
 interface ProposalRow {
   id: string; title: string; studentName: string; stage: string
+  supervisorName: string | null; submittedAt: string | null; createdAt: string
 }
 
 const ROLE_OPTIONS = ['STUDENT', 'FACULTY', 'SUPERVISOR', 'ADMIN']
@@ -397,7 +400,7 @@ export function AdminView() {
   const { data: supData } = useFetch<{ items: UserRow[] }>('/api/users?role=SUPERVISOR')
   const { data: deptsData } = useFetch<{ items: DeptRow[] }>('/api/departments')
   const { data: notifData } = useFetch<{ unreadCount: number }>(`/api/notifications?filter=UNREAD&userId=${user?.id ?? ''}`)
-  const { data: proposalsData } = useFetch<{ items: ProposalRow[] }>('/api/proposals?stage=ADMIN_REVIEW')
+  const { data: proposalsData } = useFetch<{ items: ProposalRow[] }>('/api/proposals?stage=SUPERVISOR_REVIEW')
   const [addUserOpen, setAddUserOpen] = React.useState(false)
   const [addContentOpen, setAddContentOpen] = React.useState(false)
 
@@ -406,13 +409,13 @@ export function AdminView() {
   const supervisors = supData?.items ?? []
   const depts = deptsData?.items ?? []
   const unread = notifData?.unreadCount ?? 0
-  const pendingProposals = proposalsData?.items ?? []
+  const pendingProposals = sortWaitingFirst(proposalsData?.items ?? [])
 
   const stats = [
     { label: 'Total users', value: students.length + faculty.length + supervisors.length + 1, icon: Users, color: 'text-info', bg: 'bg-info/10' },
     { label: 'Faculties', value: depts.length, icon: Building2, color: 'text-primary', bg: 'bg-primary/10' },
     { label: 'Students', value: students.length, icon: Users, color: 'text-success', bg: 'bg-success/10' },
-    { label: 'Proposals awaiting review', value: pendingProposals.length, icon: ClipboardList, color: 'text-warning', bg: 'bg-warning/10' },
+    { label: 'Proposals waiting for supervisors', value: pendingProposals.length, icon: ClipboardList, color: 'text-warning', bg: 'bg-warning/10' },
   ]
 
   return (
@@ -427,7 +430,7 @@ export function AdminView() {
           <div>
             <h1 className="saas-page-title">Campus Administration</h1>
             <p className="mt-2 text-muted-foreground max-w-2xl">
-              Manage users, faculties, content, supervisor assignments, proposal reviews, and platform settings across all of RUPP.
+              Manage users, faculties, content, supervisor assignments, and platform settings across all of RUPP.
             </p>
           </div>
           <Badge className="bg-destructive/15 text-destructive">
@@ -511,29 +514,26 @@ export function AdminView() {
           </Card>
         </TabsContent>
 
-        {/* Proposals tab (formerly the Coordinator role's final-stage review) */}
+        {/* Proposals tab: read-only, plus reminders. Only supervisors decide. */}
         <TabsContent value="proposals" className="mt-6">
           <Card>
             <CardHeader>
-              <CardTitle>Proposals awaiting admin review</CardTitle>
-              <CardDescription>Proposals already approved by a supervisor, pending your decision.</CardDescription>
+              <CardTitle>Proposals waiting for a supervisor</CardTitle>
+              <CardDescription>Supervisors approve proposals. You can see them and send reminders.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
               {pendingProposals.length === 0 ? (
-                <EmptyState title="Nothing to review" description="No proposals are currently awaiting admin review." icon={<ClipboardList className="h-16 w-16" />} />
+                <EmptyState title="Nothing is waiting" description="Supervisors have decided on every proposal." icon={<ClipboardList className="h-16 w-16" />} />
               ) : (
                 pendingProposals.map((p) => (
-                  <button
-                    key={p.id}
-                    onClick={() => navigate('proposal-detail', { id: p.id })}
-                    className="w-full text-left flex items-center justify-between p-3 rounded-lg border border-border/60 hover:bg-muted/40 transition-colors"
-                  >
-                    <div className="min-w-0">
+                  <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg border border-border/60">
+                    <button className="min-w-0 basis-48 flex-1 text-left hover:underline" onClick={() => navigate('proposal-detail', { id: p.id })}>
                       <div className="font-medium text-sm truncate">{p.title}</div>
-                      <div className="text-xs text-muted-foreground">{p.studentName}</div>
-                    </div>
-                    <Badge className="bg-accent/15 text-accent-foreground shrink-0">Review</Badge>
-                  </button>
+                      <div className="text-xs text-muted-foreground">{p.studentName} · supervisor {p.supervisorName || 'not assigned'}</div>
+                    </button>
+                    <Badge variant="outline" className="shrink-0">{waitingLabel(p)}</Badge>
+                    <ProposalReminderButton proposalId={p.id} />
+                  </div>
                 ))
               )}
               <Button variant="outline" className="w-full mt-2" onClick={() => navigate('proposals')}>

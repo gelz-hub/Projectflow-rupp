@@ -21,7 +21,7 @@ async function main() {
   const statusDist = ['IN_PROGRESS', 'UNDER_REVIEW', 'COMPLETED', 'OVERDUE'].map((s) => ({
     status: s, count: projects.filter((p) => p.status === s).length,
   }))
-  const stageDist = ['DRAFT', 'SUBMITTED', 'SUPERVISOR_REVIEW', 'ADMIN_REVIEW', 'APPROVED', 'REJECTED'].map((s) => ({
+  const stageDist = ['DRAFT', 'SUPERVISOR_REVIEW', 'APPROVED', 'REJECTED'].map((s) => ({
     stage: s, count: proposals.filter((p) => p.stage === s).length,
   }))
   const submissionStatusDist = ['PENDING', 'APPROVED', 'CHANGES_REQUESTED'].map((s) => ({

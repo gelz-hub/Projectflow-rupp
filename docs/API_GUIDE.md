@@ -345,8 +345,8 @@ This section covers two genuinely distinct features that happen to share a name:
 ### `GET /api/proposals`
 - **Purpose**: list proposals, filtered by whichever role is asking.
 - **Auth**: requires a valid session (any role — this route does not itself filter by role, callers pass the filter that matches their own workflow).
-- **Request**: query `studentId?`, `supervisorId?`, `adminReviewerId?`, `departmentId?`, `stage?` (one of `DRAFT | SUBMITTED | SUPERVISOR_REVIEW | ADMIN_REVIEW | APPROVED | REJECTED`).
-- **Response**: `200 { items: Proposal[] }`, ordered `updatedAt desc`.
+- **Request**: query `studentId?`, `supervisorId?`, `adminReviewerId?`, `departmentId?`, `stage?` (one of `DRAFT | SUPERVISOR_REVIEW | APPROVED | REJECTED`). Older rows stored as `ADMIN_REVIEW` are returned as `APPROVED`, and `SUBMITTED` as `SUPERVISOR_REVIEW`.
+- **Response**: `200 { items: Proposal[] }`, each with `supervisorName`, ordered `updatedAt desc`.
 
 ### `POST /api/proposals` — server-enforced (STUDENT only)
 - **Purpose**: create a new `DRAFT` proposal.
@@ -370,10 +370,15 @@ This section covers two genuinely distinct features that happen to share a name:
 - Same ownership/stage rules as `PUT`. **Response**: `200 { ok: true }`.
 
 ### `PATCH /api/proposals/[id]` — server-enforced (role + stage transition table)
-- **Purpose**: every stage transition. `action` must be one of `SUBMIT | SUPERVISOR_APPROVE | SUPERVISOR_REJECT | ADMIN_APPROVE | ADMIN_REJECT`; each maps to a required *current* stage and required role(s) — an action is rejected with 400 if the proposal isn't currently in the matching stage. `SUBMIT` additionally requires the caller to be the proposal's own student; `SUPERVISOR_*` actions require the caller to be the proposal's assigned `supervisorId` (unless unassigned); `ADMIN_*` actions require an ADMIN session (this final stage was performed by a dedicated Coordinator role until it was removed as a project scope decision — see `worklog.md`'s `remove-coordinator-role` entry). Every successful transition writes the new stage **and** a `ProposalReview` audit row in a single `db.$transaction`, so the timeline can never desync from the current stage.
-- **Request**: `{ action, comment?, reviewerName? }`.
+- **Purpose**: every stage transition. `action` must be one of `SUBMIT | SUPERVISOR_APPROVE | SUPERVISOR_REJECT`; each maps to a required *current* stage and required role(s) — an action is rejected with 400 if the proposal isn't currently in the matching stage. `SUBMIT` additionally requires the caller to be the proposal's own student; `SUPERVISOR_*` actions require the caller to be the proposal's assigned `supervisorId`. The supervisor's decision is final: there is no admin step. Every successful transition writes the new stage **and** a `ProposalReview` audit row in a single `db.$transaction`, so the timeline can never desync from the current stage.
+- **Request**: `{ action, comment? }`.
 - **Response**: `200 { item: Proposal }`.
-- **Errors**: `401` no session; `403` wrong role or not the assigned supervisor/owner; `400` invalid action or wrong current stage; `404` not found.
+- **Errors**: `401` no session; `403` wrong role or not the assigned supervisor/owner; `400` invalid action or wrong current stage; `404` not found; `409` someone decided at the same moment.
+
+### `POST /api/proposals/[id]/remind` — server-enforced (ADMIN only)
+- **Purpose**: notify the assigned supervisor that a proposal is waiting for their decision.
+- **Response**: `200 { ok: true }`.
+- **Errors**: `401` no session; `403` not an admin; `400` not waiting, or no supervisor; `404` not found; `409` already reminded in the last 24 hours.
 
 ### `GET /api/proposals/generate`
 - **Purpose**: generate and download a 9-chapter `.docx` project proposal (Dashboard "Proposal" button). `dynamic = 'force-dynamic'`, `maxDuration = 60`.

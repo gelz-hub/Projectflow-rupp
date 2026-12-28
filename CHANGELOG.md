@@ -6,6 +6,12 @@ All notable changes to ProjectFlow are recorded here, most recent first. This fi
 
 ## [Unreleased]
 
+### Changed: supervisor-only proposal approval (2026-12-29)
+- The supervisor's decision on a proposal is final. The admin approval stage and its `ADMIN_APPROVE`/`ADMIN_REJECT` actions are gone, and the student is notified as soon as the supervisor decides.
+- Admins see proposals waiting for supervisors and can send a reminder, at most once a day per proposal.
+- Proposals show how many days they have waited, longest first for supervisors and admins.
+- Proposals that were waiting for an admin count as approved, because the supervisor had already approved them. No stored data is rewritten.
+
 ### Role scope decision — Coordinator role removed
 - ProjectFlow supports exactly **three** login-capable roles: Student, Supervisor, Admin. A fourth role, Coordinator, was added in an earlier `[Unreleased]` pass and then removed as a deliberate project scope decision before ever shipping in a dated release. Its two responsibilities were folded into Admin, not dropped: **assign supervisors** and **final-stage proposal review** (the workflow's last stage was renamed `COORDINATOR_REVIEW` → `ADMIN_REVIEW`) are now Admin Panel tabs. The entries below have been edited in place to reflect the final state, since Coordinator never appeared in a released version — see `worklog.md`'s `remove-coordinator-role` entry for the full removal record (files touched, live-DB cleanup, verification).
 

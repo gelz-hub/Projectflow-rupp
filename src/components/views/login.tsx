@@ -62,7 +62,7 @@ const ROLE_OPTIONS: RoleOption[] = [
     email: 'admin@projectflow.edu',
     password: 'admin123',
     color: 'text-[#EF4444]',
-    features: ['Manage all users & faculties', 'Assign supervisors & review proposals', 'Moderate content', 'Campus-wide analytics & platform settings'],
+    features: ['Manage all users & faculties', 'Assign supervisors & follow proposals', 'Moderate content', 'Campus-wide analytics & platform settings'],
   },
 ]
 

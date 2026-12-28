@@ -17,8 +17,8 @@ export interface AdminNavItem {
  * destination reuses an existing view (some via a `tab` param to deep-link
  * into a specific tab of `AdminView`) — no new pages were built except Audit
  * Logs, which is an honest placeholder (see src/components/views/audit-logs.tsx).
- * The former Coordinator role's "Assign Supervisors" and final-stage proposal
- * review are now the Admin Panel's Supervisors/Proposals tabs.
+ * The former Coordinator role's "Assign Supervisors" is now the Admin Panel's
+ * Supervisors tab. Proposals are view-only for admins: supervisors decide.
  */
 export const ADMIN_PORTAL_NAV: AdminNavItem[] = [
   { id: 'admin', label: 'Dashboard', icon: LayoutDashboard },

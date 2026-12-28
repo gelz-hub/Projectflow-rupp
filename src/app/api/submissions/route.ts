@@ -123,6 +123,11 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: 'This submission is not in your review queue' }, { status: 403 })
   }
 
+  // Only a supervisor can decide on a proposal, including one sent as a submission.
+  if (existing.type === 'PROJECT_PROPOSAL' && action !== 'DELETE' && identity.role !== 'SUPERVISOR') {
+    return NextResponse.json({ error: 'Only the supervisor can approve or reject a proposal' }, { status: 403 })
+  }
+
   if (action === 'DELETE') {
     await db.submission.deleteMany({ where: { id } })
     return NextResponse.json({ ok: true })
