@@ -1,7 +1,6 @@
 'use client'
 
 import * as React from 'react'
-import { Search, X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { useFetch } from '@/hooks/use-fetch'
 import { cn } from '@/lib/utils'
@@ -19,6 +18,9 @@ export function teamPayload(draft: TeamDraft) {
   return { teamType: draft.teamType, scoringMode: draft.scoringMode, memberIds: members.map((m) => m.id) }
 }
 
+/** A square that fills with black when chosen. */
+const PICK = 'size-5 shrink-0 cursor-pointer appearance-none border-3 border-foreground bg-background outline-none checked:bg-primary disabled:cursor-not-allowed'
+
 /** A large radio button with a title and one line of explanation. */
 export function ChoiceCard({
   name, checked, onSelect, title, description,
@@ -32,14 +34,14 @@ export function ChoiceCard({
   return (
     <label
       className={cn(
-        'flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors focus-within:ring-2 focus-within:ring-ring',
-        checked ? 'border-primary bg-primary/10' : 'hover:bg-muted/50'
+        'flex cursor-pointer items-start gap-3 border-3 border-foreground p-4 focus-within:shadow-[0_0_0_3px_#ffffff,0_0_0_6px_#111111]',
+        checked ? 'bg-accent text-accent-foreground' : 'bg-background hover:underline'
       )}
     >
-      <input type="radio" name={name} checked={checked} onChange={onSelect} className="mt-0.5 size-4 accent-primary" />
+      <input type="radio" name={name} checked={checked} onChange={onSelect} className={cn(PICK, 'mt-0.5')} />
       <span className="min-w-0">
-        <span className="block text-sm font-medium">{title}</span>
-        <span className="block text-xs text-muted-foreground">{description}</span>
+        <span className="block text-[17px] leading-[1.3] font-bold">{title}</span>
+        <span className="block text-[15px]">{description}</span>
       </span>
     </label>
   )
@@ -48,7 +50,7 @@ export function ChoiceCard({
 export function ScoringModeFields({ value, onChange }: { value: ScoringMode | null; onChange: (mode: ScoringMode) => void }) {
   const name = React.useId()
   return (
-    <div className="grid gap-2 sm:grid-cols-2">
+    <div className="grid gap-3 sm:grid-cols-2">
       <ChoiceCard name={name} checked={value === 'SHARED'} onSelect={() => onChange('SHARED')} title="One score for the team" description="Everybody gets the same score" />
       <ChoiceCard name={name} checked={value === 'INDIVIDUAL'} onSelect={() => onChange('INDIVIDUAL')} title="A score for each student" description="You can score each person differently" />
     </div>
@@ -89,56 +91,51 @@ export function TeamSetupFields({
   }
 
   return (
-    <div className="space-y-5">
-      <fieldset className="space-y-2">
-        <legend className="mb-2 text-sm font-medium">Who works on it?</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
+    <div className="flex flex-col gap-6">
+      <fieldset className="flex min-w-0 flex-col gap-3">
+        <legend className="mb-3 text-[17px] font-bold">Who works on it?</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
           <ChoiceCard name={name} checked={solo} onSelect={() => onChange({ ...value, teamType: 'SOLO' })} title="Solo" description={owner ? `${owner.name} works alone` : 'One student works alone'} />
           <ChoiceCard name={name} checked={value.teamType === 'TEAM'} onSelect={() => onChange({ ...value, teamType: 'TEAM' })} title="Team" description="Two or more students" />
         </div>
       </fieldset>
 
       {picking && (
-        <fieldset className="space-y-2">
-          <legend className="mb-2 text-sm font-medium">{solo ? 'Student' : `Team members (${members.length})`}</legend>
+        <fieldset className="flex min-w-0 flex-col gap-3">
+          <legend className="mb-3 text-[17px] font-bold">{solo ? 'Student' : `Team members (${members.length})`}</legend>
           {members.length > 0 && (
-            <ul className="flex flex-wrap gap-1.5">
+            <ul className="flex flex-wrap gap-2">
               {members.map((m) => (
-                <li key={m.id} className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs">
+                <li key={m.id} className="flex min-h-11 items-center gap-3 border-3 border-foreground bg-accent px-3 text-[15px] font-bold text-accent-foreground">
                   {m.name}
                   {!solo && m.id !== owner?.id && (
-                    <button type="button" onClick={() => toggle(m)} aria-label={`Remove ${m.name}`} className="rounded-full hover:text-destructive">
-                      <X className="size-3" />
-                    </button>
+                    <button type="button" onClick={() => toggle(m)} aria-label={`Remove ${m.name}`} className="link text-[15px]">Remove</button>
                   )}
                 </li>
               ))}
             </ul>
           )}
-          <div className="relative">
-            <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search students" aria-label="Search students" className="pl-8" />
-          </div>
-          <div className="max-h-44 divide-y overflow-y-auto rounded-md border">
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find a student" aria-label="Find a student" />
+          <div className="max-h-60 divide-y-3 divide-foreground overflow-y-auto border-3 border-foreground">
             {error ? (
-              <p className="p-3 text-xs text-destructive">Couldn&apos;t load the students. Close this and try again.</p>
+              <p className="p-4 text-[17px]">Couldn&apos;t load the students. Close this and try again.</p>
             ) : !data && loading ? (
-              <p className="p-3 text-xs text-muted-foreground">Loading students…</p>
+              <p className="p-4 text-[17px]">Loading students…</p>
             ) : (data?.items.length ?? 0) === 0 ? (
-              <p className="p-3 text-xs text-muted-foreground">No students found</p>
+              <p className="p-4 text-[17px]">No students found</p>
             ) : (
               data!.items.map((s) => (
-                <label key={s.id} className="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm hover:bg-muted/50">
+                <label key={s.id} className="flex min-h-12 cursor-pointer items-center gap-3 px-4 py-2 text-[17px] focus-within:underline hover:bg-accent">
                   <input
                     type={solo ? 'radio' : 'checkbox'}
                     name={solo ? `${name}-student` : undefined}
                     checked={selected.has(s.id)}
                     disabled={s.id === owner?.id}
                     onChange={() => toggle(s)}
-                    className="size-4 accent-primary"
+                    className={PICK}
                   />
                   <span className="truncate">{s.name}</span>
-                  {s.id === owner?.id && <span className="ml-auto text-xs text-muted-foreground">Wrote the proposal</span>}
+                  {s.id === owner?.id && <span className="ml-auto text-[15px]">Wrote the proposal</span>}
                 </label>
               ))
             )}
@@ -147,8 +144,8 @@ export function TeamSetupFields({
       )}
 
       {value.teamType === 'TEAM' && (
-        <fieldset className="space-y-2">
-          <legend className="mb-2 text-sm font-medium">How will you score the team?</legend>
+        <fieldset className="flex min-w-0 flex-col gap-3">
+          <legend className="mb-3 text-[17px] font-bold">How will you score the team?</legend>
           <ScoringModeFields value={value.scoringMode} onChange={(scoringMode) => onChange({ ...value, scoringMode })} />
         </fieldset>
       )}

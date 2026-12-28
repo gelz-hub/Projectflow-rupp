@@ -2,13 +2,12 @@
 
 import * as React from 'react'
 import { toast } from 'sonner'
-import { Loader2, Plus, Save } from 'lucide-react'
 import { useFetch } from '@/hooks/use-fetch'
 import { parseJson } from '@/lib/utils'
+import { Field } from '@/components/blocks'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { Label } from '@/components/ui/label'
 import {
   Dialog,
   DialogContent,
@@ -52,8 +51,8 @@ interface DeptRow {
 }
 
 const STATUS_OPTIONS = [
-  { id: 'IN_PROGRESS', label: 'In Progress' },
-  { id: 'UNDER_REVIEW', label: 'Under Review' },
+  { id: 'IN_PROGRESS', label: 'In progress' },
+  { id: 'UNDER_REVIEW', label: 'Under review' },
   { id: 'COMPLETED', label: 'Completed' },
   { id: 'OVERDUE', label: 'Overdue' },
 ]
@@ -184,168 +183,61 @@ export function ProjectFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={(v) => !saving && onOpenChange(v)}>
-      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto scrollbar-thin">
+      <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>{mode === 'create' ? 'Create a new project' : 'Edit project'}</DialogTitle>
+          <DialogTitle>{mode === 'create' ? 'New project' : 'Edit project'}</DialogTitle>
           <DialogDescription>
             {mode === 'create'
-              ? 'Set the supervisor and deadline. The supervisor then chooses the students on the project page.'
-              : 'Update the project details and status.'}
+              ? 'Set the supervisor and the deadline. The supervisor then chooses the students on the project page.'
+              : 'Change what the project is about, its deadline and how far it is.'}
           </DialogDescription>
         </DialogHeader>
-
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="p-title">Title</Label>
-            <Input
-              id="p-title"
-              placeholder="Adaptive Learning Platform for STEM Education"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              aria-invalid={!!errors.title}
-            />
-            {errors.title && <p className="text-xs text-destructive">{errors.title}</p>}
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="p-desc">Description</Label>
-            <Textarea
-              id="p-desc"
-              placeholder="Briefly describe the goals, scope, and expected outcomes of the project…"
-              rows={3}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              aria-invalid={!!errors.description}
-            />
-            {errors.description && <p className="text-xs text-destructive">{errors.description}</p>}
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="p-cover">Cover image URL (optional)</Label>
-            <Input
-              id="p-cover"
-              placeholder="https://images.unsplash.com/photo-…"
-              value={coverImage}
-              onChange={(e) => setCoverImage(e.target.value)}
-              aria-invalid={!!errors.coverImage}
-            />
-            {errors.coverImage && <p className="text-xs text-destructive">{errors.coverImage}</p>}
-            {coverImage.trim() && !errors.coverImage && (
-              <div className="mt-1 aspect-[16/6] w-full overflow-hidden rounded-md border bg-muted">
-                <img
-                  src={coverImage.trim()}
-                  alt="Cover preview"
-                  className="h-full w-full object-cover"
-                  onError={(e) => (e.currentTarget.style.display = 'none')}
-                />
-              </div>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="p-deadline">Deadline</Label>
-              <Input
-                id="p-deadline"
-                type="date"
-                value={deadline}
-                onChange={(e) => setDeadline(e.target.value)}
-                aria-invalid={!!errors.deadline}
-              />
-              {errors.deadline && <p className="text-xs text-destructive">{errors.deadline}</p>}
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="p-status">Status</Label>
-              <Select value={status} onValueChange={setStatus}>
-                <SelectTrigger id="p-status" className="w-full"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {STATUS_OPTIONS.map((s) => (
-                    <SelectItem key={s.id} value={s.id}>{s.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="p-supervisor">Supervisor</Label>
-              <Select value={supervisorId} onValueChange={setSupervisorId}>
-                <SelectTrigger id="p-supervisor" className="w-full" aria-invalid={!!errors.supervisorId}>
-                  <SelectValue placeholder="Select a supervisor" />
-                </SelectTrigger>
-                <SelectContent>
-                  {supervisors.map((u) => (
-                    <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {errors.supervisorId && <p className="text-xs text-destructive">{errors.supervisorId}</p>}
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="p-dept">Department (optional)</Label>
-              <Select value={departmentId || '__none'} onValueChange={(v) => setDepartmentId(v === '__none' ? '' : v)}>
-                <SelectTrigger id="p-dept" className="w-full"><SelectValue placeholder="No department" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__none">No department</SelectItem>
-                  {departments.map((d) => (
-                    <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="p-progress">Progress (%)</Label>
-              <Input
-                id="p-progress"
-                type="number"
-                min="0"
-                max="100"
-                value={progress}
-                onChange={(e) => setProgress(e.target.value)}
-                aria-invalid={!!errors.progress}
-              />
-              {errors.progress && <p className="text-xs text-destructive">{errors.progress}</p>}
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="p-tags">Tags (comma-separated, optional)</Label>
-              <Input
-                id="p-tags"
-                placeholder="Machine Learning, NLP, Education"
-                value={tagsInput}
-                onChange={(e) => setTagsInput(e.target.value)}
-              />
-            </div>
-          </div>
-
+        <Field id="p-title" label="Title" error={errors.title}>
+          <Input id="p-title" value={title} onChange={(e) => setTitle(e.target.value)} aria-invalid={!!errors.title} />
+        </Field>
+        <Field id="p-desc" label="What is it about?" error={errors.description}>
+          <Textarea id="p-desc" rows={4} value={description} onChange={(e) => setDescription(e.target.value)} aria-invalid={!!errors.description} />
+        </Field>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field id="p-supervisor" label="Supervisor" error={errors.supervisorId}>
+            <Select value={supervisorId} onValueChange={setSupervisorId}>
+              <SelectTrigger id="p-supervisor" className="w-full" aria-invalid={!!errors.supervisorId}><SelectValue placeholder="Choose a supervisor" /></SelectTrigger>
+              <SelectContent>{supervisors.map((u) => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}</SelectContent>
+            </Select>
+          </Field>
+          <Field id="p-deadline" label="Deadline" error={errors.deadline}>
+            <Input id="p-deadline" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} aria-invalid={!!errors.deadline} />
+          </Field>
+          <Field id="p-status" label="Status">
+            <Select value={status} onValueChange={setStatus}>
+              <SelectTrigger id="p-status" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>{STATUS_OPTIONS.map((s) => <SelectItem key={s.id} value={s.id}>{s.label}</SelectItem>)}</SelectContent>
+            </Select>
+          </Field>
+          <Field id="p-progress" label="How much is done, in percent" error={errors.progress}>
+            <Input id="p-progress" type="number" min="0" max="100" value={progress} onChange={(e) => setProgress(e.target.value)} aria-invalid={!!errors.progress} />
+          </Field>
+          <Field id="p-dept" label="Faculty (optional)">
+            <Select value={departmentId || '__none'} onValueChange={(v) => setDepartmentId(v === '__none' ? '' : v)}>
+              <SelectTrigger id="p-dept" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__none">No faculty</SelectItem>
+                {departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field id="p-tags" label="Built with (optional)" hint="Put a comma between them.">
+            <Input id="p-tags" value={tagsInput} onChange={(e) => setTagsInput(e.target.value)} />
+          </Field>
         </div>
-
+        <Field id="p-cover" label="Link to a picture (optional)" error={errors.coverImage}>
+          <Input id="p-cover" value={coverImage} onChange={(e) => setCoverImage(e.target.value)} aria-invalid={!!errors.coverImage} />
+        </Field>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
-            Cancel
-          </Button>
-          <Button onClick={handleSave} disabled={saving}>
-            {saving ? (
-              <>
-                <Loader2 className="size-4 animate-spin" /> {mode === 'create' ? 'Creating…' : 'Saving…'}
-              </>
-            ) : mode === 'create' ? (
-              <>
-                <Plus className="size-4" /> Create project
-              </>
-            ) : (
-              <>
-                <Save className="size-4" /> Save changes
-              </>
-            )}
-          </Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>Cancel</Button>
+          <Button onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : mode === 'create' ? 'Create project' : 'Save changes'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   )
 }
-
-export default ProjectFormDialog

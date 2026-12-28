@@ -1,30 +1,22 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Inter } from "next/font/google";
+import { Archivo } from "next/font/google";
 import "./globals.css";
 import { Toaster as SonnerToaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ErrorBoundary } from "@/components/error-boundary";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Variable font: the width axis draws the wide display titles.
+const archivo = Archivo({
+  variable: "--font-archivo",
   subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
+  axes: ["wdth"],
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "RUPP ProjectFlow — Royal University of Phnom Penh",
+  title: "ProjectFlow, Royal University of Phnom Penh",
   description:
-    "The Royal University of Phnom Penh's internal project and academic hub — news, research, projects, events, and analytics in one beautifully designed workspace.",
+    "The Royal University of Phnom Penh's internal project and academic hub — news, research, projects, events, and analytics.",
   keywords: [
     "RUPP",
     "Royal University of Phnom Penh",
@@ -44,16 +36,15 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} antialiased bg-background text-foreground`}
+        className={`${archivo.variable} antialiased bg-background text-foreground`}
       >
         <ThemeProvider
           attribute="class"
-          defaultTheme="light"
-          enableSystem
+          forcedTheme="light"
           disableTransitionOnChange={false}
         >
           <ErrorBoundary>{children}</ErrorBoundary>
-          <SonnerToaster richColors closeButton position="bottom-right" />
+          <SonnerToaster closeButton position="bottom-right" />
         </ThemeProvider>
       </body>
     </html>

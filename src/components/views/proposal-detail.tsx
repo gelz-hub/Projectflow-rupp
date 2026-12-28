@@ -1,376 +1,367 @@
 'use client'
 
 import * as React from 'react'
-import { motion } from 'framer-motion'
 import { toast } from 'sonner'
-import {
-  FileText, Loader2, CheckCircle2, XCircle, Send, Upload, Paperclip,
-  ArrowLeft, AlertCircle, Clock, FolderKanban,
-} from 'lucide-react'
 import { useAppStore } from '@/lib/store'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
-import { EmptyState } from '@/components/ui-shared'
-import { ProposalReminderButton } from '@/components/proposal-reminder-button'
-import { TeamSetupFields, teamPayload, type TeamDraft } from '@/components/project/team-setup-fields'
 import { useFetch } from '@/hooks/use-fetch'
+import { useMessagePerson } from '@/hooks/use-message-person'
+import { BlockTable, BlockTabs, Empty, Field, Loading, PageBody, PageHeader, Panel, Person, Steps, dateParts, type StepState } from '@/components/blocks'
+import { TeamSetupFields, teamPayload, type TeamDraft } from '@/components/project/team-setup-fields'
+import { ProposalReminderButton } from '@/components/proposal-reminder-button'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { ProposalStatus, WaitingTime, type Proposal } from '@/components/views/proposals'
+import { shortWhen } from '@/lib/dates'
+import { PROPOSAL_ACTION_LABELS, canEditProposal, proposalVersions } from '@/lib/proposal-workflow'
 import { teamSetupProblem, type Member, type ScoringMode, type TeamSetup, type TeamType } from '@/lib/scoring'
-import { PROPOSAL_ACTION_LABELS, PROPOSAL_STAGE_COLORS, PROPOSAL_STAGE_LABELS, waitingLabel } from '@/lib/proposal-workflow'
-import { format, formatDistanceToNow } from 'date-fns'
-
-interface Proposal {
-  id: string
-  studentId: string
-  studentName: string
-  studentAvatar: string | null
-  title: string
-  abstract: string
-  supervisorId: string | null
-  supervisorName: string | null
-  fileUrl: string | null
-  fileName: string | null
-  stage: string
-  submittedAt: string | null
-  createdAt: string
-  updatedAt: string
-}
 
 /** The project this proposal belongs to, once there is one. */
-interface LinkedProject {
-  id: string
-  title: string
-  teamType: TeamType
-  scoringMode: ScoringMode
-  members: Member[]
+interface LinkedProject { id: string; title: string; teamType: TeamType; scoringMode: ScoringMode; members: Member[] }
+interface ProposalReview { id: string; action: string; reviewerName: string; comment: string | null; createdAt: string }
+interface ProposalData { item: Proposal; project: LinkedProject | null; reviews: ProposalReview[] }
+
+const longDate = (value: string) => {
+  const d = dateParts(value)
+  return `${d.day} ${d.monthLong} ${d.year}`
 }
 
-interface ProposalReview {
-  id: string
-  stage: string
-  action: string
-  reviewerId: string | null
-  reviewerName: string
-  comment: string | null
-  createdAt: string
+const dayAndDate = (value: string) => {
+  const d = dateParts(value)
+  return `${d.weekday} ${d.day} ${d.monthLong}`
 }
 
-export function ProposalDetailView() {
-  const { user, params, navigate } = useAppStore()
-  const id = params.id
-  const { data, loading, error, refetch } = useFetch<{ item: Proposal; project: LinkedProject | null; reviews: ProposalReview[] }>(id ? `/api/proposals/${id}` : null, [id])
+/** A day from now in the form a date input wants, on this computer's calendar. */
+const dayFromNow = (days: number) => {
+  const d = new Date()
+  d.setDate(d.getDate() + days)
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-')
+}
 
-  const [title, setTitle] = React.useState('')
-  const [abstract, setAbstract] = React.useState('')
-  const [comment, setComment] = React.useState('')
-  const [team, setTeam] = React.useState<TeamDraft>({ teamType: null, scoringMode: null, members: [] })
-  const [deadline, setDeadline] = React.useState('')
-  const [saving, setSaving] = React.useState(false)
-  const [uploading, setUploading] = React.useState(false)
-  const [acting, setActing] = React.useState<string | null>(null)
-  const fileInputRef = React.useRef<HTMLInputElement>(null)
+async function send(id: string, method: 'PUT' | 'PATCH', body: object) {
+  const res = await fetch(`/api/proposals/${id}`, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const json = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(json?.error)
+}
+const failed = (title: string, err: unknown) => toast.error(title, { description: err instanceof Error ? err.message : undefined })
 
-  const proposal = data?.item
-  const project = data?.project ?? null
-  const reviews = data?.reviews ?? []
-
-  React.useEffect(() => {
-    if (proposal) {
-      setTitle(proposal.title)
-      setAbstract(proposal.abstract)
-      setTeam({
-        teamType: null,
-        scoringMode: null,
-        members: [{ id: proposal.studentId, name: proposal.studentName, avatar: proposal.studentAvatar }],
-      })
-    }
-  }, [proposal])
-
-  if (!id) {
-    return (
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12">
-        <EmptyState title="No proposal selected" description="Go back to Proposals and pick one to view." icon={<FileText className="h-16 w-16" />} />
-      </div>
-    )
+function ProposalSteps({ proposal }: { proposal: Proposal }) {
+  const { stage } = proposal
+  const decided = stage === 'APPROVED' || stage === 'REJECTED'
+  const state = (step: number): StepState => {
+    const now = decided ? 3 : canEditProposal(stage) ? 0 : 1
+    return step < now ? 'done' : step === now ? 'current' : 'next'
   }
+  return (
+    <Steps
+      steps={[
+        { label: stage === 'CHANGES_REQUESTED' ? 'Make changes' : 'Write', detail: stage === 'DRAFT' ? 'Not sent yet' : stage === 'CHANGES_REQUESTED' ? 'The student sends it again' : 'Done', state: state(0) },
+        { label: 'Supervisor reads it', detail: proposal.submittedAt ? `${stage === 'CHANGES_REQUESTED' ? 'Last sent' : 'Sent'} ${longDate(proposal.submittedAt)}` : 'After it is sent', state: state(1) },
+        {
+          label: stage === 'APPROVED' ? 'Approved' : stage === 'REJECTED' ? 'Not approved' : 'Decision',
+          detail: decided ? 'The decision is final' : 'The supervisor decides',
+          state: stage === 'REJECTED' ? 'current' : state(2),
+        },
+      ]}
+    />
+  )
+}
 
-  if (loading) {
-    return (
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 space-y-4">
-        <div className="h-8 w-2/3 animate-shimmer rounded" />
-        <div className="h-40 animate-shimmer rounded" />
-      </div>
-    )
-  }
+function FileLink({ proposal }: { proposal: Proposal }) {
+  return proposal.fileUrl ? (
+    <a href={proposal.fileUrl} target="_blank" rel="noreferrer" className="link w-fit max-w-full break-all">{proposal.fileName || 'Open the file'}</a>
+  ) : (
+    <p className="text-[17px]">No file added.</p>
+  )
+}
 
-  if (error || !proposal) {
-    return (
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12">
-        <Card className="border-destructive/30">
-          <CardContent className="p-6 flex items-center gap-3 text-destructive">
-            <AlertCircle className="h-5 w-5 shrink-0" />
-            <div>
-              <div className="font-medium text-sm">Couldn&apos;t load this proposal</div>
-              <div className="text-xs text-muted-foreground mt-0.5">It may have been deleted, or you don&apos;t have access.</div>
-            </div>
-            <Button size="sm" variant="outline" className="ml-auto" onClick={() => navigate('proposals')}>Back to Proposals</Button>
-          </CardContent>
-        </Card>
-      </div>
-    )
-  }
+/* ---------- Student: write and send ---------- */
 
-  const isOwner = user?.id === proposal.studentId
-  const isDraft = proposal.stage === 'DRAFT'
-  const canEdit = isOwner && isDraft
-  const isWaiting = proposal.stage === 'SUPERVISOR_REVIEW'
-  const canDecide = user?.role === 'SUPERVISOR' && isWaiting && proposal.supervisorId === user.id
+function DraftEditor({ proposal, untouched, reload }: { proposal: Proposal; untouched: boolean; reload: () => void }) {
+  const again = proposal.stage === 'CHANGES_REQUESTED'
+  const { messagePerson, opening } = useMessagePerson()
+  const [title, setTitle] = React.useState(proposal.title)
+  const [abstract, setAbstract] = React.useState(proposal.abstract)
+  const [busy, setBusy] = React.useState<'save' | 'send' | 'upload' | null>(null)
+  const fileRef = React.useRef<HTMLInputElement>(null)
 
-  async function saveDraft() {
-    setSaving(true)
+  const same = untouched && title === proposal.title && abstract === proposal.abstract
+
+  async function ask() {
+    setBusy('save')
     try {
-      const res = await fetch(`/api/proposals/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, abstract }),
-      })
-      if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error || 'Save failed')
-      toast.success('Draft saved')
-      refetch()
+      // Opening the chat leaves this page, so keep what is written first.
+      if (title !== proposal.title || abstract !== proposal.abstract) await send(proposal.id, 'PUT', { title, abstract })
+      await messagePerson({ id: proposal.supervisorId!, name: proposal.supervisorName ?? 'Supervisor', role: 'SUPERVISOR' })
     } catch (err) {
-      toast.error('Failed to save draft', { description: err instanceof Error ? err.message : undefined })
+      failed('Could not save your changes', err)
     } finally {
-      setSaving(false)
+      setBusy(null)
     }
   }
 
-  async function handleFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
+  async function save(andSend: boolean) {
+    setBusy(andSend ? 'send' : 'save')
+    try {
+      // Sending also saves, so the supervisor always reads the newest words.
+      await send(proposal.id, 'PUT', { title, abstract })
+      if (andSend) await send(proposal.id, 'PATCH', { action: 'SUBMIT' })
+      toast.success(andSend ? (again ? 'Sent to your supervisor again' : 'Sent to your supervisor') : 'Draft saved')
+      reload()
+    } catch (err) {
+      failed(andSend ? 'Could not send the proposal' : 'Could not save the draft', err)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function upload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
-    setUploading(true)
+    setBusy('upload')
     try {
-      const formData = new FormData()
-      formData.append('file', file)
-      const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData })
-      const uploadJson = await uploadRes.json()
-      if (!uploadRes.ok) throw new Error(uploadJson?.error || 'Upload failed')
-      const putRes = await fetch(`/api/proposals/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fileUrl: uploadJson.file.url, fileName: uploadJson.file.originalName }),
-      })
-      if (!putRes.ok) throw new Error((await putRes.json().catch(() => ({})))?.error || 'Failed to attach file')
-      toast.success('File attached')
-      refetch()
+      const body = new FormData()
+      body.append('file', file)
+      const res = await fetch('/api/upload', { method: 'POST', body })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(json?.error)
+      await send(proposal.id, 'PUT', { fileUrl: json.file.url, fileName: json.file.originalName })
+      toast.success('File added')
+      reload()
     } catch (err) {
-      toast.error('Upload failed', { description: err instanceof Error ? err.message : undefined })
+      failed('Could not add the file', err)
     } finally {
-      setUploading(false)
-      if (fileInputRef.current) fileInputRef.current.value = ''
+      setBusy(null)
+      e.target.value = ''
     }
   }
 
-  async function runAction(action: string) {
-    const approving = action === 'SUPERVISOR_APPROVE'
-    const teamChoice = teamPayload(team)
+  return (
+    <>
+      <Panel title={again ? 'Edit and send again' : 'Your proposal'}>
+        <Field id="pd-title" label="Title"><Input id="pd-title" value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
+        <Field id="pd-abstract" label="What do you want to make, and for whom?">
+          <Textarea id="pd-abstract" rows={10} value={abstract} onChange={(e) => setAbstract(e.target.value)} />
+        </Field>
+        <div className="flex flex-wrap gap-3">
+          <Button disabled={busy !== null} onClick={() => save(true)}>{busy === 'send' ? 'Sending…' : again ? 'Send again' : 'Send to supervisor'}</Button>
+          <Button variant="outline" disabled={busy !== null} onClick={() => save(false)}>{busy === 'save' ? 'Saving…' : 'Save draft'}</Button>
+          {again && proposal.supervisorId && <Button variant="outline" disabled={busy !== null || opening} onClick={ask}>Ask a question</Button>}
+        </div>
+        {again && same && <p className="text-[15px] font-bold">You have not changed anything yet.</p>}
+        <p className="text-[15px]">{again ? 'You can change it until you send it again.' : 'After you send it, you can only change it if your supervisor asks for changes.'}</p>
+      </Panel>
+      <Panel title="File">
+        <FileLink proposal={proposal} />
+        <input ref={fileRef} type="file" className="hidden" onChange={upload} />
+        <Button variant="outline" className="w-fit" disabled={busy !== null} onClick={() => fileRef.current?.click()}>
+          {busy === 'upload' ? 'Uploading…' : proposal.fileUrl ? 'Change file' : 'Add a file'}
+        </Button>
+      </Panel>
+    </>
+  )
+}
+
+/* ---------- Supervisor: decide ---------- */
+
+function DecisionPanel({ proposal, project, reload }: { proposal: Proposal; project: LinkedProject | null; reload: () => void }) {
+  const owner = { id: proposal.studentId, name: proposal.studentName, avatar: proposal.studentAvatar }
+  const [choice, setChoice] = React.useState<'APPROVE' | 'CHANGES' | 'REJECT'>('APPROVE')
+  const [team, setTeam] = React.useState<TeamDraft>({ teamType: null, scoringMode: null, members: [owner] })
+  const [deadline, setDeadline] = React.useState('')
+  const [changesDue, setChangesDue] = React.useState(() => dayFromNow(7))
+  const [comment, setComment] = React.useState('')
+  const [busy, setBusy] = React.useState(false)
+  const approving = choice === 'APPROVE'
+  const changing = choice === 'CHANGES'
+
+  async function decide() {
+    const setup = teamPayload(team)
     if (approving) {
-      const problem = teamSetupProblem(teamChoice as Partial<TeamSetup>) ?? (!project && !deadline ? 'Choose the project deadline' : null)
+      const problem = teamSetupProblem(setup as Partial<TeamSetup>) ?? (!project && !deadline ? 'Choose the project deadline' : null)
       if (problem) {
         toast.error(problem)
         return
       }
     }
-    setActing(action)
+    if (changing && (!comment.trim() || !changesDue)) {
+      toast.error(comment.trim() ? 'Choose the day to send it again by' : 'Write what the student should change')
+      return
+    }
+    setBusy(true)
     try {
-      const res = await fetch(`/api/proposals/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action,
-          comment: comment.trim() || undefined,
-          ...(approving && { team: teamChoice, deadline: project ? undefined : deadline }),
-        }),
+      await send(proposal.id, 'PATCH', {
+        action: approving ? 'SUPERVISOR_APPROVE' : changing ? 'SUPERVISOR_REQUEST_CHANGES' : 'SUPERVISOR_REJECT',
+        comment: comment.trim() || undefined,
+        ...(approving && { team: setup, deadline: project ? undefined : deadline }),
+        ...(changing && { changesDue }),
       })
-      const json = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(json?.error || 'Action failed')
-      toast.success(PROPOSAL_ACTION_LABELS[action] || 'Updated')
-      setComment('')
-      refetch()
+      toast.success(approving ? 'Proposal approved' : changing ? 'Sent back for changes' : 'Decision sent', { description: `${proposal.studentName} gets a notification.` })
+      reload()
     } catch (err) {
-      toast.error('Action failed', { description: err instanceof Error ? err.message : undefined })
+      failed('Could not save your decision', err)
     } finally {
-      setActing(null)
+      setBusy(false)
     }
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 lg:py-12">
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-        <Button variant="ghost" size="sm" onClick={() => navigate('proposals')} className="mb-4 -ml-2">
-          <ArrowLeft className="h-3.5 w-3.5 mr-1" /> Back to Proposals
-        </Button>
-        <div className="flex flex-wrap items-center gap-2 mb-3">
-          <Badge className={PROPOSAL_STAGE_COLORS[proposal.stage] || 'bg-muted text-muted-foreground'}>{PROPOSAL_STAGE_LABELS[proposal.stage] || proposal.stage}</Badge>
-          {isWaiting && <Badge variant="outline">{waitingLabel(proposal)}</Badge>}
-        </div>
-        <div className="flex items-center gap-3 mb-2">
-          <Avatar className="h-9 w-9">
-            <AvatarImage src={proposal.studentAvatar || undefined} />
-            <AvatarFallback>{proposal.studentName[0]}</AvatarFallback>
-          </Avatar>
-          <div>
-            <div className="font-medium text-sm">{proposal.studentName}</div>
-            <div className="text-xs text-muted-foreground">Updated {formatDistanceToNow(new Date(proposal.updatedAt), { addSuffix: true })}</div>
-          </div>
-        </div>
-      </motion.div>
-
-      <Card className="mt-6">
-        <CardHeader>
-          {canEdit ? (
-            <div className="space-y-1.5">
-              <Label htmlFor="pd-title">Title</Label>
-              <Input id="pd-title" value={title} onChange={(e) => setTitle(e.target.value)} />
-            </div>
-          ) : (
-            <CardTitle>{proposal.title}</CardTitle>
+    <Panel title="Your decision">
+      <BlockTabs label="Your decision" value={choice} onChange={setChoice} options={[{ value: 'APPROVE', label: 'Approve' }, { value: 'CHANGES', label: 'Ask for changes' }]} />
+      {choice === 'REJECT' && <p className="text-[17px] font-bold">You are closing this proposal. The student has to start a new one.</p>}
+      {approving && (
+        <>
+          <TeamSetupFields value={team} onChange={setTeam} owner={owner} />
+          {!project && (
+            <Field id="pd-deadline" label="Project deadline"><Input id="pd-deadline" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} /></Field>
           )}
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {canEdit ? (
-            <div className="space-y-1.5">
-              <Label htmlFor="pd-abstract">Abstract</Label>
-              <Textarea id="pd-abstract" value={abstract} onChange={(e) => setAbstract(e.target.value)} rows={6} />
-            </div>
-          ) : (
-            <CardDescription className="whitespace-pre-wrap leading-relaxed">{proposal.abstract}</CardDescription>
-          )}
+        </>
+      )}
+      <Field id="pd-comment" label={approving ? 'Message to the student (optional)' : changing ? 'What should change?' : 'Tell the student why'}>
+        <Textarea id="pd-comment" rows={4} value={comment} onChange={(e) => setComment(e.target.value)} />
+      </Field>
+      {changing && (
+        <Field id="pd-changes-due" label="Send again by">
+          <Input id="pd-changes-due" type="date" min={dayFromNow(1)} value={changesDue} onChange={(e) => setChangesDue(e.target.value)} />
+        </Field>
+      )}
+      <Button variant={approving ? 'green' : 'default'} className="w-fit" disabled={busy} onClick={decide}>
+        {busy ? 'Saving…' : approving ? 'Approve proposal' : changing ? 'Send to student' : 'Do not approve'}
+      </Button>
+      <p className="text-[15px]">
+        {changing ? 'The student edits this proposal and sends it to you again.' : 'Your decision is final and the student is told right away.'}
+        {approving && ' You can change the team and the scoring later.'}
+      </p>
+      {choice !== 'REJECT' && <button type="button" className="link min-h-11 w-fit text-left" disabled={busy} onClick={() => setChoice('REJECT')}>Do not approve this proposal</button>}
+    </Panel>
+  )
+}
 
-          {/* Attachment */}
-          <div className="flex items-center gap-2 text-sm">
-            {proposal.fileUrl ? (
-              <a href={proposal.fileUrl} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-primary hover:underline">
-                <Paperclip className="h-3.5 w-3.5" /> {proposal.fileName || 'Attached file'}
-              </a>
+/* ---------- Screen ---------- */
+
+export function ProposalDetailView() {
+  const { user, params, navigate } = useAppStore()
+  const { messagePerson, opening } = useMessagePerson()
+  const id = params.id
+  const { data, loading, error, refetch } = useFetch<ProposalData>(id ? `/api/proposals/${id}` : null, [id])
+
+  if (!data || data.item.id !== id) {
+    return (
+      <>
+        <PageHeader title="Proposal" />
+        <PageBody>
+          {loading && !error ? (
+            <Loading rows={4} />
+          ) : (
+            <Empty title="We could not open this proposal" description="It may be deleted, or it belongs to somebody else." action={<Button onClick={() => navigate('proposals')}>See all proposals</Button>} />
+          )}
+        </PageBody>
+      </>
+    )
+  }
+
+  const { item: proposal, project, reviews } = data
+  const mine = user?.id === proposal.studentId
+  const waiting = proposal.stage === 'SUPERVISOR_REVIEW'
+  const writing = mine && canEditProposal(proposal.stage)
+  const request = proposal.stage === 'CHANGES_REQUESTED' ? reviews.filter((r) => r.action === 'SUPERVISOR_REQUEST_CHANGES').at(-1) : undefined
+  const versions = proposalVersions(proposal.stage, reviews)
+  const deciding = user?.role === 'SUPERVISOR' && waiting && proposal.supervisorId === user.id
+  const supervisor = proposal.supervisorId ? { id: proposal.supervisorId, name: proposal.supervisorName ?? 'Supervisor', role: 'SUPERVISOR' } : null
+
+  return (
+    <>
+      <PageHeader
+        title={proposal.title}
+        subtitle={request ? `${mine ? 'Your supervisor' : request.reviewerName} asked for changes on ${dayAndDate(request.createdAt)}` : `By ${proposal.studentName}, ${proposal.submittedAt ? `sent on ${longDate(proposal.submittedAt)}` : 'not sent yet'}`}
+        actions={
+          <>
+            <ProposalStatus stage={proposal.stage} />
+            {project && <Button onClick={() => navigate('project-detail', { id: project.id })}>Open project</Button>}
+          </>
+        }
+      />
+      <PageBody>
+        {request && (
+          <section className="flex min-w-0 flex-col gap-3 border-6 border-foreground bg-accent p-5 text-accent-foreground md:p-6">
+            <h2 className="display-s break-words">What {request.reviewerName} asked for</h2>
+            <p className="body-l break-words whitespace-pre-wrap">{request.comment}</p>
+            {proposal.changesDueAt && <p className="text-[17px] font-bold">{mine ? 'Send your changes by' : 'Changes are due by'} {dayAndDate(proposal.changesDueAt)}</p>}
+          </section>
+        )}
+        <ProposalSteps proposal={proposal} />
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className="flex min-w-0 flex-col gap-6">
+            {writing ? (
+              <DraftEditor
+                key={proposal.id}
+                proposal={proposal}
+                // Asking for changes is the last write until the student saves something.
+                untouched={!!request && +new Date(proposal.updatedAt) <= +new Date(request.createdAt)}
+                reload={refetch}
+              />
             ) : (
-              <span className="text-muted-foreground text-xs">No file attached</span>
+              <>
+                <Panel title="The idea"><p className="text-[17px] whitespace-pre-wrap">{proposal.abstract}</p></Panel>
+                <Panel title="File"><FileLink proposal={proposal} /></Panel>
+              </>
+            )}
+            {reviews.some((r) => r.action === 'SUPERVISOR_REQUEST_CHANGES') && (
+              <Panel title="History">
+                <BlockTable
+                  columns={[{ label: 'Version', width: '2fr' }, { label: 'Sent' }, { label: 'Result', width: '250px' }]}
+                  rows={versions.map((v) => ({
+                    key: String(v.number),
+                    cells: [<strong key="v">Version {v.number}</strong>, v.sentAt ? shortWhen(v.sentAt) : 'Not sent yet', <ProposalStatus key="s" stage={v.stage} />],
+                  }))}
+                />
+              </Panel>
+            )}
+            {reviews.length > 0 && (
+              <Panel title="What happened">
+                <ol className="divide-y-3 divide-foreground border-y-3 border-foreground">
+                  {reviews.map((r) => (
+                    <li key={r.id} className="flex flex-col gap-1 py-4">
+                      <p className="text-[17px] font-bold">{PROPOSAL_ACTION_LABELS[r.action] ?? r.action}</p>
+                      <p className="text-[15px]">{r.reviewerName}, {longDate(r.createdAt)} at {dateParts(r.createdAt).time}</p>
+                      {r.comment && <p className="mt-1 text-[17px] whitespace-pre-wrap">{r.comment}</p>}
+                    </li>
+                  ))}
+                </ol>
+              </Panel>
             )}
           </div>
-
-          {canEdit && (
-            <div className="flex flex-wrap gap-2 pt-2">
-              <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileSelected} />
-              <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
-                {uploading ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Upload className="h-3.5 w-3.5 mr-1" />}
-                {proposal.fileUrl ? 'Replace file' : 'Upload file'}
-              </Button>
-              <Button variant="outline" size="sm" onClick={saveDraft} disabled={saving}>
-                {saving ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : null} Save draft
-              </Button>
-              <Button size="sm" onClick={() => runAction('SUBMIT')} disabled={acting !== null}>
-                {acting === 'SUBMIT' ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Send className="h-3.5 w-3.5 mr-1" />}
-                Submit for review
-              </Button>
-            </div>
-          )}
-
-          {isWaiting && !canDecide && (
-            <div className="pt-3 border-t flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-muted-foreground">
-                Waiting for {proposal.supervisorName || 'a supervisor'} to decide.
-              </p>
-              {user?.role === 'ADMIN' && <ProposalReminderButton proposalId={proposal.id} />}
-            </div>
-          )}
-
-          {proposal.stage === 'APPROVED' && project && (
-            <div className="pt-3 border-t flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-muted-foreground">
-                {project.teamType === 'TEAM' ? 'Team' : 'Solo'} project: {project.members.map((m) => m.name).join(', ')}
-              </p>
-              <Button size="sm" variant="outline" onClick={() => navigate('project-detail', { id: project.id })}>
-                <FolderKanban className="h-3.5 w-3.5 mr-1" /> Open project
-              </Button>
-            </div>
-          )}
-
-          {canDecide && (
-            <div className="pt-3 border-t space-y-3">
-              <p className="text-sm text-muted-foreground">
-                Your decision is final. The student is told right away. To approve, choose who works on the project. You can change the team and the scoring later.
-              </p>
-              <TeamSetupFields
-                value={team}
-                onChange={setTeam}
-                owner={{ id: proposal.studentId, name: proposal.studentName, avatar: proposal.studentAvatar }}
-              />
-              {!project && (
-                <div className="space-y-1.5">
-                  <Label htmlFor="pd-deadline">Project deadline</Label>
-                  <Input id="pd-deadline" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className="sm:max-w-52" />
-                </div>
-              )}
-              <div className="space-y-1.5">
-                <Label htmlFor="pd-comment">Review comment (optional)</Label>
-                <Textarea id="pd-comment" value={comment} onChange={(e) => setComment(e.target.value)} rows={3} placeholder="Feedback for the student…" />
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  className="bg-success text-success-foreground hover:bg-success/90"
-                  disabled={acting !== null}
-                  onClick={() => runAction('SUPERVISOR_APPROVE')}
-                >
-                  {acting?.endsWith('APPROVE') ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5 mr-1" />}
-                  Approve
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="border-destructive/30 text-destructive hover:bg-destructive/5"
-                  disabled={acting !== null}
-                  onClick={() => runAction('SUPERVISOR_REJECT')}
-                >
-                  {acting?.endsWith('REJECT') ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <XCircle className="h-3.5 w-3.5 mr-1" />}
-                  Reject
-                </Button>
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Timeline */}
-      <Card className="mt-6">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base"><Clock className="h-4 w-4" /> Review timeline</CardTitle>
-          <CardDescription>Every stage transition, in order.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {reviews.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No transitions yet — still a draft.</p>
-          ) : (
-            <ol className="space-y-4">
-              {reviews.map((r) => (
-                <li key={r.id} className="flex gap-3">
-                  <div className="h-2 w-2 rounded-full bg-primary mt-1.5 shrink-0" />
-                  <div className="min-w-0">
-                    <div className="text-sm font-medium">{PROPOSAL_ACTION_LABELS[r.action] || r.action}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {r.reviewerName} · {format(new Date(r.createdAt), 'PPp')}
+          <div className="flex min-w-0 flex-col gap-6">
+            {deciding && <DecisionPanel key={proposal.id} proposal={proposal} project={project} reload={refetch} />}
+            {!mine && (
+              <Panel title="Student">
+                <Person name={proposal.studentName} avatar={proposal.studentAvatar} onClick={() => navigate('student-profile', { id: proposal.studentId })} />
+                <Button variant="outline" className="w-fit" disabled={opening} onClick={() => messagePerson({ id: proposal.studentId, name: proposal.studentName, avatar: proposal.studentAvatar, role: 'STUDENT' })}>Message</Button>
+              </Panel>
+            )}
+            {!deciding && (
+              <Panel title={waiting ? 'Waiting for' : 'Supervisor'} action={waiting && <WaitingTime proposal={proposal} />}>
+                {supervisor ? (
+                  <>
+                    <Person name={supervisor.name} onClick={() => navigate('student-profile', { id: supervisor.id })} />
+                    <div className="flex flex-wrap gap-3">
+                      {supervisor.id !== user?.id && <Button variant="outline" disabled={opening} onClick={() => messagePerson(supervisor)}>Message</Button>}
+                      {user?.role === 'ADMIN' && waiting && <ProposalReminderButton proposalId={proposal.id} />}
                     </div>
-                    {r.comment && <p className="text-xs mt-1 text-muted-foreground italic">&quot;{r.comment}&quot;</p>}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+                  </>
+                ) : (
+                  <p className="text-[17px]">No supervisor chosen yet.</p>
+                )}
+              </Panel>
+            )}
+            {project && (
+              <Panel title={project.teamType === 'TEAM' ? 'Team' : 'Works alone'}>
+                {project.members.map((m) => <Person key={m.id} name={m.name} avatar={m.avatar} onClick={() => navigate('student-profile', { id: m.id })} />)}
+              </Panel>
+            )}
+          </div>
+        </div>
+      </PageBody>
+    </>
   )
 }

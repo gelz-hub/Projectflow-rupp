@@ -1,0 +1,24 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="490" height="90" viewBox="0 0 490 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Lettering/EVENTS" clip-path="url(#clip0_0_20)">
+<path id="Vector" d="M485 5H5V85H485V5Z" fill="white"/>
+<path id="Vector_2" d="M0 0H490V90H0V0ZM10 10V80H80V10H10ZM90 10V80H160V10H90ZM170 10V80H240V10H170ZM250 10V80H320V10H250ZM330 10V80H400V10H330ZM410 10V80H480V10H410Z" fill-rule="evenodd" clip-rule="evenodd" fill="#111111"/>
+<path id="Vector_3" d="M30 30L35 25H85V35H35L30 30Z" fill="#111111"/>
+<path id="Vector_4" d="M30 60L35 55H85V65H35L30 60Z" fill="#111111"/>
+<path id="Vector_5" d="M120 5H130V45L125 50L120 45V5Z" fill="#111111"/>
+<path id="Vector_6" d="M85 43L90 50L112 80V85H85V43Z" fill="#111111"/>
+<path id="Vector_7" d="M165 43L160 50L138 80V85H165V43Z" fill="#111111"/>
+<path id="Vector_8" d="M190 30L195 25H245V35H195L190 30Z" fill="#111111"/>
+<path id="Vector_9" d="M190 60L195 55H245V65H195L190 60Z" fill="#111111"/>
+<path id="Vector_10" d="M276 5V10L296 44V5H276Z" fill="#111111"/>
+<path id="Vector_11" d="M274 85H294V80L274 46V85Z" fill="#111111"/>
+<path id="Vector_12" d="M325 35H347.5L352.5 40V85H325V35Z" fill="#111111"/>
+<path id="Vector_13" d="M405 35H382.5L377.5 40V85H405V35Z" fill="#111111"/>
+<path id="Vector_14" d="M430 30L435 25H485V35H435L430 30Z" fill="#111111"/>
+<path id="Vector_15" d="M460 60L455 55H405V65H455L460 60Z" fill="#111111"/>
+</g>
+<defs>
+<clipPath id="clip0_0_20">
+<rect width="490" height="90" fill="white"/>
+</clipPath>
+</defs>
+</svg>

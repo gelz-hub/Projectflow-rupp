@@ -2,20 +2,29 @@
 /* Proposal workflow rules, shared by the API and the screens.         */
 /*                                                                     */
 /*   DRAFT -> SUPERVISOR_REVIEW -> APPROVED | REJECTED                 */
+/*                  |      ^                                           */
+/*                  v      |                                           */
+/*             CHANGES_REQUESTED (the student edits and sends again)   */
 /*                                                                     */
 /* The supervisor's decision is final. Admins can read proposals and   */
 /* remind a supervisor, but never approve or reject: the person who    */
 /* judges the work must be the one who follows it.                     */
 /* ------------------------------------------------------------------ */
 
-export type ProposalStage = 'DRAFT' | 'SUPERVISOR_REVIEW' | 'APPROVED' | 'REJECTED'
+export type ProposalStage = 'DRAFT' | 'SUPERVISOR_REVIEW' | 'CHANGES_REQUESTED' | 'APPROVED' | 'REJECTED'
 
-export type ProposalAction = 'SUBMIT' | 'SUPERVISOR_APPROVE' | 'SUPERVISOR_REJECT'
+export type ProposalAction = 'SUBMIT' | 'SUPERVISOR_REQUEST_CHANGES' | 'SUPERVISOR_APPROVE' | 'SUPERVISOR_REJECT'
 
-export const PROPOSAL_TRANSITIONS: Record<ProposalAction, { from: ProposalStage; to: ProposalStage; role: 'STUDENT' | 'SUPERVISOR' }> = {
-  SUBMIT: { from: 'DRAFT', to: 'SUPERVISOR_REVIEW', role: 'STUDENT' },
-  SUPERVISOR_APPROVE: { from: 'SUPERVISOR_REVIEW', to: 'APPROVED', role: 'SUPERVISOR' },
-  SUPERVISOR_REJECT: { from: 'SUPERVISOR_REVIEW', to: 'REJECTED', role: 'SUPERVISOR' },
+export const PROPOSAL_TRANSITIONS: Record<ProposalAction, { from: ProposalStage[]; to: ProposalStage; role: 'STUDENT' | 'SUPERVISOR' }> = {
+  SUBMIT: { from: ['DRAFT', 'CHANGES_REQUESTED'], to: 'SUPERVISOR_REVIEW', role: 'STUDENT' },
+  SUPERVISOR_REQUEST_CHANGES: { from: ['SUPERVISOR_REVIEW'], to: 'CHANGES_REQUESTED', role: 'SUPERVISOR' },
+  SUPERVISOR_APPROVE: { from: ['SUPERVISOR_REVIEW'], to: 'APPROVED', role: 'SUPERVISOR' },
+  SUPERVISOR_REJECT: { from: ['SUPERVISOR_REVIEW'], to: 'REJECTED', role: 'SUPERVISOR' },
+}
+
+/** The student can change the words and the file only in these stages. */
+export function canEditProposal(stage: string): boolean {
+  return stage === 'DRAFT' || stage === 'CHANGES_REQUESTED'
 }
 
 /**
@@ -42,24 +51,47 @@ export function storedStagesFor(stage: string): string[] {
 export const PROPOSAL_STAGE_LABELS: Record<string, string> = {
   DRAFT: 'Draft',
   SUPERVISOR_REVIEW: 'Waiting for supervisor',
+  CHANGES_REQUESTED: 'Needs changes',
   APPROVED: 'Approved',
-  REJECTED: 'Rejected',
+  REJECTED: 'Not approved',
 }
 
-export const PROPOSAL_STAGE_COLORS: Record<string, string> = {
-  DRAFT: 'bg-muted text-muted-foreground',
-  SUPERVISOR_REVIEW: 'bg-warning/15 text-warning',
-  APPROVED: 'bg-success/15 text-success',
-  REJECTED: 'bg-destructive/15 text-destructive',
+/** How each stage is drawn (see Status in components/blocks). */
+export const PROPOSAL_STAGE_TONES: Record<string, 'good' | 'waiting' | 'action' | 'draft'> = {
+  DRAFT: 'draft',
+  SUPERVISOR_REVIEW: 'waiting',
+  CHANGES_REQUESTED: 'action',
+  APPROVED: 'good',
+  REJECTED: 'action',
 }
 
 /** ADMIN_* actions can no longer happen; the labels keep old timelines readable. */
 export const PROPOSAL_ACTION_LABELS: Record<string, string> = {
-  SUBMIT: 'Submitted for review',
+  SUBMIT: 'Sent to the supervisor',
+  SUPERVISOR_REQUEST_CHANGES: 'Supervisor asked for changes',
   SUPERVISOR_APPROVE: 'Approved by supervisor',
-  SUPERVISOR_REJECT: 'Rejected by supervisor',
+  SUPERVISOR_REJECT: 'Not approved by supervisor',
   ADMIN_APPROVE: 'Approved by admin',
-  ADMIN_REJECT: 'Rejected by admin',
+  ADMIN_REJECT: 'Not approved by admin',
+}
+
+export interface ProposalVersion {
+  number: number
+  /** Null while the student is still working on it. */
+  sentAt: string | null
+  stage: string
+}
+
+/** Every time the proposal was sent, and what the supervisor answered. */
+export function proposalVersions(stage: string, reviews: { action: string; createdAt: string }[]): ProposalVersion[] {
+  const versions: ProposalVersion[] = []
+  for (const r of reviews) {
+    if (r.action === 'SUBMIT') versions.push({ number: versions.length + 1, sentAt: r.createdAt, stage: 'SUPERVISOR_REVIEW' })
+    else if (r.action === 'SUPERVISOR_REQUEST_CHANGES' && versions.length > 0) versions[versions.length - 1].stage = 'CHANGES_REQUESTED'
+  }
+  if (canEditProposal(stage)) versions.push({ number: versions.length + 1, sentAt: null, stage: 'DRAFT' })
+  else if (versions.length > 0) versions[versions.length - 1].stage = stage
+  return versions
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -70,8 +102,15 @@ export function waitingSince(p: Waitable): number {
   return new Date(p.submittedAt ?? p.createdAt).getTime()
 }
 
+/** From this many days on, a waiting proposal counts as late. */
+export const LATE_DECISION_DAYS = 5
+
+export function waitingDays(p: Waitable, now: number = Date.now()): number {
+  return Math.max(0, Math.floor((now - waitingSince(p)) / DAY_MS))
+}
+
 export function waitingLabel(p: Waitable, now: number = Date.now()): string {
-  const days = Math.max(0, Math.floor((now - waitingSince(p)) / DAY_MS))
+  const days = waitingDays(p, now)
   if (days === 0) return 'Sent today'
   return `Waiting ${days} ${days === 1 ? 'day' : 'days'}`
 }

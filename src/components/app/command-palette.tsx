@@ -1,172 +1,122 @@
 'use client'
 
 import * as React from 'react'
-import { useAppStore, homeViewForRole, type ViewId } from '@/lib/store'
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle,
-} from '@/components/ui/dialog'
-import { Command, CommandInput, CommandList, CommandGroup, CommandItem, CommandSeparator, CommandEmpty } from '@/components/ui/command'
-import { Search, Clock, ArrowRight, CornerDownLeft } from 'lucide-react'
+import { useAppStore, canAccess, homeViewForRole, type ViewId } from '@/lib/store'
 import { NAV_ITEMS } from '@/lib/constants'
-import {
-  Home, LayoutDashboard, Newspaper, Images, Building2, GraduationCap,
-  FolderKanban, BarChart3, CalendarDays, Video, Bell, Users,
-} from 'lucide-react'
+import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 
-const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
-  Home, LayoutDashboard, Newspaper, Images, Building2, GraduationCap,
-  FolderKanban, BarChart3, CalendarDays, Video, Bell, Users,
-}
-
-interface SearchResult {
+interface ResultGroup {
   group: string
   items: { id: string; title: string; subtitle: string; view: ViewId; params: Record<string, string> }[]
 }
 
+const RECENT_KEY = 'recent-searches'
+const VISITOR_PAGES: { id: ViewId; label: string }[] = [
+  { id: 'features', label: 'Features' },
+  { id: 'news', label: 'News' },
+  { id: 'events', label: 'Events' },
+  { id: 'departments', label: 'Faculties' },
+  { id: 'faq', label: 'FAQ' },
+  { id: 'login', label: 'Sign in' },
+]
+
+/** Search window: the search box in the top bar, or Ctrl K. */
 export function CommandPalette() {
   const { commandOpen, setCommandOpen, navigate, user } = useAppStore()
   const [query, setQuery] = React.useState('')
-  const [results, setResults] = React.useState<SearchResult[]>([])
+  /** The results and the words they belong to, so old results never show for new words. */
+  const [found, setFound] = React.useState<{ query: string; groups: ResultGroup[]; failed?: boolean } | null>(null)
   const [recent, setRecent] = React.useState<string[]>([])
 
   React.useEffect(() => {
     try {
-      const r = JSON.parse(localStorage.getItem('recent-searches') || '[]')
-      setRecent(r)
+      setRecent(JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'))
     } catch {}
   }, [])
 
   React.useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         setCommandOpen(!useAppStore.getState().commandOpen)
       }
-      if (e.key === 'Escape') setCommandOpen(false)
     }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [setCommandOpen])
 
+  const q = query.trim()
   React.useEffect(() => {
-    if (!query.trim()) {
-      setResults([])
-      return
+    if (!q) return
+    const ctrl = new AbortController()
+    const timer = setTimeout(() => {
+      fetch(`/api/search?q=${encodeURIComponent(q)}`, { signal: ctrl.signal })
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
+        .then((j) => setFound({ query: q, groups: j.results ?? [] }))
+        .catch(() => !ctrl.signal.aborted && setFound({ query: q, groups: [], failed: true }))
+    }, 200)
+    return () => {
+      clearTimeout(timer)
+      ctrl.abort()
     }
-    const t = setTimeout(async () => {
-      try {
-        const r = await fetch(`/api/search?q=${encodeURIComponent(query)}`)
-        const j = await r.json()
-        setResults(j.results || [])
-      } catch {
-        setResults([])
-      }
-    }, 150)
-    return () => clearTimeout(t)
-  }, [query])
+  }, [q])
 
-  const go = (view: ViewId, params: Record<string, string> = {}, label?: string) => {
+  const pages = user
+    ? NAV_ITEMS.filter((i) => i.id !== 'landing' && i.id !== 'admin' && (i.id === 'dashboard' || canAccess(user.role, i.id)))
+    : VISITOR_PAGES
+  const results = found?.query === q ? found : null
+
+  const go = (view: ViewId, params: Record<string, string> = {}, remember?: string) => {
     navigate(view, params)
     setCommandOpen(false)
     setQuery('')
-    if (label) {
-      const next = [label, ...recent.filter((r) => r !== label)].slice(0, 5)
+    if (remember) {
+      const next = [remember, ...recent.filter((r) => r !== remember)].slice(0, 5)
       setRecent(next)
-      localStorage.setItem('recent-searches', JSON.stringify(next))
+      try {
+        localStorage.setItem(RECENT_KEY, JSON.stringify(next))
+      } catch {}
     }
   }
 
   return (
     <Dialog open={commandOpen} onOpenChange={setCommandOpen}>
-      <DialogContent className="p-0 max-w-2xl gap-0 overflow-hidden top-[20%] translate-y-0">
-        <DialogHeader className="sr-only">
-          <DialogTitle>Command palette</DialogTitle>
-        </DialogHeader>
-        <Command shouldFilter={false} className="rounded-none">
-          <div className="flex items-center border-b px-3">
-            <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
-            <CommandInput
-              placeholder="Search students, projects, departments, news…"
-              value={query}
-              onValueChange={setQuery}
-              className="h-12"
-            />
-            <kbd className="ml-2 text-[10px] text-muted-foreground border rounded px-1.5 py-0.5">ESC</kbd>
-          </div>
-          <CommandList className="max-h-[420px]">
-            <CommandEmpty>No results found.</CommandEmpty>
-
-            {!query && recent.length > 0 && (
-              <CommandGroup heading="Recent">
-                {recent.map((r) => (
-                  <CommandItem key={r} onSelect={() => setQuery(r)}>
-                    <Clock className="mr-2 h-4 w-4 opacity-50" />
-                    {r}
-                  </CommandItem>
+      <DialogContent showCloseButton={false} className="top-[10%] translate-y-0 gap-0 p-0 sm:max-w-2xl">
+        <DialogTitle className="sr-only">Search</DialogTitle>
+        <DialogDescription className="sr-only">Type a word, then choose a result.</DialogDescription>
+        <Command shouldFilter={false}>
+          <CommandInput placeholder="Search projects, people, news" value={query} onValueChange={setQuery} />
+          <CommandList className="max-h-[60dvh]">
+            {!q && recent.length > 0 && (
+              <CommandGroup heading="You searched for">
+                {recent.map((r) => <CommandItem key={r} value={`recent-${r}`} onSelect={() => setQuery(r)}>{r}</CommandItem>)}
+              </CommandGroup>
+            )}
+            {!q && (
+              <CommandGroup heading="Go to">
+                {pages.map((p) => (
+                  <CommandItem key={p.id} value={`page-${p.id}`} onSelect={() => go(p.id === 'dashboard' ? homeViewForRole(user?.role) : p.id)}>{p.label}</CommandItem>
                 ))}
-                <CommandSeparator />
               </CommandGroup>
             )}
-
-            {!query && (
-              <CommandGroup heading="Quick navigation">
-                {NAV_ITEMS.map((item) => {
-                  const Icon = ICONS[item.icon] ?? Home
-                  // "Dashboard" always means the role's own home view — for Admin
-                  // that's the Admin Panel, not the generic personal dashboard
-                  // (see homeViewForRole), so this stays consistent with the
-                  // sidebar's "Dashboard" item and where login lands.
-                  const targetView = item.id === 'dashboard' ? homeViewForRole(user?.role) : item.id
-                  return (
-                    <CommandItem
-                      key={item.id}
-                      onSelect={() => go(targetView, {}, item.label)}
-                      className="flex items-center"
-                    >
-                      <Icon className="mr-2 h-4 w-4" />
-                      <span className="flex-1">{item.label}</span>
-                      <span className="text-xs text-muted-foreground">{item.description}</span>
-                    </CommandItem>
-                  )
-                })}
-              </CommandGroup>
+            {q && !results && <p className="p-6 text-[17px]">Searching…</p>}
+            {results?.groups.length === 0 && (
+              <p className="p-6 text-[17px]">{results.failed ? 'The search did not work. Please try again.' : `Nothing found for “${q}”.`}</p>
             )}
-
-            {query && results.length === 0 && (
-              <div className="p-8 text-center text-sm text-muted-foreground">
-                <Search className="h-8 w-8 mx-auto mb-2 opacity-30" />
-                No matches for "{query}"
-              </div>
-            )}
-
-            {results.map((g) => (
+            {results?.groups.map((g) => (
               <CommandGroup key={g.group} heading={g.group}>
                 {g.items.map((it) => (
-                  <CommandItem
-                    key={`${g.group}-${it.id}`}
-                    onSelect={() => go(it.view, it.params, it.title)}
-                    className="flex items-center"
-                  >
-                    <div className="mr-2 h-6 w-6 rounded bg-muted grid place-items-center text-[10px] font-semibold">
-                      {g.group[0]}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-sm font-medium truncate">{it.title}</div>
-                      <div className="text-xs text-muted-foreground truncate">{it.subtitle}</div>
-                    </div>
-                    <ArrowRight className="h-3.5 w-3.5 opacity-50" />
+                  <CommandItem key={it.id} value={`${g.group}-${it.id}`} onSelect={() => go(it.view, it.params, it.title)}>
+                    <span className="min-w-0">
+                      <span className="block truncate font-bold">{it.title}</span>
+                      {it.subtitle && <span className="block truncate text-[15px]">{it.subtitle}</span>}
+                    </span>
                   </CommandItem>
                 ))}
               </CommandGroup>
             ))}
           </CommandList>
-          <div className="border-t px-3 py-2 flex items-center justify-between text-[11px] text-muted-foreground">
-            <div className="flex gap-3">
-              <span className="flex items-center gap-1"><kbd className="border rounded px-1">↑↓</kbd> navigate</span>
-              <span className="flex items-center gap-1"><CornerDownLeft className="h-3 w-3" /> select</span>
-            </div>
-            <span>Powered by RUPP ProjectFlow</span>
-          </div>
         </Command>
       </DialogContent>
     </Dialog>

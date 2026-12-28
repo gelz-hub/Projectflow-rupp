@@ -5,11 +5,11 @@ import { notify } from '@/lib/notify'
 import { replaceTeam, resolveTeam, teamColumns, TX_OPTIONS, type ResolvedTeam } from '@/lib/project-team'
 import { defaultCover } from '@/lib/project-cover'
 import type { TeamSetup } from '@/lib/scoring'
-import { PROPOSAL_TRANSITIONS, normalizeStage, storedStagesFor, type ProposalAction } from '@/lib/proposal-workflow'
+import { PROPOSAL_TRANSITIONS, canEditProposal, normalizeStage, storedStagesFor, type ProposalAction } from '@/lib/proposal-workflow'
 
 /* ------------------------------------------------------------------ */
 /* GET    /api/proposals/[id]    — detail + full review timeline       */
-/* PUT    /api/proposals/[id]    — edit a DRAFT (student, own only)    */
+/* PUT    /api/proposals/[id]    — edit before sending (student, own)  */
 /* DELETE /api/proposals/[id]    — delete a DRAFT (student, own only)  */
 /* PATCH  /api/proposals/[id]    — stage transitions (see actions)     */
 /* ------------------------------------------------------------------ */
@@ -66,8 +66,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   if (existing.studentId !== identity.userId) {
     return NextResponse.json({ error: 'You can only edit your own proposal' }, { status: 403 })
   }
-  if (existing.stage !== 'DRAFT') {
-    return NextResponse.json({ error: 'Only a DRAFT proposal can be edited' }, { status: 400 })
+  if (!canEditProposal(existing.stage)) {
+    return NextResponse.json({ error: 'You can only edit a draft, or a proposal your supervisor asked you to change' }, { status: 400 })
   }
 
   const body = await req.json().catch(() => ({}))
@@ -78,6 +78,11 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     departmentId?: string
     fileUrl?: string
     fileName?: string
+  }
+
+  // Asking for changes is part of one supervisor's review, so it stays with them.
+  if (supervisorId !== undefined && existing.stage !== 'DRAFT') {
+    return NextResponse.json({ error: 'You cannot change the supervisor after sending the proposal' }, { status: 400 })
   }
 
   const data: Record<string, unknown> = {}
@@ -121,13 +126,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   const { id } = await params
   const body = await req.json().catch(() => ({}))
-  const { action, comment, team, deadline } = body as {
+  const { action, comment, team, deadline, changesDue } = body as {
     action?: ProposalAction
     comment?: string
     /** Approval only: solo or team, the students, and how a team is scored. */
     team?: Partial<TeamSetup>
     /** Approval only, when a new project is created: YYYY-MM-DD. */
     deadline?: string
+    /** Asking for changes only: the day to send it again by, YYYY-MM-DD. */
+    changesDue?: string
   }
 
   if (!action || !Object.hasOwn(PROPOSAL_TRANSITIONS, action)) {
@@ -141,8 +148,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   const existing = await db.proposal.findUnique({ where: { id } })
   if (!existing) return NextResponse.json({ error: 'Proposal not found' }, { status: 404 })
-  if (normalizeStage(existing.stage) !== transition.from) {
-    return NextResponse.json({ error: `Proposal must be in ${transition.from} to perform ${action}` }, { status: 400 })
+  if (!transition.from.some((stage) => stage === normalizeStage(existing.stage))) {
+    return NextResponse.json({ error: `Proposal must be in ${transition.from.join(' or ')} to perform ${action}` }, { status: 400 })
   }
   if (action === 'SUBMIT') {
     if (existing.studentId !== identity.userId) {
@@ -156,6 +163,17 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   // No null-bypass: a SUPERVISOR action requires being the assigned supervisor.
   if (transition.role === 'SUPERVISOR' && existing.supervisorId !== identity.userId) {
     return NextResponse.json({ error: 'You are not the assigned supervisor for this proposal' }, { status: 403 })
+  }
+
+  let changesDueAt: Date | null = null
+  if (action === 'SUPERVISOR_REQUEST_CHANGES') {
+    if (typeof comment !== 'string' || !comment.trim()) {
+      return NextResponse.json({ error: 'Write what the student should change' }, { status: 400 })
+    }
+    changesDueAt = new Date(changesDue ?? '')
+    if (isNaN(changesDueAt.getTime()) || changesDueAt.getTime() <= Date.now()) {
+      return NextResponse.json({ error: 'Choose a day in the future to send it again by' }, { status: 400 })
+    }
   }
 
   // Approving turns the proposal into a project, so the supervisor has to say
@@ -190,13 +208,17 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const reviewerName = reviewer?.name || 'Unknown'
 
   const data: Record<string, unknown> = { stage: transition.to }
-  if (action === 'SUBMIT') data.submittedAt = new Date()
+  if (action === 'SUBMIT') {
+    data.submittedAt = new Date()
+    data.changesDueAt = null
+  }
+  if (changesDueAt) data.changesDueAt = changesDueAt
 
   // The stage is checked again inside the update, so two decisions sent at the
   // same moment can't both be recorded.
   const item = await db.$transaction(async (tx) => {
     const { count } = await tx.proposal.updateMany({
-      where: { id, stage: { in: storedStagesFor(transition.from) } },
+      where: { id, stage: { in: transition.from.flatMap(storedStagesFor) } },
       data,
     })
     if (count === 0) return null
@@ -248,7 +270,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     }
 
     if (action === 'SUBMIT') {
-      await notify({ ...base, recipientId: existing.supervisorId, message: `submitted the proposal "${existing.title}" for your review` })
+      await notify({ ...base, recipientId: existing.supervisorId, message: existing.stage === 'CHANGES_REQUESTED' ? `changed the proposal "${existing.title}" and sent it again` : `submitted the proposal "${existing.title}" for your review` })
+    } else if (action === 'SUPERVISOR_REQUEST_CHANGES') {
+      await notify({ ...base, recipientId: existing.studentId, message: `asked for changes to your proposal "${existing.title}"` })
     } else {
       const decision = action === 'SUPERVISOR_APPROVE' ? 'approved' : 'rejected'
       await notify({ ...base, recipientId: existing.studentId, message: `${decision} your proposal "${existing.title}"` })

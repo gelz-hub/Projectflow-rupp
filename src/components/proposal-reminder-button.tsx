@@ -2,7 +2,6 @@
 
 import * as React from 'react'
 import { toast } from 'sonner'
-import { Bell, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 /** Admin-only: nudges the supervisor who still has to decide on a proposal. */
@@ -26,8 +25,7 @@ export function ProposalReminderButton({ proposalId }: { proposalId: string }) {
 
   return (
     <Button size="sm" variant="outline" className="shrink-0" onClick={send} disabled={state !== 'idle'}>
-      {state === 'sending' ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Bell className="h-3.5 w-3.5 mr-1" />}
-      {state === 'sent' ? 'Reminder sent' : 'Send reminder'}
+      {state === 'sent' ? 'Reminder sent' : state === 'sending' ? 'Sending…' : 'Send reminder'}
     </Button>
   )
 }

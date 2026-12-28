@@ -27,11 +27,11 @@ export class ErrorBoundary extends React.Component<
         <div className="min-h-screen grid place-items-center p-6 text-center bg-background text-foreground">
           <div className="max-w-sm">
             <p className="text-base font-semibold">Something went wrong on this page.</p>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-1 text-[17px]">
               The rest of the app is fine — reload to continue.
             </p>
             <button
-              className="mt-4 inline-flex h-9 items-center rounded-md border px-4 text-sm font-medium hover:bg-muted"
+              className="mt-4 inline-flex min-h-12 items-center border-3 border-foreground px-5 text-[17px] font-semibold hover:bg-accent"
               onClick={() => {
                 this.setState({ hasError: false })
                 if (typeof window !== 'undefined') window.location.reload()

@@ -1,167 +1,53 @@
 'use client'
 
 import * as React from 'react'
-import { motion } from 'framer-motion'
-import {
-  FolderKanban, Upload, FileText, Award,
-  Calendar,
-} from 'lucide-react'
 import { useAppStore } from '@/lib/store'
-import { Card, CardContent } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Progress } from '@/components/ui/progress'
-import { StatusPill, SmartImage, EmptyState } from '@/components/ui-shared'
 import { useFetch } from '@/hooks/use-fetch'
-import { format } from 'date-fns'
-import { toast } from 'sonner'
+import { DateRow, Empty, Loading, PageBody, PageHeader, Panel } from '@/components/blocks'
+import { SendReportButton } from '@/components/send-report-button'
+import { StatusPill } from '@/components/ui-shared'
+import { Button } from '@/components/ui/button'
+import { ProjectScreen } from '@/components/views/project-detail'
+import { dueLabel } from '@/lib/dates'
 
-interface Project {
-  id: string; title: string; description: string; coverImage: string
-  status: string; progress: number; deadline: string
-  supervisorId: string | null; supervisorName: string; supervisorAvatar: string
-  departmentId: string; teamType: string; tags: string
-}
+interface ProjectItem { id: string; title: string; description: string; status: string; deadline: string; supervisorName: string; teamType: string }
 
+/** One project opens at once. With more, the student picks from a list. */
 export function MyProjectsView() {
-  const { user, navigate } = useAppStore()
-  const { data, loading } = useFetch<{ items: Project[] }>('/api/projects?mine=true&limit=50')
-  const myProjects = data?.items ?? []
+  const { navigate } = useAppStore()
+  const { data, error, refetch } = useFetch<{ items: ProjectItem[] }>('/api/projects?mine=true&limit=50')
+  const items = data?.items ?? []
 
-  const stats = {
-    total: myProjects.length,
-    inProgress: myProjects.filter((p) => p.status === 'IN_PROGRESS').length,
-    completed: myProjects.filter((p) => p.status === 'COMPLETED').length,
-    overdue: myProjects.filter((p) => p.status === 'OVERDUE').length,
-  }
+  if (items.length === 1) return <ProjectScreen id={items[0].id} />
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 lg:py-12">
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-        <div className="flex items-center gap-2 text-xs text-muted-foreground mb-3">
-          <FolderKanban className="h-3.5 w-3.5 text-info" />
-          <span>Student workspace</span>
-        </div>
-        <h1 className="saas-page-title">My Projects</h1>
-        <p className="mt-2 text-muted-foreground max-w-2xl">
-          Projects you are currently working on as a team member. Submit weekly reports, track deadlines, and collaborate with your supervisor.
-        </p>
-      </motion.div>
-
-      {/* Stats */}
-      <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Card><CardContent className="p-4"><div className="text-2xl font-bold">{stats.total}</div><div className="text-xs text-muted-foreground">Total projects</div></CardContent></Card>
-        <Card><CardContent className="p-4"><div className="text-2xl font-bold text-info">{stats.inProgress}</div><div className="text-xs text-muted-foreground">In progress</div></CardContent></Card>
-        <Card><CardContent className="p-4"><div className="text-2xl font-bold text-success">{stats.completed}</div><div className="text-xs text-muted-foreground">Completed</div></CardContent></Card>
-        <Card><CardContent className="p-4"><div className="text-2xl font-bold text-destructive">{stats.overdue}</div><div className="text-xs text-muted-foreground">Overdue</div></CardContent></Card>
-      </div>
-
-      {/* Project list */}
-      <div className="mt-8 space-y-4">
-        {loading && Array.from({ length: 4 }).map((_, i) => (
-          <Card key={i} className="overflow-hidden">
-            <div className="h-32 animate-shimmer" />
-          </Card>
-        ))}
-
-        {!loading && myProjects.length === 0 && (
-          <EmptyState
-            title="No projects yet"
-            description="You haven't been added to any projects. Contact your supervisor to get assigned to a research project."
-            action={<Button onClick={() => navigate('projects')}>Browse all projects</Button>}
-          />
-        )}
-
-        {myProjects.map((p, i) => (
-          <motion.div
-            key={p.id}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.05 }}
-          >
-            <Card className="overflow-hidden hover:shadow-md transition-shadow">
-              <div className="flex flex-col sm:flex-row">
-                <SmartImage src={p.coverImage} alt={p.title} className="w-full sm:w-48 h-32 sm:h-auto shrink-0" />
-                <CardContent className="p-5 flex-1">
-                  <div className="flex items-start justify-between gap-3 mb-2">
-                    <div>
-                      <h3 className="font-semibold text-lg leading-snug">{p.title}</h3>
-                      <p className="text-sm text-muted-foreground mt-0.5">{p.description}</p>
-                    </div>
-                    <StatusPill status={p.status} />
-                  </div>
-
-                  <div className="flex items-center gap-2 mb-3">
-                    <Avatar className="h-6 w-6"><AvatarImage src={p.supervisorAvatar} /><AvatarFallback>{p.supervisorName[0]}</AvatarFallback></Avatar>
-                    <span className="text-xs text-muted-foreground">Supervised by <span className="font-medium text-foreground">{p.supervisorName}</span>, {p.teamType === 'TEAM' ? 'team project' : 'solo project'}</span>
-                  </div>
-
-                  <div className="grid sm:grid-cols-3 gap-3 text-xs">
-                    <div>
-                      <div className="text-muted-foreground mb-1">Progress</div>
-                      <div className="flex items-center gap-2">
-                        <Progress value={p.progress} className="h-1.5 flex-1" />
-                        <span className="font-medium">{p.progress}%</span>
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-muted-foreground mb-1">Deadline</div>
-                      <div className="flex items-center gap-1 font-medium">
-                        <Calendar className="h-3 w-3" /> {format(new Date(p.deadline), 'MMM d, yyyy')}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-muted-foreground mb-1">Days left</div>
-                      <div className="font-medium">{Math.max(0, Math.ceil((new Date(p.deadline).getTime() - Date.now()) / 86400000))} days</div>
-                    </div>
-                  </div>
-
-                  {/* Student-only actions */}
-                  <div className="mt-4 flex flex-wrap gap-2 pt-3 border-t border-border/40">
-                    <Button
-                      size="sm"
-                      onClick={async () => {
-                        try {
-                          const res = await fetch('/api/submissions', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                              type: 'WEEKLY_REPORT',
-                              title: `Weekly report — ${p.title}`,
-                              studentId: user?.id,
-                              studentName: user?.name,
-                              studentAvatar: user?.avatar,
-                              supervisorId: p.supervisorId,
-                              projectId: p.id,
-                              projectName: p.title,
-                              priority: 'NORMAL',
-                            }),
-                          })
-                          if (!res.ok) throw new Error('Failed to submit')
-                          toast.success('Weekly report submitted!', { description: 'Your supervisor has been notified and will review it shortly.' })
-                        } catch {
-                          toast.error('Failed to submit weekly report')
-                        }
-                      }}
-                    >
-                      <Upload className="h-3.5 w-3.5 mr-1" /> Submit weekly report
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={() => navigate('project-detail', { id: p.id })}>
-                      <FileText className="h-3.5 w-3.5 mr-1" /> View details
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={() => navigate('project-detail', { id: p.id, tab: 'score' })}>
-                      <Award className="h-3.5 w-3.5 mr-1" /> View score
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={() => navigate('meetings')}>
-                      <Calendar className="h-3.5 w-3.5 mr-1" /> Request meeting
-                    </Button>
-                  </div>
-                </CardContent>
+    <>
+      <PageHeader title={items.length > 1 ? 'My Projects' : 'My Project'} subtitle={items.length > 1 ? `You work on ${items.length} projects` : undefined} />
+      <PageBody>
+        {error ? (
+          <Empty title="We could not load your project" action={<Button onClick={refetch}>Try again</Button>} />
+        ) : !data ? (
+          <Loading rows={4} />
+        ) : items.length === 0 ? (
+          <Empty title="No project yet" description="Your project starts when your supervisor approves your proposal." action={<Button onClick={() => navigate('proposals')}>Go to proposal</Button>} />
+        ) : (
+          items.map((p) => (
+            <Panel key={p.id} title={p.title} action={<StatusPill status={p.status} />}>
+              <p className="line-clamp-2 max-w-[900px] text-[17px]">{p.description}</p>
+              <DateRow
+                date={p.deadline}
+                title={p.status === 'COMPLETED' ? 'Finished' : dueLabel(p.deadline)}
+                detail={`${p.teamType === 'TEAM' ? 'Team' : 'Solo'} project, supervised by ${p.supervisorName}`}
+              />
+              <div className="flex flex-wrap gap-3">
+                <Button onClick={() => navigate('project-detail', { id: p.id })}>Open project</Button>
+                <SendReportButton project={p} variant="outline" />
+                <Button variant="outline" onClick={() => navigate('project-detail', { id: p.id, tab: 'score' })}>See score</Button>
               </div>
-            </Card>
-          </motion.div>
-        ))}
-      </div>
-    </div>
+            </Panel>
+          ))
+        )}
+      </PageBody>
+    </>
   )
 }

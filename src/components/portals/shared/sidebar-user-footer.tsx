@@ -1,144 +1,72 @@
 'use client'
 
 import * as React from 'react'
-import {
-  ChevronLeft, ChevronRight, LogOut, User as UserIcon, KeyRound, Settings,
-} from 'lucide-react'
+import { ChevronsUpDown, KeyRound, LayoutDashboard, LogOut, Settings, User as UserIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore, ROLE_LABELS, type ViewId } from '@/lib/store'
-import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuLabel, DropdownMenuSeparator,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu'
+import { initials } from '@/components/blocks'
+import { cn } from '@/lib/utils'
 
-/**
- * The account/profile block pinned to the bottom of a portal sidebar —
- * identical behavior in both portals (view profile, settings, switch
- * account, sign out, collapse toggle), only the surrounding sidebar chrome
- * differs. Shared here so neither portal duplicates this logic.
- */
+/** The signed-in person at the bottom of a portal menu, with their account actions. */
 export function SidebarUserFooter({
   collapsed,
-  onToggleCollapsed,
   homeView,
+  onNavigate,
 }: {
   collapsed: boolean
-  onToggleCollapsed: () => void
-  /** View to jump to from the "Dashboard" quick action — differs per portal. */
+  /** Where "Dashboard" goes. It differs per portal. */
   homeView: ViewId
+  onNavigate?: () => void
 }) {
   const { navigate, user, logout } = useAppStore()
 
-  const go = (id: ViewId) => user && navigate(id, id === 'student-profile' ? { id: user.id } : undefined)
+  const go = (id: ViewId) => {
+    onNavigate?.()
+    navigate(id, id === 'student-profile' && user ? { id: user.id } : undefined)
+  }
 
-  const handleLogout = () => {
+  const signOut = () => {
+    onNavigate?.()
     fetch('/api/auth/logout', { method: 'POST' }).catch(() => {})
     logout()
-    toast.success('Signed out successfully')
+    toast.success('Signed out')
     navigate('landing')
   }
 
-  if (collapsed) {
-    return (
-      <div className="p-2 flex flex-col items-center gap-1">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button className="p-1">
-              <Avatar className="h-7 w-7"><AvatarImage src={user?.avatar} /><AvatarFallback>{user?.name?.[0] ?? '?'}</AvatarFallback></Avatar>
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="top" className="w-48">
-            <DropdownMenuItem onClick={() => go('student-profile')}>
-              <UserIcon className="h-4 w-4 mr-2" /> My profile
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => go('settings')}>
-              <Settings className="h-4 w-4 mr-2" /> Settings
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => navigate('login')}>
-              <KeyRound className="h-4 w-4 mr-2" /> Switch account
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleLogout} className="text-destructive">
-              <LogOut className="h-4 w-4 mr-2" /> Sign out
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
-          onClick={handleLogout}
-          title="Sign out"
-        >
-          <LogOut className="h-4 w-4" />
-        </Button>
-        <Button variant="ghost" size="icon" className="hidden md:flex h-8 w-8 shrink-0" onClick={onToggleCollapsed}>
-          <ChevronRight className="h-4 w-4" />
-        </Button>
-      </div>
-    )
-  }
-
   return (
-    <div className="p-3 space-y-2">
-      <button
-        onClick={() => go('student-profile')}
-        className="flex items-center gap-2 text-xs min-w-0 w-full text-left hover:opacity-80 transition-opacity p-1"
-      >
-        <Avatar className="h-8 w-8 shrink-0">
-          {user?.avatar && <AvatarImage src={user.avatar} />}
-          <AvatarFallback>{user?.name?.[0] ?? '?'}</AvatarFallback>
-        </Avatar>
-        <div className="min-w-0 flex-1">
-          <div className="font-medium text-foreground truncate">{user?.name ?? 'Guest'}</div>
-          <div className="truncate text-muted-foreground">{user ? `${ROLE_LABELS[user.role]} · ${user.departmentId || ''}` : 'Not signed in'}</div>
-        </div>
-      </button>
-      <div className="flex items-center gap-1">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="h-8 flex-1 text-xs justify-start">
-              <UserIcon className="h-3.5 w-3.5 mr-1.5" /> Account
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="top" className="w-56">
-            <DropdownMenuLabel className="flex items-center gap-2">
-              <Avatar className="h-8 w-8"><AvatarImage src={user?.avatar} /><AvatarFallback>{user?.name?.[0]}</AvatarFallback></Avatar>
-              <div className="min-w-0">
-                <div className="text-sm font-medium truncate">{user?.name}</div>
-                <div className="text-xs text-muted-foreground truncate">{user?.email}</div>
-              </div>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => go('student-profile')}>
-              <UserIcon className="h-4 w-4 mr-2" /> My profile
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => go(homeView)}>
-              <Settings className="h-4 w-4 mr-2" /> Dashboard
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => go('settings')}>
-              <Settings className="h-4 w-4 mr-2" /> Settings
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => navigate('login')} className="text-muted-foreground">
-              <KeyRound className="h-4 w-4 mr-2" /> Switch account
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
-          onClick={handleLogout}
-          title="Sign out"
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          aria-label={`Account menu for ${user?.name ?? 'guest'}`}
+          className={cn('flex w-full items-center gap-3 px-4 py-4 text-left hover:bg-accent', collapsed && 'justify-center px-0')}
         >
-          <LogOut className="h-4 w-4" />
-        </Button>
-        <Button variant="ghost" size="icon" className="hidden md:flex h-8 w-8 shrink-0" onClick={onToggleCollapsed}>
-          <ChevronLeft className="h-4 w-4" />
-        </Button>
-      </div>
-    </div>
+          <Avatar>
+            <AvatarImage src={user?.avatar || undefined} alt="" />
+            <AvatarFallback>{initials(user?.name)}</AvatarFallback>
+          </Avatar>
+          {!collapsed && (
+            <>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[17px] leading-[1.3] font-bold">{user?.name ?? 'Guest'}</span>
+                <span className="block truncate text-[15px]">{user ? ROLE_LABELS[user.role] : 'Not signed in'}</span>
+              </span>
+              <ChevronsUpDown className="size-5 shrink-0" />
+            </>
+          )}
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" side="top" className="w-60">
+        <DropdownMenuItem onClick={() => go('student-profile')}><UserIcon /> My profile</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => go(homeView)}><LayoutDashboard /> Dashboard</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => go('settings')}><Settings /> Settings</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => go('login')}><KeyRound /> Switch account</DropdownMenuItem>
+        <DropdownMenuItem onClick={signOut}><LogOut /> Sign out</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

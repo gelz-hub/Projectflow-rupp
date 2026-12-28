@@ -351,6 +351,8 @@ model Proposal {
   fileName        String?
   stage           String           @default("DRAFT")
   submittedAt     DateTime?
+  /// When the supervisor asked for changes: the day the student should send it again by.
+  changesDueAt    DateTime?
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
   reviews         ProposalReview[]

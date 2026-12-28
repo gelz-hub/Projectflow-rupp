@@ -1,613 +1,166 @@
 'use client'
 
 import * as React from 'react'
-import { motion } from 'framer-motion'
 import { toast } from 'sonner'
-import {
-  Search,
-  LayoutGrid,
-  Columns3,
-  Bookmark,
-  Share2,
-  Eye,
-  CalendarClock,
-  FolderKanban,
-  Users,
-  ArrowRight,
-  Plus,
-  Filter,
-} from 'lucide-react'
+import { DndContext, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { useAppStore } from '@/lib/store'
 import { useFetch } from '@/hooks/use-fetch'
-import {
-  ProgressRing,
-  StatusPill,
-  SmartImage,
-  EmptyState,
-  SectionHeading,
-  AvatarStack,
-} from '@/components/ui-shared'
-import { Card, CardContent } from '@/components/ui/card'
+import { BlockTabs, Empty, Loading, PageBody, PageHeader } from '@/components/blocks'
+import { StatusPill } from '@/components/ui-shared'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import {
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-} from '@/components/ui/tooltip'
-import { cn, parseJson } from '@/lib/utils'
 import { ProjectFormDialog } from '@/components/views/project-form-dialog'
-import {
-  DndContext,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  closestCorners,
-  type DragEndEvent,
-} from '@dnd-kit/core'
-import {
-  SortableContext,
-  useSortable,
-  verticalListSortingStrategy,
-  arrayMove,
-} from '@dnd-kit/sortable'
-import { CSS } from '@dnd-kit/utilities'
-import { format, formatDistanceToNow, isPast, differenceInDays } from 'date-fns'
+import { dueLabel } from '@/lib/dates'
+import { cn, parseJson } from '@/lib/utils'
 
-/* ---------- helpers ---------- */
-interface TeamMember {
-  name: string
-  avatar: string
-}
 interface Project {
-  id: string
-  title: string
-  description: string
-  coverImage: string
-  status: string
-  progress: number
-  deadline: string
-  supervisorName: string
-  supervisorAvatar?: string | null
-  departmentId?: string | null
-  teamMembers?: string | null
-  supervisorId?: string | null
-  tags?: string | null
-  featured?: boolean
+  id: string; title: string; description: string; status: string; deadline: string
+  supervisorId?: string | null; supervisorName: string; teamType: string; teamMembers?: string | null
 }
 
-const STATUS_FILTERS = [
-  { id: 'ALL', label: 'All' },
-  { id: 'IN_PROGRESS', label: 'In Progress' },
-  { id: 'UNDER_REVIEW', label: 'Under Review' },
-  { id: 'COMPLETED', label: 'Completed' },
-  { id: 'OVERDUE', label: 'Overdue' },
-] as const
+const STATUSES = [
+  { value: 'IN_PROGRESS', label: 'In progress' },
+  { value: 'UNDER_REVIEW', label: 'Under review' },
+  { value: 'COMPLETED', label: 'Completed' },
+  { value: 'OVERDUE', label: 'Overdue' },
+]
 
-const KANBAN_COLUMNS = [
-  { id: 'IN_PROGRESS', label: 'In Progress', dot: 'bg-info' },
-  { id: 'UNDER_REVIEW', label: 'Under Review', dot: 'bg-warning' },
-  { id: 'COMPLETED', label: 'Completed', dot: 'bg-success' },
-  { id: 'OVERDUE', label: 'Overdue', dot: 'bg-destructive' },
-] as const
+const teamOf = (p: Project) => (p.teamType === 'TEAM' ? `Team of ${parseJson<unknown[]>(p.teamMembers, []).length}` : 'Solo')
 
-function deadlineUrgency(dateStr: string) {
-  const d = new Date(dateStr)
-  if (isPast(d)) return { tone: 'text-destructive', ring: 'bg-destructive' }
-  const days = differenceInDays(d, new Date())
-  if (days < 3) return { tone: 'text-destructive', ring: 'bg-destructive' }
-  if (days < 7) return { tone: 'text-warning', ring: 'bg-warning' }
-  return { tone: 'text-muted-foreground', ring: 'bg-muted-foreground' }
-}
-
-/* ---------- Project card (grid) ---------- */
-function ProjectCard({ p, index }: { p: Project; index: number }) {
+function ProjectCard({ p }: { p: Project }) {
   const { navigate } = useAppStore()
-  const members = parseJson<TeamMember[]>(p.teamMembers, [])
-  const tags = parseJson<string[]>(p.tags, [])
-  const urgency = deadlineUrgency(p.deadline)
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: Math.min(index * 0.04, 0.4) }}
-      whileHover={{ y: -6 }}
-      className="group"
-    >
-      <Card className="overflow-hidden p-0 gap-0 hover:shadow-xl hover:border-primary/40 transition-all duration-300">
-        {/* Cover */}
-        <div className="relative aspect-[16/10] overflow-hidden">
-          <SmartImage
-            src={p.coverImage}
-            alt={p.title}
-            className="absolute inset-0 size-full"
-            imgClassName="group-hover:scale-105"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/0 to-black/0" />
-          {/* progress ring top-right */}
-          <div className="absolute top-3 right-3 rounded-full bg-background/90 backdrop-blur p-1 shadow-md">
-            <ProgressRing value={p.progress} size={48} stroke={4} />
-          </div>
-          {/* status pill top-left */}
-          <div className="absolute top-3 left-3">
-            <StatusPill status={p.status} className="backdrop-blur" />
-          </div>
-          {/* quick actions on hover */}
-          <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
-            <Button
-              size="sm"
-              onClick={() => navigate('project-detail', { id: p.id })}
-              className="bg-primary/95 hover:bg-primary text-primary-foreground"
-            >
-              <Eye className="size-3.5" /> View Details
-            </Button>
-            <div className="flex items-center gap-1.5">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    size="icon"
-                    variant="secondary"
-                    className="size-8 rounded-full bg-background/95 backdrop-blur shadow"
-                    onClick={() => toast.success('Bookmarked', { description: p.title })}
-                  >
-                    <Bookmark className="size-3.5" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>Bookmark</TooltipContent>
-              </Tooltip>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    size="icon"
-                    variant="secondary"
-                    className="size-8 rounded-full bg-background/95 backdrop-blur shadow"
-                    onClick={() => {
-                      if (navigator?.clipboard) navigator.clipboard.writeText(p.title)
-                      toast.success('Link copied', { description: p.title })
-                    }}
-                  >
-                    <Share2 className="size-3.5" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>Share</TooltipContent>
-              </Tooltip>
-            </div>
-          </div>
-        </div>
-        {/* Body */}
-        <CardContent className="p-4 space-y-3">
-          <div>
-            <h3 className="font-semibold leading-snug line-clamp-1">{p.title}</h3>
-            <p className="text-sm text-muted-foreground line-clamp-1">{p.description}</p>
-          </div>
-          {/* Tags */}
-          {tags.length > 0 && (
-            <div className="flex flex-wrap gap-1">
-              {tags.slice(0, 3).map((t, i) => (
-                <Badge key={i} variant="secondary" className="text-[10px] py-0 px-1.5">
-                  {t}
-                </Badge>
-              ))}
-            </div>
-          )}
-          {/* Supervisor */}
-          <div className="flex items-center gap-2">
-            <Avatar className="size-6">
-              {p.supervisorAvatar ? <AvatarImage src={p.supervisorAvatar} alt={p.supervisorName} /> : null}
-              <AvatarFallback className="text-[9px]">
-                {p.supervisorName.split(' ').map((x) => x[0]).slice(0, 2).join('')}
-              </AvatarFallback>
-            </Avatar>
-            <span className="text-xs text-muted-foreground truncate">{p.supervisorName}</span>
-          </div>
-          {/* Footer */}
-          <div className="flex items-center justify-between pt-1 border-t">
-            <div className="flex items-center gap-1.5 text-xs">
-              <CalendarClock className={cn('size-3.5', urgency.tone)} />
-              <span className={urgency.tone}>
-                {format(new Date(p.deadline), 'MMM d')}
-              </span>
-              <span className="text-muted-foreground">
-                · {formatDistanceToNow(new Date(p.deadline), { addSuffix: true })}
-              </span>
-            </div>
-            <AvatarStack members={members} max={3} />
-          </div>
-        </CardContent>
-      </Card>
-    </motion.div>
+    <button onClick={() => navigate('project-detail', { id: p.id })} className="flex min-w-0 flex-col gap-3 border-6 border-foreground bg-card p-6 text-left hover:[&_.link]:decoration-[3px]">
+      <StatusPill status={p.status} />
+      <span className="display-s break-words">{p.title}</span>
+      <span className="line-clamp-3 flex-1 text-[17px]">{p.description}</span>
+      <span className="mt-2 text-[17px]"><strong>{p.supervisorName}</strong><br />{teamOf(p)}</span>
+      <span className="link w-fit">Open</span>
+    </button>
   )
 }
 
-/* ---------- Compact kanban card (draggable) ---------- */
-function KanbanCard({ p }: { p: Project }) {
+/* ---------- Board: drag a project to change its status ---------- */
+
+function BoardCard({ p, canMove }: { p: Project; canMove: boolean }) {
   const { navigate } = useAppStore()
-  const members = parseJson<TeamMember[]>(p.teamMembers, [])
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: p.id,
-  })
-  const style: React.CSSProperties = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.5 : 1,
-  }
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: p.id, disabled: !canMove })
   return (
     <div
       ref={setNodeRef}
-      style={style}
       {...attributes}
       {...listeners}
+      style={transform ? { transform: `translate(${transform.x}px, ${transform.y}px)` } : undefined}
       onClick={() => navigate('project-detail', { id: p.id })}
-      className="cursor-grab active:cursor-grabbing rounded-lg border bg-card p-3 shadow-sm hover:shadow-md hover:border-primary/40 transition-all"
+      onKeyDown={(e) => e.key === 'Enter' && navigate('project-detail', { id: p.id })}
+      className={cn('flex flex-col gap-1 border-3 border-foreground bg-card p-4 hover:underline', canMove ? 'cursor-grab' : 'cursor-pointer', isDragging && 'relative z-10 cursor-grabbing bg-accent')}
     >
-      <div className="flex items-start gap-2">
-        <SmartImage
-          src={p.coverImage}
-          alt={p.title}
-          className="size-12 rounded-md shrink-0"
-        />
-        <div className="min-w-0 flex-1">
-          <h4 className="text-sm font-semibold line-clamp-2 leading-tight">{p.title}</h4>
-          <div className="mt-1 flex items-center gap-1.5">
-            <ProgressRing value={p.progress} size={24} stroke={3} />
-            <span className="text-[10px] text-muted-foreground">
-              {format(new Date(p.deadline), 'MMM d')}
-            </span>
-          </div>
-        </div>
-      </div>
-      <div className="mt-2 flex items-center justify-between">
-        <AvatarStack members={members} max={2} />
-        <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
-          <Users className="size-3" /> {members.length}
-        </div>
-      </div>
+      <span className="text-[17px] leading-[1.3] font-bold break-words">{p.title}</span>
+      <span className="text-[15px]">{p.supervisorName}</span>
+      {p.status !== 'COMPLETED' && <span className="text-[15px]">{dueLabel(p.deadline)}</span>}
     </div>
   )
 }
 
-/* ---------- Kanban column ---------- */
-function KanbanColumn({
-  label,
-  dot,
-  projects,
-}: {
-  label: string
-  dot: string
-  projects: Project[]
-}) {
+function BoardColumn({ id, label, children, count }: { id: string; label: string; count: number; children: React.ReactNode }) {
+  const { setNodeRef, isOver } = useDroppable({ id })
   return (
-    <div className="flex-1 min-w-[260px] flex flex-col rounded-xl border bg-muted/30">
-      <div className="flex items-center justify-between p-3 border-b">
-        <div className="flex items-center gap-2">
-          <span className={cn('size-2 rounded-full', dot)} />
-          <h3 className="text-sm font-semibold">{label}</h3>
-          <Badge variant="secondary" className="text-[10px]">
-            {projects.length}
-          </Badge>
-        </div>
-      </div>
-      <SortableContext items={projects.map((p) => p.id)} strategy={verticalListSortingStrategy}>
-        <div className="flex-1 p-2 space-y-2 max-h-[70vh] overflow-y-auto scrollbar-thin">
-          {projects.length === 0 ? (
-            <div className="text-xs text-muted-foreground text-center py-8">
-              Drop projects here
-            </div>
-          ) : (
-            projects.map((p) => <KanbanCard key={p.id} p={p} />)
-          )}
-        </div>
-      </SortableContext>
-    </div>
-  )
-}
-
-/* ---------- Featured strip ---------- */
-function FeaturedStrip() {
-  const { data } = useFetch<{ items: Project[] }>('/api/projects?featured=true&limit=8', [])
-  const items = data?.items ?? []
-  const { navigate } = useAppStore()
-  if (!items.length) return null
-  return (
-    <section className="mb-8">
-      <SectionHeading
-        eyebrow="Spotlight"
-        title="Featured Projects"
-        description="Hand-picked research initiatives worth exploring."
-        className="mb-4"
-      />
-      <div className="flex gap-4 overflow-x-auto pb-2 no-scrollbar -mx-1 px-1">
-        {items.map((p, i) => (
-          <motion.div
-            key={p.id}
-            initial={{ opacity: 0, x: 24 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.4, delay: i * 0.05 }}
-            onClick={() => navigate('project-detail', { id: p.id })}
-            className="shrink-0 w-[280px] cursor-pointer group"
-          >
-            <Card className="p-0 gap-0 overflow-hidden hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
-              <div className="relative aspect-[16/10] overflow-hidden">
-                <SmartImage
-                  src={p.coverImage}
-                  alt={p.title}
-                  className="absolute inset-0 size-full"
-                  imgClassName="group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                <Badge className="absolute top-2 left-2 bg-accent text-accent-foreground">
-                  Featured
-                </Badge>
-                <div className="absolute bottom-2 left-2 right-2">
-                  <h3 className="text-white font-semibold line-clamp-1 drop-shadow">{p.title}</h3>
-                  <p className="text-white/80 text-xs line-clamp-1">{p.description}</p>
-                </div>
-              </div>
-              <CardContent className="p-3 flex items-center justify-between">
-                <StatusPill status={p.status} />
-                <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <ArrowRight className="size-3 group-hover:translate-x-1 transition-transform" />
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-        ))}
-      </div>
+    <section ref={setNodeRef} className={cn('flex min-w-[260px] flex-1 flex-col gap-3 border-3 border-foreground p-4', isOver && 'border-6 p-[13px]')}>
+      <h2 className="display-xs">{label} {count}</h2>
+      {children}
     </section>
   )
 }
 
-/* ---------- Main view ---------- */
-export function ProjectsView() {
-  const { navigate, user } = useAppStore()
-  // Mirrors the server-side role gate on PUT /api/projects/[id] — a Student's
-  // drag would be rejected by the API, so don't let the drop even attempt it.
-  const canEditProjects = user?.role === 'SUPERVISOR' || user?.role === 'ADMIN'
-  const [search, setSearch] = React.useState('')
-  const [statusFilter, setStatusFilter] = React.useState<string>('ALL')
-  const [viewMode, setViewMode] = React.useState<'grid' | 'kanban'>('grid')
-  const [createOpen, setCreateOpen] = React.useState(false)
-  const { data, loading, refetch } = useFetch<{ items: Project[] }>('/api/projects', [])
-  const items = data?.items ?? []
-
-  // Local mutable copy for kanban DnD
-  const [kanbanItems, setKanbanItems] = React.useState<Record<string, Project[]>>({})
-  React.useEffect(() => {
-    if (!items.length) return
-    const grouped: Record<string, Project[]> = {
-      IN_PROGRESS: [],
-      UNDER_REVIEW: [],
-      COMPLETED: [],
-      OVERDUE: [],
-    }
-    for (const p of items) {
-      if (grouped[p.status]) grouped[p.status].push(p)
-    }
-    setKanbanItems(grouped)
-  }, [items])
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
+function Board({ projects, onMove, canMove }: { projects: Project[]; onMove: (p: Project, status: string) => void; canMove: (p: Project) => boolean }) {
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    const p = projects.find((x) => x.id === active.id)
+    if (p && over && over.id !== p.status) onMove(p, String(over.id))
+  }
+  return (
+    <>
+      <p className="text-[17px]">Drag a project to another column to change its status. You can also change it with “Edit project”.</p>
+      <DndContext sensors={sensors} onDragEnd={onDragEnd}>
+        <div className="flex items-stretch gap-4 overflow-x-auto pb-2">
+          {STATUSES.map((s) => {
+            const items = projects.filter((p) => p.status === s.value)
+            return (
+              <BoardColumn key={s.value} id={s.value} label={s.label} count={items.length}>
+                {items.map((p) => <BoardCard key={p.id} p={p} canMove={canMove(p)} />)}
+              </BoardColumn>
+            )
+          })}
+        </div>
+      </DndContext>
+    </>
   )
+}
 
-  const filtered = React.useMemo(() => {
-    return items.filter((p) => {
-      const matchesSearch =
-        !search ||
-        p.title.toLowerCase().includes(search.toLowerCase()) ||
-        p.description.toLowerCase().includes(search.toLowerCase())
-      const matchesStatus = statusFilter === 'ALL' || p.status === statusFilter
-      return matchesSearch && matchesStatus
-    })
-  }, [items, search, statusFilter])
+/* ---------- Screen ---------- */
 
-  function handleDragEnd(e: DragEndEvent) {
-    if (!canEditProjects) return
-    const { active, over } = e
-    if (!over) return
-    const activeId = String(active.id)
-    const overId = String(over.id)
-    // find source column
-    let fromCol: string | null = null
-    let toCol: string | null = null
-    for (const [col, arr] of Object.entries(kanbanItems)) {
-      if (arr.some((p) => p.id === activeId)) fromCol = col
-      if (arr.some((p) => p.id === overId)) toCol = col
-    }
-    // dropped onto column header / empty area
-    if (!toCol) {
-      for (const col of Object.keys(kanbanItems)) {
-        if (col === overId) toCol = col
-      }
-    }
-    if (!fromCol || !toCol) return
-    if (fromCol === toCol) {
-      setKanbanItems((prev) => {
-        const arr = [...prev[fromCol]]
-        const oldIdx = arr.findIndex((p) => p.id === activeId)
-        const newIdx = arr.findIndex((p) => p.id === overId)
-        if (oldIdx < 0 || newIdx < 0) return prev
-        return { ...prev, [fromCol]: arrayMove(arr, oldIdx, newIdx) }
-      })
-    } else {
-      // A supervisor can only change the projects they supervise.
-      if (user?.role === 'SUPERVISOR' && items.find((p) => p.id === activeId)?.supervisorId !== user.id) {
-        toast.error('You can only change projects you supervise')
-        return
-      }
-      setKanbanItems((prev) => {
-        const fromArr = [...prev[fromCol]]
-        const toArr = [...prev[toCol]]
-        const idx = fromArr.findIndex((p) => p.id === activeId)
-        if (idx < 0) return prev
-        const [moved] = fromArr.splice(idx, 1)
-        const overIdx = toArr.findIndex((p) => p.id === overId)
-        if (overIdx >= 0) toArr.splice(overIdx, 0, moved)
-        else toArr.push(moved)
-        return { ...prev, [fromCol]: fromArr, [toCol]: toArr }
-      })
-      toast.success('Project moved', { description: `${fromCol} → ${toCol}` })
-      // Persist status change to the database
-      fetch(`/api/projects/${activeId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: toCol }),
-      })
-        .then((res) => {
-          if (!res.ok) throw new Error('Failed')
-        })
-        .catch(() => {
-          toast.error('Failed to save — reverting')
-          refetch()
-        })
+export function ProjectsView() {
+  const { user } = useAppStore()
+  const { data, error, refetch, setData } = useFetch<{ items: Project[] }>('/api/projects?limit=100')
+  const [status, setStatus] = React.useState('ALL')
+  const [search, setSearch] = React.useState('')
+  const [board, setBoard] = React.useState(false)
+  const [creating, setCreating] = React.useState(false)
+  // Mirrors the server: supervisors and admins create projects, and a
+  // supervisor only changes the projects they supervise.
+  const canCreate = user?.role === 'SUPERVISOR' || user?.role === 'ADMIN'
+  const canMove = (p: Project) => user?.role === 'ADMIN' || (user?.role === 'SUPERVISOR' && p.supervisorId === user.id)
+
+  const all = data?.items ?? []
+  const q = search.trim().toLowerCase()
+  const found = all.filter((p) => !q || `${p.title} ${p.description} ${p.supervisorName}`.toLowerCase().includes(q))
+  const shown = status === 'ALL' || board ? found : found.filter((p) => p.status === status)
+
+  async function move(p: Project, next: string) {
+    const setStatusOf = (value: string) => setData((d) => d && { ...d, items: d.items.map((x) => (x.id === p.id ? { ...x, status: value } : x)) })
+    setStatusOf(next)
+    try {
+      const res = await fetch(`/api/projects/${p.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: next }) })
+      if (!res.ok) throw new Error()
+      toast.success('Status changed')
+    } catch {
+      setStatusOf(p.status)
+      toast.error('Could not change the status')
     }
   }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
-      {/* Hero header */}
-      <motion.div
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="mb-8"
-      >
-        <SectionHeading
-          eyebrow="Workspace"
-          title="Projects"
-          description="Track research projects, deadlines, and team progress at a glance."
-          className="mb-5"
-        />
-        <div className="flex flex-col md:flex-row md:items-center gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-            <Input
-              placeholder="Search projects by title or description…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
-            />
-          </div>
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-            <Filter className="size-4 text-muted-foreground shrink-0" />
-            <Tabs value={statusFilter} onValueChange={setStatusFilter}>
-              <TabsList className="h-9">
-                {STATUS_FILTERS.map((s) => (
-                  <TabsTrigger key={s.id} value={s.id} className="text-xs">
-                    {s.label}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
-          </div>
-          <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as 'grid' | 'kanban')}>
-            <TabsList className="h-9">
-              <TabsTrigger value="grid" className="text-xs">
-                <LayoutGrid className="size-3.5" /> Grid
-              </TabsTrigger>
-              <TabsTrigger value="kanban" className="text-xs">
-                <Columns3 className="size-3.5" /> Kanban
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-          <Button onClick={() => setCreateOpen(true)}>
-            <Plus className="size-4" /> New
-          </Button>
-        </div>
-      </motion.div>
-
-      {/* Featured strip */}
-      <FeaturedStrip />
-
-      {/* Loading state */}
-      {loading && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Card key={i} className="p-0 gap-0 overflow-hidden">
-              <div className="aspect-[16/10] animate-shimmer" />
-              <CardContent className="p-4 space-y-3">
-                <div className="h-4 w-3/4 bg-muted rounded animate-shimmer" />
-                <div className="h-3 w-full bg-muted rounded animate-shimmer" />
-                <div className="h-3 w-1/2 bg-muted rounded animate-shimmer" />
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
-
-      {/* Empty state */}
-      {!loading && filtered.length === 0 && (
-        <EmptyState
-          icon={<FolderKanban className="size-16" />}
-          title="No projects found"
-          description="Try adjusting your search or filters."
-          action={
-            <div className="flex items-center gap-2">
-              {canEditProjects && (
-                <Button onClick={() => setCreateOpen(true)}>
-                  <Plus className="size-4" /> New project
-                </Button>
-              )}
-              <Button variant="outline" onClick={() => navigate('dashboard')}>
-                <ArrowRight className="size-4" /> Back to Dashboard
-              </Button>
-            </div>
-          }
-          className="my-16"
-        />
-      )}
-
-      {/* Grid view */}
-      {!loading && viewMode === 'grid' && filtered.length > 0 && (
-        <motion.div
-          layout
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
-        >
-          {filtered.map((p, i) => (
-            <ProjectCard key={p.id} p={p} index={i} />
-          ))}
-        </motion.div>
-      )}
-
-      {/* Kanban view */}
-      {!loading && viewMode === 'kanban' && (
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCorners}
-          onDragEnd={handleDragEnd}
-        >
-          <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-thin">
-            {KANBAN_COLUMNS.map((col) => (
-              <KanbanColumn
-                key={col.id}
-                label={col.label}
-                dot={col.dot}
-                projects={
-                  kanbanItems[col.id]?.filter((p) => {
-                    const matchesSearch =
-                      !search ||
-                      p.title.toLowerCase().includes(search.toLowerCase())
-                    const matchesStatus = statusFilter === 'ALL' || p.status === statusFilter
-                    return matchesSearch && matchesStatus
-                  }) ?? []
-                }
-              />
-            ))}
-          </div>
-        </DndContext>
-      )}
-
-      <ProjectFormDialog
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        mode="create"
-        onSaved={() => refetch()}
+    <>
+      <PageHeader
+        title="Projects"
+        subtitle={canCreate ? 'Every project at the university' : 'Ideas and results from other students'}
+        actions={
+          canCreate && (
+            <>
+              <Button variant="outline" onClick={() => setBoard((b) => !b)}>{board ? 'Show as cards' : 'Show as board'}</Button>
+              <Button onClick={() => setCreating(true)}>New project</Button>
+            </>
+          )
+        }
       />
-    </div>
+      <PageBody>
+        <div className="flex flex-col gap-4">
+          {!board && <BlockTabs label="Show projects" value={status} onChange={setStatus} options={[{ value: 'ALL', label: 'All' }, ...STATUSES]} />}
+          <Input className="md:max-w-[360px]" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find a project" aria-label="Find a project" />
+        </div>
+        {error ? (
+          <Empty title="We could not load the projects" action={<Button onClick={refetch}>Try again</Button>} />
+        ) : !data ? (
+          <Loading rows={4} />
+        ) : shown.length === 0 ? (
+          <Empty title="No projects found" action={<Button variant="outline" onClick={() => { setSearch(''); setStatus('ALL') }}>Show all projects</Button>} />
+        ) : board ? (
+          <Board projects={shown} onMove={move} canMove={canMove} />
+        ) : (
+          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">{shown.map((p) => <ProjectCard key={p.id} p={p} />)}</div>
+        )}
+      </PageBody>
+      {canCreate && <ProjectFormDialog open={creating} onOpenChange={setCreating} mode="create" onSaved={refetch} />}
+    </>
   )
 }
-
-export default ProjectsView

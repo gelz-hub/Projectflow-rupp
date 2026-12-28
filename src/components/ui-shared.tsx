@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { Empty, PhotoPlaceholder, Status, initials, type StatusTone } from '@/components/blocks'
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 
 /** Animated counter that counts up on mount / scroll into view */
@@ -97,11 +98,10 @@ export function AnimatedCounter({
   )
 }
 
-/** SVG circular progress ring */
+/** Progress as a filled block. `size` keeps the old ring's footprint. */
 export function ProgressRing({
   value,
   size = 64,
-  stroke = 6,
   className,
   label,
 }: {
@@ -111,29 +111,17 @@ export function ProgressRing({
   className?: string
   label?: React.ReactNode
 }) {
-  const radius = (size - stroke) / 2
-  const circ = 2 * Math.PI * radius
-  const offset = circ - (value / 100) * circ
+  const box = Math.max(size, 56)
+  const filled = Math.max(0, Math.min(100, value))
   return (
-    <div className={cn('relative inline-flex items-center justify-center', className)} style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="currentColor" strokeWidth={stroke} className="text-muted opacity-20" />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          strokeDasharray={circ}
-          strokeDashoffset={offset}
-          className="text-primary transition-all duration-700 ease-out"
-        />
-      </svg>
-      <span className="absolute inset-0 flex items-center justify-center text-xs font-semibold">
-        {label ?? `${value}%`}
-      </span>
+    <div
+      role="img"
+      aria-label={`${value}%`}
+      className={cn('relative inline-flex shrink-0 items-center justify-center overflow-hidden border-3 border-foreground bg-background', className)}
+      style={{ width: box, height: box }}
+    >
+      <div className="absolute inset-x-0 bottom-0 bg-accent transition-[height] duration-700" style={{ height: `${filled}%` }} />
+      <span className="relative text-[15px] font-bold text-foreground">{label ?? `${value}%`}</span>
     </div>
   )
 }
@@ -165,65 +153,60 @@ export function Sparkline({
     .join(' ')
   return (
     <svg width={width} height={height} className={className} style={{ color }}>
-      <polyline points={pts} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+      <polyline points={pts} fill="none" stroke="currentColor" strokeWidth={3} strokeLinejoin="miter" />
     </svg>
   )
 }
 
-/** Status pill with semantic colors */
-export function StatusPill({ status, className }: { status: string; className?: string }) {
-  const map: Record<string, { label: string; cls: string }> = {
-    IN_PROGRESS: { label: 'In Progress', cls: 'bg-info/15 text-info' },
-    UNDER_REVIEW: { label: 'Under Review', cls: 'bg-warning/15 text-warning' },
-    COMPLETED: { label: 'Completed', cls: 'bg-success/15 text-success' },
-    OVERDUE: { label: 'Overdue', cls: 'bg-destructive/15 text-destructive' },
-    SCHEDULED: { label: 'Scheduled', cls: 'bg-info/15 text-info' },
-  }
-  const entry = map[status] ?? { label: status, cls: 'bg-muted text-muted-foreground' }
-  return (
-    <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium', entry.cls, className)}>
-      {entry.label}
-    </span>
-  )
+const STATUS: Record<string, { label: string; tone: StatusTone }> = {
+  IN_PROGRESS: { label: 'In progress', tone: 'waiting' },
+  UNDER_REVIEW: { label: 'Under review', tone: 'waiting' },
+  COMPLETED: { label: 'Completed', tone: 'good' },
+  OVERDUE: { label: 'Overdue', tone: 'action' },
+  SCHEDULED: { label: 'Scheduled', tone: 'waiting' },
 }
 
-/** Image with skeleton loader */
+/** Status label for project and meeting states */
+export function StatusPill({ status, className }: { status: string; className?: string }) {
+  const entry = STATUS[status] ?? { label: status.replace(/_/g, ' ').toLowerCase(), tone: 'waiting' as const }
+  return <Status tone={entry.tone} className={className}>{entry.label}</Status>
+}
+
+/** Image that falls back to the green photo block when there is no picture. */
 export function SmartImage({
   src,
   alt,
   className,
   imgClassName,
 }: {
-  src: string
+  src: string | null | undefined
   alt: string
   className?: string
   imgClassName?: string
 }) {
-  const [loaded, setLoaded] = React.useState(false)
+  const [failed, setFailed] = React.useState(false)
+  React.useEffect(() => setFailed(false), [src])
   return (
-    <div className={cn('relative overflow-hidden bg-muted', className)}>
-      {!loaded && <div className="absolute inset-0 animate-shimmer" />}
-      { }
-      <img
-        src={src}
-        alt={alt}
-        loading="lazy"
-        onLoad={() => setLoaded(true)}
-        className={cn(
-          'h-full w-full object-cover transition-all duration-500',
-          loaded ? 'opacity-100 scale-100' : 'opacity-0 scale-105',
-          imgClassName
-        )}
-      />
+    <div className={cn('relative overflow-hidden bg-accent', className)}>
+      {src && !failed ? (
+        <img
+          src={src}
+          alt={alt}
+          loading="lazy"
+          onError={() => setFailed(true)}
+          className={cn('h-full w-full object-cover', imgClassName)}
+        />
+      ) : (
+        <PhotoPlaceholder className="absolute inset-0 h-full" />
+      )}
     </div>
   )
 }
 
-/** Empty state component with friendly SVG illustration */
+/** Empty state: a dashed frame, a heading and a way forward */
 export function EmptyState({
   title,
   description,
-  icon,
   action,
   className,
 }: {
@@ -233,24 +216,7 @@ export function EmptyState({
   action?: React.ReactNode
   className?: string
 }) {
-  return (
-    <div className={cn('flex flex-col items-center justify-center text-center p-10 rounded-xl border border-dashed', className)}>
-      <div className="mb-4 text-muted-foreground/40">
-        {icon ?? (
-          <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
-            <rect x="12" y="18" width="56" height="44" rx="8" stroke="currentColor" strokeWidth="2" />
-            <path d="M12 30h56" stroke="currentColor" strokeWidth="2" />
-            <circle cx="20" cy="24" r="2" fill="currentColor" />
-            <circle cx="28" cy="24" r="2" fill="currentColor" />
-            <path d="M28 44h24M28 52h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-        )}
-      </div>
-      <h3 className="text-lg font-semibold">{title}</h3>
-      {description && <p className="mt-1 text-sm text-muted-foreground max-w-sm">{description}</p>}
-      {action && <div className="mt-4">{action}</div>}
-    </div>
-  )
+  return <Empty title={title} description={description} action={action} className={className} />
 }
 
 /** Overlapping row of member avatars with a "+N" overflow badge */
@@ -264,17 +230,17 @@ export function AvatarStack({
   const visible = members.slice(0, max)
   const overflow = members.length - visible.length
   return (
-    <div className="flex items-center -space-x-2">
+    <div className="flex items-center -space-x-[3px]">
       {visible.map((m, i) => (
-        <Avatar key={i} className="size-7 border-2 border-background">
+        <Avatar key={i} className="size-11">
           {m.avatar ? <AvatarImage src={m.avatar} alt={m.name} /> : null}
-          <AvatarFallback className="text-[10px]">
-            {m.name.split(' ').map((p) => p[0]).slice(0, 2).join('')}
+          <AvatarFallback>
+            {initials(m.name)}
           </AvatarFallback>
         </Avatar>
       ))}
       {overflow > 0 && (
-        <div className="size-7 rounded-full border-2 border-background bg-muted text-[10px] font-medium flex items-center justify-center">
+        <div className="size-11 border-3 border-foreground bg-background text-[15px] font-bold flex items-center justify-center">
           +{overflow}
         </div>
       )}
@@ -298,14 +264,9 @@ export function SectionHeading({
 }) {
   return (
     <div className={cn(align === 'center' ? 'text-center mx-auto max-w-2xl' : 'max-w-2xl', className)}>
-      {eyebrow && (
-        <div className={cn('inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary mb-3', align === 'center' && 'justify-center')}>
-          <span className="h-1 w-1 rounded-full bg-primary" />
-          {eyebrow}
-        </div>
-      )}
-      <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">{title}</h2>
-      {description && <p className="mt-3 text-muted-foreground text-base sm:text-lg">{description}</p>}
+      {eyebrow && <div className="mb-3 text-[15px] font-bold">{eyebrow}</div>}
+      <h2 className="display-m">{title}</h2>
+      {description && <p className="body-l mt-3">{description}</p>}
     </div>
   )
 }

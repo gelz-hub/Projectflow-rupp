@@ -1,0 +1,19 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="250" height="90" viewBox="0 0 250 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Lettering/FAQ" clip-path="url(#clip0_0_118)">
+<path id="Vector" d="M245 5H5V85H245V5Z" fill="white"/>
+<path id="Vector_2" d="M0 0H250V90H0V0ZM10 10V80H80V10H10ZM90 10V80H160V10H90ZM170 10V80H240V10H170Z" fill-rule="evenodd" clip-rule="evenodd" fill="#111111"/>
+<path id="Vector_3" d="M30 30L35 25H85V35H35L30 30Z" fill="#111111"/>
+<path id="Vector_4" d="M32.5 85V60L37.5 55H85V85H32.5Z" fill="#111111"/>
+<path id="Vector_5" d="M85 5H106L85 38V5Z" fill="#111111"/>
+<path id="Vector_6" d="M165 5H144L165 38V5Z" fill="#111111"/>
+<path id="Vector_7" d="M116 40L121 34H129L134 40L129 45H121L116 40Z" fill="#111111"/>
+<path id="Vector_8" d="M116 85V67L120 63H130L134 67V85H116Z" fill="#111111"/>
+<path id="Vector_9" d="M190 35L195 30H215L220 35V55L215 60H195L190 55V35Z" fill="#111111"/>
+<path id="Vector_10" d="M221 68L228 61L245 78V85H238L221 68Z" fill="#111111"/>
+</g>
+<defs>
+<clipPath id="clip0_0_118">
+<rect width="250" height="90" fill="white"/>
+</clipPath>
+</defs>
+</svg>

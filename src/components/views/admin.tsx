@@ -1,714 +1,476 @@
 'use client'
 
 import * as React from 'react'
-import { motion } from 'framer-motion'
+import { format } from 'date-fns'
 import { toast } from 'sonner'
-import {
-  ShieldCheck, Users, Building2, FileText,
-  Server, Settings, UserCog, Bell, Loader2, Plus, ClipboardList,
-} from 'lucide-react'
 import { useAppStore } from '@/lib/store'
 import { CONTENT_TYPES, FACULTY_ROLE_LABEL } from '@/lib/constants'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
+import { useFetch } from '@/hooks/use-fetch'
+import { BlockTable, BlockTabs, DateRow, Empty, Field, Loading, PageBody, PageHeader, Panel, Person, Stat } from '@/components/blocks'
+import { ProposalReminderButton } from '@/components/proposal-reminder-button'
 import { Button } from '@/components/ui/button'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Progress } from '@/components/ui/progress'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import {
-  Select, SelectTrigger, SelectValue, SelectContent, SelectItem,
-} from '@/components/ui/select'
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
-} from '@/components/ui/dialog'
-import { AnimatedCounter, EmptyState } from '@/components/ui-shared'
-import { ProposalReminderButton } from '@/components/proposal-reminder-button'
-import { useFetch } from '@/hooks/use-fetch'
-import { sortWaitingFirst, waitingLabel } from '@/lib/proposal-workflow'
+import { WaitingTime, type Proposal } from '@/components/views/proposals'
+import { daysUntil, dueLabel, shortWhen } from '@/lib/dates'
+import { LATE_DECISION_DAYS, sortWaitingFirst, waitingDays } from '@/lib/proposal-workflow'
 
 interface UserRow {
-  id: string; name: string; email: string; avatar: string; role: string
-  title: string | null; departmentId: string | null; createdAt: string
-  supervisorId?: string | null
+  id: string; name: string; email: string; avatar: string | null; role: string
+  title: string | null; departmentId: string | null; supervisorId?: string | null
 }
-interface DeptRow {
-  id: string; name: string; studentCount: number; projectCount: number; publicationCount: number
-}
-interface ProposalRow {
-  id: string; title: string; studentName: string; stage: string
-  supervisorName: string | null; submittedAt: string | null; createdAt: string
-}
+interface Faculty { id: string; name: string; studentCount: number; projectCount: number; publicationCount: number }
+interface ProjectRow { id: string; title: string; status: string; deadline: string; supervisorName: string }
 
-const ROLE_OPTIONS = ['STUDENT', 'FACULTY', 'SUPERVISOR', 'ADMIN']
+const ROLE_LABELS: Record<string, string> = { STUDENT: 'Student', FACULTY: FACULTY_ROLE_LABEL, SUPERVISOR: 'Supervisor', ADMIN: 'Admin' }
 
-/**
- * Display label per role, shared by the "Add user" role select and the
- * registered-users list badge below — a single source of truth so `FACULTY`
- * reads as "Lecturer" everywhere in this file rather than the raw role name.
- */
-const ROLE_DISPLAY_LABELS: Record<string, string> = {
-  STUDENT: 'Student',
-  FACULTY: FACULTY_ROLE_LABEL,
-  SUPERVISOR: 'Supervisor',
-  ADMIN: 'Admin',
+async function request(url: string, method: string, body: object) {
+  const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const json = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(json?.error)
 }
+const failed = (title: string, err: unknown) => toast.error(title, { description: err instanceof Error ? err.message : undefined })
 
-/* ---------- Add User dialog ---------- */
-function AddUserDialog({
-  open,
-  onOpenChange,
-  departments,
-  onCreated,
-}: {
-  open: boolean
-  onOpenChange: (v: boolean) => void
-  departments: DeptRow[]
-  onCreated: () => void
-}) {
-  const [name, setName] = React.useState('')
-  const [email, setEmail] = React.useState('')
-  const [role, setRole] = React.useState('STUDENT')
-  const [departmentId, setDepartmentId] = React.useState('')
-  const [title, setTitle] = React.useState('')
-  const [password, setPassword] = React.useState('')
+/* ---------- Add a user ---------- */
+
+function AddUserDialog({ onClose, onCreated }: { onClose: () => void; onCreated?: () => void }) {
+  const { data } = useFetch<{ items: Faculty[] }>('/api/departments')
+  const [form, setForm] = React.useState({ name: '', email: '', role: 'STUDENT', departmentId: '', title: '', password: '' })
+  const [errors, setErrors] = React.useState<{ name?: string; email?: string; password?: string }>({})
   const [saving, setSaving] = React.useState(false)
-  const [errors, setErrors] = React.useState<Record<string, string>>({})
+  const set = (key: keyof typeof form, value: string) => setForm((f) => ({ ...f, [key]: value }))
 
-  React.useEffect(() => {
-    if (!open) return
-    setName(''); setEmail(''); setRole('STUDENT'); setDepartmentId(''); setTitle(''); setPassword(''); setErrors({})
-  }, [open])
-
-  function validate() {
-    const e: Record<string, string> = {}
-    if (!name.trim() || name.trim().length < 2) e.name = 'Name must be at least 2 characters'
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) e.email = 'A valid email is required'
-    if (password && password.length < 6) e.password = 'Password must be at least 6 characters if set'
-    setErrors(e)
-    return Object.keys(e).length === 0
-  }
-
-  async function handleSave() {
-    if (!validate()) {
-      toast.error('Please fix the highlighted fields')
-      return
+  async function save() {
+    const found = {
+      name: form.name.trim().length < 2 ? 'Write the full name' : undefined,
+      email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()) ? undefined : 'Write a correct email address',
+      password: form.password && form.password.length < 6 ? 'Use at least 6 letters or numbers' : undefined,
     }
+    setErrors(found)
+    if (Object.values(found).some(Boolean)) return
     setSaving(true)
     try {
-      const res = await fetch('/api/users', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: name.trim(),
-          email: email.trim(),
-          role,
-          departmentId: departmentId || undefined,
-          title: title.trim() || undefined,
-          password: password.trim() || undefined,
-        }),
+      await request('/api/users', 'POST', {
+        name: form.name.trim(),
+        email: form.email.trim(),
+        role: form.role,
+        departmentId: form.departmentId || undefined,
+        title: form.title.trim() || undefined,
+        password: form.password.trim() || undefined,
       })
-      const json = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(json?.error || 'Request failed')
-      toast.success('User created', { description: name.trim() })
-      onOpenChange(false)
-      onCreated()
+      toast.success(`${form.name.trim()} is added`)
+      onCreated?.()
+      onClose()
     } catch (err) {
-      toast.error('Failed to create user', { description: err instanceof Error ? err.message : undefined })
-    } finally {
+      failed('Could not add this person', err)
       setSaving(false)
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={(v) => !saving && onOpenChange(v)}>
-      <DialogContent className="sm:max-w-md">
+    <Dialog open onOpenChange={(open) => !open && !saving && onClose()}>
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Add a new user</DialogTitle>
-          <DialogDescription>Create a platform account for a student, faculty member, supervisor, or administrator.</DialogDescription>
+          <DialogTitle>Add user</DialogTitle>
+          <DialogDescription>Make an account for a student, supervisor, lecturer or admin.</DialogDescription>
         </DialogHeader>
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="au-name">Full name</Label>
-            <Input id="au-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Jane Doe" aria-invalid={!!errors.name} />
-            {errors.name && <p className="text-xs text-destructive">{errors.name}</p>}
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="au-email">Email</Label>
-            <Input id="au-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="jane.doe@rupp.edu.kh" aria-invalid={!!errors.email} />
-            {errors.email && <p className="text-xs text-destructive">{errors.email}</p>}
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="au-role">Role</Label>
-              <Select value={role} onValueChange={setRole}>
-                <SelectTrigger id="au-role" className="w-full"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {ROLE_OPTIONS.map((r) => <SelectItem key={r} value={r}>{ROLE_DISPLAY_LABELS[r]}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="au-dept">Department</Label>
-              <Select value={departmentId || '__none'} onValueChange={(v) => setDepartmentId(v === '__none' ? '' : v)}>
-                <SelectTrigger id="au-dept" className="w-full"><SelectValue placeholder="None" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__none">None</SelectItem>
-                  {departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="au-title">Title (optional)</Label>
-            <Input id="au-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Senior, Associate Professor" />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="au-password">Password (optional)</Label>
-            <Input id="au-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Leave blank for no login access" aria-invalid={!!errors.password} />
-            {errors.password && <p className="text-xs text-destructive">{errors.password}</p>}
-            <p className="text-xs text-muted-foreground">Only Student, Supervisor, and Admin roles can log in even if a password is set.</p>
-          </div>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field id="au-name" label="Full name" error={errors.name}><Input id="au-name" value={form.name} onChange={(e) => set('name', e.target.value)} aria-invalid={!!errors.name} /></Field>
+          <Field id="au-email" label="Email" error={errors.email}><Input id="au-email" type="email" value={form.email} onChange={(e) => set('email', e.target.value)} aria-invalid={!!errors.email} /></Field>
+          <Field id="au-role" label="Role">
+            <Select value={form.role} onValueChange={(v) => set('role', v)}>
+              <SelectTrigger id="au-role" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>{Object.entries(ROLE_LABELS).map(([id, label]) => <SelectItem key={id} value={id}>{label}</SelectItem>)}</SelectContent>
+            </Select>
+          </Field>
+          <Field id="au-dept" label="Faculty">
+            <Select value={form.departmentId || '__none'} onValueChange={(v) => set('departmentId', v === '__none' ? '' : v)}>
+              <SelectTrigger id="au-dept" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__none">None</SelectItem>
+                {(data?.items ?? []).map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field id="au-title" label="Year or job title (optional)"><Input id="au-title" value={form.title} onChange={(e) => set('title', e.target.value)} /></Field>
+          <Field id="au-password" label="First password (optional)" error={errors.password} hint="Without a password this person cannot sign in. Lecturers cannot sign in.">
+            <Input id="au-password" type="password" autoComplete="new-password" value={form.password} onChange={(e) => set('password', e.target.value)} aria-invalid={!!errors.password} />
+          </Field>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>Cancel</Button>
-          <Button onClick={handleSave} disabled={saving}>
-            {saving ? <><Loader2 className="size-4 animate-spin" /> Creating…</> : <><Plus className="size-4" /> Create user</>}
-          </Button>
+          <Button variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button onClick={save} disabled={saving}>{saving ? 'Adding…' : 'Add user'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   )
 }
 
-/* ---------- Add Content dialog ---------- */
-function slugify(s: string) {
-  return s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
-}
+/* ---------- Publish news ---------- */
 
-function AddContentDialog({
-  open,
-  onOpenChange,
-  authorName,
-  onCreated,
-}: {
-  open: boolean
-  onOpenChange: (v: boolean) => void
-  authorName: string
-  onCreated: () => void
-}) {
-  const [type, setType] = React.useState('NEWS')
-  const [title, setTitle] = React.useState('')
-  const [slugTouched, setSlugTouched] = React.useState(false)
-  const [slug, setSlug] = React.useState('')
-  const [excerpt, setExcerpt] = React.useState('')
-  const [body, setBody] = React.useState('')
-  const [coverImage, setCoverImage] = React.useState('')
-  const [category, setCategory] = React.useState('')
+const slugify = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
+
+function AddNewsDialog({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
+  const { user } = useAppStore()
+  const [form, setForm] = React.useState({ type: 'NEWS', title: '', slug: '', excerpt: '', body: '', coverImage: '', category: '' })
   const [featured, setFeatured] = React.useState(false)
+  const [errors, setErrors] = React.useState<Partial<Record<keyof typeof form, string>>>({})
   const [saving, setSaving] = React.useState(false)
-  const [errors, setErrors] = React.useState<Record<string, string>>({})
+  const set = (key: keyof typeof form, value: string) => setForm((f) => ({ ...f, [key]: value }))
+  // Follows the title until somebody writes their own.
+  const slug = form.slug || slugify(form.title)
 
-  React.useEffect(() => {
-    if (!open) return
-    setType('NEWS'); setTitle(''); setSlug(''); setSlugTouched(false); setExcerpt('')
-    setBody(''); setCoverImage(''); setCategory(''); setFeatured(false); setErrors({})
-  }, [open])
-
-  React.useEffect(() => {
-    if (!slugTouched) setSlug(slugify(title))
-  }, [title, slugTouched])
-
-  function validate() {
-    const e: Record<string, string> = {}
-    if (!title.trim()) e.title = 'Title is required'
-    if (!slug.trim()) e.slug = 'Slug is required'
-    if (!excerpt.trim() || excerpt.trim().length < 10) e.excerpt = 'Excerpt must be at least 10 characters'
-    if (!body.trim() || body.trim().length < 20) e.body = 'Body must be at least 20 characters'
-    if (!coverImage.trim() || !/^https?:\/\//i.test(coverImage.trim())) e.coverImage = 'A valid cover image URL is required'
-    setErrors(e)
-    return Object.keys(e).length === 0
-  }
-
-  async function handleSave() {
-    if (!validate()) {
-      toast.error('Please fix the highlighted fields')
-      return
+  async function save() {
+    const found = {
+      title: form.title.trim() ? undefined : 'Write a title',
+      slug: slug ? undefined : 'Write a short name for the link, in English letters',
+      excerpt: form.excerpt.trim().length < 10 ? 'Write at least 10 letters' : undefined,
+      body: form.body.trim().length < 20 ? 'Write at least 20 letters' : undefined,
+      coverImage: /^https?:\/\//i.test(form.coverImage.trim()) ? undefined : 'Paste a link that starts with http',
     }
+    setErrors(found)
+    if (Object.values(found).some(Boolean)) return
     setSaving(true)
     try {
-      const res = await fetch('/api/contents', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          type,
-          title: title.trim(),
-          slug: slug.trim(),
-          excerpt: excerpt.trim(),
-          body: body.trim(),
-          coverImage: coverImage.trim(),
-          authorName,
-          category: category.trim() || undefined,
-          featured,
-        }),
+      await request('/api/contents', 'POST', {
+        type: form.type,
+        title: form.title.trim(),
+        slug: slug.trim(),
+        excerpt: form.excerpt.trim(),
+        body: form.body.trim(),
+        coverImage: form.coverImage.trim(),
+        authorName: user?.name ?? 'RUPP',
+        category: form.category.trim() || undefined,
+        featured,
       })
-      const json = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(json?.error || 'Request failed')
-      toast.success('Content published', { description: title.trim() })
-      onOpenChange(false)
+      toast.success('Published')
       onCreated()
+      onClose()
     } catch (err) {
-      toast.error('Failed to publish content', { description: err instanceof Error ? err.message : undefined })
-    } finally {
+      failed('Could not publish this', err)
       setSaving(false)
     }
   }
 
+  const input = (key: keyof typeof form) => ({ id: `ac-${key}`, value: form[key], 'aria-invalid': !!errors[key], onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set(key, e.target.value) })
+
   return (
-    <Dialog open={open} onOpenChange={(v) => !saving && onOpenChange(v)}>
-      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto scrollbar-thin">
+    <Dialog open onOpenChange={(open) => !open && !saving && onClose()}>
+      <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Create content</DialogTitle>
-          <DialogDescription>Publish a news article, announcement, or other content item to the hub.</DialogDescription>
+          <DialogTitle>Write news</DialogTitle>
+          <DialogDescription>Everybody can read it as soon as you publish it, also without an account.</DialogDescription>
         </DialogHeader>
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="ac-type">Type</Label>
-              <Select value={type} onValueChange={setType}>
-                <SelectTrigger id="ac-type" className="w-full"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {CONTENT_TYPES.map((c) => <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="ac-category">Category (optional)</Label>
-              <Input id="ac-category" value={category} onChange={(e) => setCategory(e.target.value)} placeholder="e.g. Campus Life" />
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="ac-title">Title</Label>
-            <Input id="ac-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="New Cybersecurity Center Partners with Ministry" aria-invalid={!!errors.title} />
-            {errors.title && <p className="text-xs text-destructive">{errors.title}</p>}
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="ac-slug">Slug</Label>
-            <Input id="ac-slug" value={slug} onChange={(e) => { setSlug(e.target.value); setSlugTouched(true) }} placeholder="auto-generated-from-title" aria-invalid={!!errors.slug} />
-            {errors.slug && <p className="text-xs text-destructive">{errors.slug}</p>}
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="ac-excerpt">Excerpt</Label>
-            <Textarea id="ac-excerpt" value={excerpt} onChange={(e) => setExcerpt(e.target.value)} rows={2} placeholder="A short one- or two-sentence summary…" aria-invalid={!!errors.excerpt} />
-            {errors.excerpt && <p className="text-xs text-destructive">{errors.excerpt}</p>}
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="ac-body">Body</Label>
-            <Textarea id="ac-body" value={body} onChange={(e) => setBody(e.target.value)} rows={5} placeholder="Full article content…" aria-invalid={!!errors.body} />
-            {errors.body && <p className="text-xs text-destructive">{errors.body}</p>}
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="ac-cover">Cover image URL</Label>
-            <Input id="ac-cover" value={coverImage} onChange={(e) => setCoverImage(e.target.value)} placeholder="https://images.unsplash.com/photo-…" aria-invalid={!!errors.coverImage} />
-            {errors.coverImage && <p className="text-xs text-destructive">{errors.coverImage}</p>}
-          </div>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={featured} onChange={(e) => setFeatured(e.target.checked)} className="size-4" />
-            Feature this on the homepage
-          </label>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field id="ac-type" label="Kind">
+            <Select value={form.type} onValueChange={(v) => set('type', v)}>
+              <SelectTrigger id="ac-type" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>{CONTENT_TYPES.map((c) => <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>)}</SelectContent>
+            </Select>
+          </Field>
+          <Field id="ac-category" label="Subject (optional)"><Input {...input('category')} /></Field>
+        </div>
+        <Field id="ac-title" label="Title" error={errors.title}><Input {...input('title')} /></Field>
+        <Field id="ac-excerpt" label="Short text for the list" error={errors.excerpt}><Textarea {...input('excerpt')} rows={2} /></Field>
+        <Field id="ac-body" label="Full text" error={errors.body} hint="Leave an empty line between paragraphs. Start a line with ## for a heading."><Textarea {...input('body')} rows={7} /></Field>
+        <Field id="ac-coverImage" label="Link to a picture" error={errors.coverImage}><Input {...input('coverImage')} /></Field>
+        <Field id="ac-slug" label="Short name for the link" error={errors.slug}><Input {...input('slug')} value={slug} /></Field>
+        <div className="flex items-center gap-3">
+          <Checkbox id="ac-featured" checked={featured} onCheckedChange={(v) => setFeatured(v === true)} />
+          <Label htmlFor="ac-featured">Show it on the home page</Label>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>Cancel</Button>
-          <Button onClick={handleSave} disabled={saving}>
-            {saving ? <><Loader2 className="size-4 animate-spin" /> Publishing…</> : <><Plus className="size-4" /> Publish</>}
-          </Button>
+          <Button variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button onClick={save} disabled={saving}>{saving ? 'Publishing…' : 'Publish'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   )
 }
 
-/* ---------- Assign supervisor row (moved here from the removed Coordinator role) ---------- */
-function AssignSupervisorRow({
-  student,
-  supervisors,
-  onAssigned,
-}: {
-  student: UserRow
-  supervisors: UserRow[]
-  onAssigned: () => void
-}) {
-  const [saving, setSaving] = React.useState(false)
-  const [value, setValue] = React.useState(student.supervisorId || '__none')
+/* ---------- Dashboard ---------- */
 
-  async function assign(supervisorId: string) {
+function Dashboard() {
+  const { navigate } = useAppStore()
+  const [adding, setAdding] = React.useState(false)
+  const projects = useFetch<{ items: ProjectRow[] }>('/api/projects?limit=100')
+  const proposals = useFetch<{ items: Proposal[] }>('/api/proposals?stage=SUPERVISOR_REVIEW')
+  const supervisors = useFetch<{ items: UserRow[] }>('/api/users?role=SUPERVISOR&limit=100')
+  const students = useFetch<{ items: UserRow[] }>('/api/users?role=STUDENT&limit=100')
+
+  const running = (projects.data?.items ?? []).filter((p) => p.status !== 'COMPLETED').sort((a, b) => +new Date(a.deadline) - +new Date(b.deadline))
+  const behind = running.filter((p) => daysUntil(p.deadline) < 0)
+  const next = running.filter((p) => daysUntil(p.deadline) >= 0).slice(0, 4)
+  const waiting = sortWaitingFirst(proposals.data?.items ?? [])
+  const late = waiting.filter((p) => waitingDays(p) >= LATE_DECISION_DAYS)
+  const load = (supervisors.data?.items ?? [])
+    .map((s) => ({ ...s, count: (students.data?.items ?? []).filter((x) => x.supervisorId === s.id).length }))
+    .sort((a, b) => b.count - a.count)
+  const most = Math.max(1, ...load.map((s) => s.count))
+  const problem = projects.error || proposals.error || supervisors.error || students.error
+
+  return (
+    <>
+      <PageHeader title="Dashboard" subtitle={format(new Date(), 'EEEE d MMMM yyyy')} actions={<Button onClick={() => setAdding(true)}>Add user</Button>} />
+      <PageBody>
+        {problem ? (
+          <Empty title="We could not load the dashboard" action={<Button onClick={() => { projects.refetch(); proposals.refetch(); supervisors.refetch(); students.refetch() }}>Try again</Button>} />
+        ) : !projects.data || !proposals.data ? (
+          <Loading rows={5} />
+        ) : (
+          <>
+            <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+              <Stat number={projects.data.items.length} label="Projects" onClick={() => navigate('projects')} />
+              <Stat number={waiting.length} label="Proposals waiting" onClick={() => navigate('proposals')} />
+              <Stat number={late.length} label="Decisions that are late" onClick={() => navigate('proposals')} />
+              <Stat number={behind.length} label="Projects behind" onClick={() => navigate('projects')} />
+            </div>
+              <Panel title="Late decisions" action={<button className="link min-h-11" onClick={() => navigate('proposals')}>See all proposals</button>}>
+                {late.length === 0 ? (
+                  <p className="text-[17px]">No proposal has waited {LATE_DECISION_DAYS} days or more.</p>
+                ) : (
+                  <>
+                    <p className="text-[17px]">These proposals have waited {LATE_DECISION_DAYS} days or more. You can remind the supervisor.</p>
+                    <BlockTable
+                      columns={[{ label: 'Project', width: '2fr' }, { label: 'Supervisor', width: '1.3fr' }, { label: 'Waiting', width: '120px' }, { label: '', width: '160px' }]}
+                      rows={late.slice(0, 6).map((p) => ({
+                        key: p.id,
+                        cells: [
+                          <button key="t" className="text-left font-bold hover:underline" onClick={() => navigate('proposal-detail', { id: p.id })}>{p.title}</button>,
+                          p.supervisorName ?? 'Nobody yet',
+                          <WaitingTime key="w" proposal={p} />,
+                          <ProposalReminderButton key="r" proposalId={p.id} />,
+                        ],
+                      }))}
+                    />
+                  </>
+                )}
+              </Panel>
+              <div className="grid items-start gap-6 xl:grid-cols-2">
+                <Panel title="Next deadlines">
+                  {next.length === 0 && <p className="text-[17px]">No project has a deadline coming up.</p>}
+                  {next.map((p) => (
+                    <DateRow key={p.id} date={p.deadline} title={p.title} detail={`${dueLabel(p.deadline)}, ${p.supervisorName}`} action="" onClick={() => navigate('project-detail', { id: p.id })} />
+                  ))}
+                </Panel>
+                <Panel title="Students per supervisor" action={<button className="link min-h-11" onClick={() => navigate('admin', { tab: 'supervisors' })}>Change</button>}>
+                  {load.slice(0, 8).map((s) => (
+                    <div key={s.id} className="flex flex-col gap-1">
+                      <div className="flex justify-between gap-3 text-[17px]"><span className="font-bold">{s.name}</span><span>{s.count}</span></div>
+                      <div aria-hidden className="h-5 border-3 border-foreground"><div className="h-full bg-accent" style={{ width: `${(s.count / most) * 100}%` }} /></div>
+                    </div>
+                  ))}
+                </Panel>
+              </div>
+          </>
+        )}
+      </PageBody>
+      {adding && <AddUserDialog onClose={() => setAdding(false)} onCreated={students.refetch} />}
+    </>
+  )
+}
+
+/* ---------- Users ---------- */
+
+const USER_TABS = [
+  { value: 'STUDENT', label: 'Students' },
+  { value: 'SUPERVISOR', label: 'Supervisors' },
+  { value: 'FACULTY', label: `${FACULTY_ROLE_LABEL}s` },
+  { value: 'ADMIN', label: 'Admins' },
+]
+
+function UsersScreen() {
+  const { navigate } = useAppStore()
+  const [role, setRole] = React.useState('STUDENT')
+  const [search, setSearch] = React.useState('')
+  const [adding, setAdding] = React.useState(false)
+  const url = `/api/users?role=${role}&limit=100`
+  const { data, loading, error, refetch } = useFetch<{ items: UserRow[] }>(url, [url])
+  const q = search.trim().toLowerCase()
+  const items = (data?.items ?? []).filter((u) => u.role === role && (!q || `${u.name} ${u.email}`.toLowerCase().includes(q)))
+
+  return (
+    <>
+      <PageHeader title="Users" subtitle="Everybody with an account" actions={<Button onClick={() => setAdding(true)}>Add user</Button>} />
+      <PageBody>
+        <div className="flex flex-col gap-4">
+          <BlockTabs label="Show" value={role} onChange={setRole} options={USER_TABS} />
+          <Input className="md:max-w-[360px]" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find a person" aria-label="Find a person" />
+        </div>
+        {error ? (
+          <Empty title="We could not load the users" action={<Button onClick={refetch}>Try again</Button>} />
+        ) : loading ? (
+          <Loading rows={5} />
+        ) : items.length === 0 ? (
+          <Empty title="Nobody found" />
+        ) : (
+          <BlockTable
+            columns={[{ label: 'Name', width: '2fr' }, { label: 'Email', width: '2fr' }, { label: 'Faculty' }, { label: '', width: '100px' }]}
+            rows={items.map((u) => ({
+              key: u.id,
+              cells: [
+                <Person key="n" name={u.name} avatar={u.avatar} detail={u.title} />,
+                <span key="e" className="break-all">{u.email}</span>,
+                u.departmentId?.toUpperCase() ?? 'None',
+                <Button key="o" size="sm" variant="outline" onClick={() => navigate('student-profile', { id: u.id })}>Open</Button>,
+              ],
+            }))}
+          />
+        )}
+      </PageBody>
+      {adding && <AddUserDialog onClose={() => setAdding(false)} onCreated={refetch} />}
+    </>
+  )
+}
+
+/* ---------- Supervisors ---------- */
+
+function SupervisorSelect({ student, supervisors, onChanged }: { student: UserRow; supervisors: UserRow[]; onChanged: () => void }) {
+  const [saving, setSaving] = React.useState(false)
+  async function assign(value: string) {
     setSaving(true)
     try {
-      const res = await fetch(`/api/users/${student.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ supervisorId: supervisorId === '__none' ? null : supervisorId }),
-      })
-      const json = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(json?.error || 'Request failed')
-      setValue(supervisorId)
-      toast.success(`Supervisor updated for ${student.name}`)
-      onAssigned()
+      await request(`/api/users/${student.id}`, 'PATCH', { supervisorId: value === '__none' ? null : value })
+      toast.success(`Saved for ${student.name}`)
+      onChanged()
     } catch (err) {
-      toast.error('Failed to assign supervisor', { description: err instanceof Error ? err.message : undefined })
+      failed('Could not change the supervisor', err)
     } finally {
       setSaving(false)
     }
   }
-
   return (
-    <div className="flex items-center gap-3 p-3 rounded-lg border border-border/60">
-      <Avatar className="h-9 w-9">
-        <AvatarImage src={student.avatar} />
-        <AvatarFallback>{student.name[0]}</AvatarFallback>
-      </Avatar>
-      <div className="flex-1 min-w-0">
-        <div className="font-medium text-sm truncate">{student.name}</div>
-        <div className="text-xs text-muted-foreground truncate">{student.email}</div>
-      </div>
-      <Select value={value} onValueChange={assign} disabled={saving}>
-        <SelectTrigger className="w-48">
-          {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <SelectValue placeholder="Unassigned" />}
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="__none">Unassigned</SelectItem>
-          {supervisors.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
-        </SelectContent>
-      </Select>
-    </div>
+    <Select value={student.supervisorId || '__none'} onValueChange={assign} disabled={saving}>
+      <SelectTrigger className="w-full" aria-label={`Supervisor of ${student.name}`}><SelectValue /></SelectTrigger>
+      <SelectContent>
+        <SelectItem value="__none">Nobody yet</SelectItem>
+        {supervisors.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+      </SelectContent>
+    </Select>
   )
 }
 
+function SupervisorsScreen() {
+  const students = useFetch<{ items: UserRow[] }>('/api/users?role=STUDENT&limit=100')
+  const supervisors = useFetch<{ items: UserRow[] }>('/api/users?role=SUPERVISOR&limit=100')
+  const [only, setOnly] = React.useState<'ALL' | 'NONE'>('ALL')
+  const all = students.data?.items ?? []
+  const without = all.filter((s) => !s.supervisorId)
+  const shown = only === 'NONE' ? without : all
+
+  return (
+    <>
+      <PageHeader title="Supervisors" subtitle="Choose who supervises each student" />
+      <PageBody>
+        {students.error || supervisors.error ? (
+          <Empty title="We could not load the students" action={<Button onClick={() => { students.refetch(); supervisors.refetch() }}>Try again</Button>} />
+        ) : !students.data || !supervisors.data ? (
+          <Loading rows={5} />
+        ) : (
+          <>
+            <BlockTabs label="Show students" value={only} onChange={setOnly} options={[{ value: 'ALL', label: 'All students', count: all.length }, { value: 'NONE', label: 'Without a supervisor', count: without.length }]} />
+            {shown.length === 0 ? (
+              <Empty title={only === 'NONE' ? 'Every student has a supervisor' : 'No students yet'} />
+            ) : (
+              <BlockTable
+                columns={[{ label: 'Student', width: '3fr' }, { label: 'Supervisor', width: '2fr' }]}
+                rows={shown.map((s) => ({
+                  key: s.id,
+                  cells: [
+                    <Person key="s" name={s.name} avatar={s.avatar} detail={s.email} />,
+                    <SupervisorSelect key="v" student={s} supervisors={supervisors.data!.items} onChanged={students.refetch} />,
+                  ],
+                }))}
+              />
+            )}
+          </>
+        )}
+      </PageBody>
+    </>
+  )
+}
+
+/* ---------- Faculties and news ---------- */
+
+function FacultiesScreen() {
+  const { navigate } = useAppStore()
+  const { data, error, refetch } = useFetch<{ items: Faculty[] }>('/api/departments')
+  return (
+    <>
+      <PageHeader title="Faculties" subtitle="All faculties and departments in ProjectFlow" />
+      <PageBody>
+        {error ? (
+          <Empty title="We could not load the faculties" action={<Button onClick={refetch}>Try again</Button>} />
+        ) : !data ? (
+          <Loading rows={5} />
+        ) : (
+          <BlockTable
+            columns={[{ label: 'Faculty', width: '3fr' }, { label: 'Students' }, { label: 'Projects' }, { label: 'Publications' }, { label: '', width: '100px' }]}
+            rows={data.items.map((d) => ({
+              key: d.id,
+              cells: [
+                <span key="n" className="font-bold">{d.name}</span>,
+                ...([['students', d.studentCount], ['projects', d.projectCount], ['publications', d.publicationCount]] as const).map(([word, n]) => (
+                  <span key={word}>{n.toLocaleString('en-GB')}<span className="lg:hidden"> {word}</span></span>
+                )),
+                <Button key="o" size="sm" variant="outline" onClick={() => navigate('department-detail', { id: d.id })}>Open</Button>,
+              ],
+            }))}
+          />
+        )}
+      </PageBody>
+    </>
+  )
+}
+
+function NewsScreen() {
+  const { navigate } = useAppStore()
+  const { data, error, refetch } = useFetch<{ items: { id: string; title: string; type: string; createdAt: string }[] }>('/api/contents?limit=100')
+  const [writing, setWriting] = React.useState(false)
+  return (
+    <>
+      <PageHeader title="News" subtitle="Stories and notices that everybody can read" actions={<Button onClick={() => setWriting(true)}>Write news</Button>} />
+      <PageBody>
+        {error ? (
+          <Empty title="We could not load the news" action={<Button onClick={refetch}>Try again</Button>} />
+        ) : !data ? (
+          <Loading rows={5} />
+        ) : data.items.length === 0 ? (
+          <Empty title="No news yet" action={<Button onClick={() => setWriting(true)}>Write news</Button>} />
+        ) : (
+          <BlockTable
+            columns={[{ label: 'Title', width: '3fr' }, { label: 'Kind' }, { label: 'Published' }, { label: '', width: '100px' }]}
+            rows={data.items.map((n) => ({
+              key: n.id,
+              cells: [
+                <span key="t" className="font-bold">{n.title}</span>,
+                CONTENT_TYPES.find((c) => c.id === n.type)?.label ?? n.type,
+                shortWhen(n.createdAt),
+                <Button key="o" size="sm" variant="outline" onClick={() => navigate('news-detail', { id: n.id })}>Open</Button>,
+              ],
+            }))}
+          />
+        )}
+      </PageBody>
+      {writing && <AddNewsDialog onClose={() => setWriting(false)} onCreated={refetch} />}
+    </>
+  )
+}
+
+const SCREENS: Record<string, React.ComponentType> = {
+  users: UsersScreen,
+  supervisors: SupervisorsScreen,
+  faculties: FacultiesScreen,
+  content: NewsScreen,
+}
+
+/** The admin menu opens these with a `tab`; without one it is the dashboard. */
 export function AdminView() {
-  const { user, navigate, params } = useAppStore()
-  // Controlled (not Tabs' `defaultValue`) so the Admin Portal sidebar's per-tab
-  // nav items (Users/Departments) actually switch tabs on every click — this
-  // view doesn't remount between clicks since `view` stays 'admin' throughout.
-  const [activeTab, setActiveTab] = React.useState(typeof params.tab === 'string' ? params.tab : 'users')
-  React.useEffect(() => {
-    if (typeof params.tab === 'string') setActiveTab(params.tab)
-  }, [params.tab])
-  const { data: usersData, refetch: refetchStudents } = useFetch<{ items: UserRow[] }>('/api/users?role=STUDENT')
-  const { data: facultyData, refetch: refetchFaculty } = useFetch<{ items: UserRow[] }>('/api/users?role=FACULTY')
-  const { data: supData } = useFetch<{ items: UserRow[] }>('/api/users?role=SUPERVISOR')
-  const { data: deptsData } = useFetch<{ items: DeptRow[] }>('/api/departments')
-  const { data: notifData } = useFetch<{ unreadCount: number }>(`/api/notifications?filter=UNREAD&userId=${user?.id ?? ''}`)
-  const { data: proposalsData } = useFetch<{ items: ProposalRow[] }>('/api/proposals?stage=SUPERVISOR_REVIEW')
-  const [addUserOpen, setAddUserOpen] = React.useState(false)
-  const [addContentOpen, setAddContentOpen] = React.useState(false)
-
-  const students = usersData?.items ?? []
-  const faculty = facultyData?.items ?? []
-  const supervisors = supData?.items ?? []
-  const depts = deptsData?.items ?? []
-  const unread = notifData?.unreadCount ?? 0
-  const pendingProposals = sortWaitingFirst(proposalsData?.items ?? [])
-
-  const stats = [
-    { label: 'Total users', value: students.length + faculty.length + supervisors.length + 1, icon: Users, color: 'text-info', bg: 'bg-info/10' },
-    { label: 'Faculties', value: depts.length, icon: Building2, color: 'text-primary', bg: 'bg-primary/10' },
-    { label: 'Students', value: students.length, icon: Users, color: 'text-success', bg: 'bg-success/10' },
-    { label: 'Proposals waiting for supervisors', value: pendingProposals.length, icon: ClipboardList, color: 'text-warning', bg: 'bg-warning/10' },
-  ]
-
-  return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 lg:py-12">
-      {/* Header */}
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-        <div className="flex items-center gap-2 text-xs text-muted-foreground mb-3">
-          <ShieldCheck className="h-3.5 w-3.5 text-destructive" />
-          <span>Admin panel</span><span>·</span><span>Restricted access</span>
-        </div>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="saas-page-title">Campus Administration</h1>
-            <p className="mt-2 text-muted-foreground max-w-2xl">
-              Manage users, faculties, content, supervisor assignments, and platform settings across all of RUPP.
-            </p>
-          </div>
-          <Badge className="bg-destructive/15 text-destructive">
-            <ShieldCheck className="h-3 w-3 mr-1" /> Administrator · {user?.name}
-          </Badge>
-        </div>
-      </motion.div>
-
-      {/* Stats */}
-      <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {stats.map((s, i) => (
-          <motion.div
-            key={s.label}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.05 }}
-          >
-            <Card>
-              <CardContent className="p-5 flex items-center gap-3">
-                <div className={'h-11 w-11 rounded-xl grid place-items-center ' + s.bg}>
-                  <s.icon className={'h-5 w-5 ' + s.color} />
-                </div>
-                <div>
-                  <AnimatedCounter value={s.value} className="text-2xl font-bold" />
-                  <div className="text-xs text-muted-foreground">{s.label}</div>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-        ))}
-      </div>
-
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-8">
-        <TabsList>
-          <TabsTrigger value="users"><Users className="h-3.5 w-3.5 mr-1.5" /> Users</TabsTrigger>
-          <TabsTrigger value="supervisors"><UserCog className="h-3.5 w-3.5 mr-1.5" /> Supervisors</TabsTrigger>
-          <TabsTrigger value="proposals"><ClipboardList className="h-3.5 w-3.5 mr-1.5" /> Proposals</TabsTrigger>
-          <TabsTrigger value="faculties"><Building2 className="h-3.5 w-3.5 mr-1.5" /> Faculties</TabsTrigger>
-          <TabsTrigger value="content"><FileText className="h-3.5 w-3.5 mr-1.5" /> Content</TabsTrigger>
-          <TabsTrigger value="system"><Server className="h-3.5 w-3.5 mr-1.5" /> System</TabsTrigger>
-        </TabsList>
-
-        {/* Users tab */}
-        <TabsContent value="users" className="mt-6 space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center justify-between">
-                <span>Registered users</span>
-                <Button size="sm" onClick={() => setAddUserOpen(true)}><UserCog className="h-3.5 w-3.5 mr-1" /> Add user</Button>
-              </CardTitle>
-              <CardDescription>All students, faculty, and staff with platform access.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                {faculty.slice(0, 8).map((u) => (
-                  <UserRow key={u.id} user={u} onProfile={() => navigate('student-profile', { id: u.id })} />
-                ))}
-                {students.slice(0, 8).map((u) => (
-                  <UserRow key={u.id} user={u} onProfile={() => navigate('student-profile', { id: u.id })} />
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* Supervisors tab (formerly the Coordinator role's "Assign Supervisors") */}
-        <TabsContent value="supervisors" className="mt-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Assign supervisors</CardTitle>
-              <CardDescription>Set or change each student&apos;s assigned supervisor.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {students.length === 0 && (
-                <EmptyState title="No students yet" description="Students will appear here once registered." icon={<Users className="h-16 w-16" />} />
-              )}
-              {students.map((s) => (
-                <AssignSupervisorRow key={s.id} student={s} supervisors={supervisors} onAssigned={refetchStudents} />
-              ))}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* Proposals tab: read-only, plus reminders. Only supervisors decide. */}
-        <TabsContent value="proposals" className="mt-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Proposals waiting for a supervisor</CardTitle>
-              <CardDescription>Supervisors approve proposals. You can see them and send reminders.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {pendingProposals.length === 0 ? (
-                <EmptyState title="Nothing is waiting" description="Supervisors have decided on every proposal." icon={<ClipboardList className="h-16 w-16" />} />
-              ) : (
-                pendingProposals.map((p) => (
-                  <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg border border-border/60">
-                    <button className="min-w-0 basis-48 flex-1 text-left hover:underline" onClick={() => navigate('proposal-detail', { id: p.id })}>
-                      <div className="font-medium text-sm truncate">{p.title}</div>
-                      <div className="text-xs text-muted-foreground">{p.studentName} · supervisor {p.supervisorName || 'not assigned'}</div>
-                    </button>
-                    <Badge variant="outline" className="shrink-0">{waitingLabel(p)}</Badge>
-                    <ProposalReminderButton proposalId={p.id} />
-                  </div>
-                ))
-              )}
-              <Button variant="outline" className="w-full mt-2" onClick={() => navigate('proposals')}>
-                View all proposals
-              </Button>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* Faculties tab */}
-        <TabsContent value="faculties" className="mt-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center justify-between">
-                <span>Faculties & Institutes</span>
-              </CardTitle>
-              <CardDescription>All RUPP faculties and institutes on the platform.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid sm:grid-cols-2 gap-3">
-                {depts.map((d) => (
-                  <motion.button
-                    key={d.id}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    onClick={() => navigate('department-detail', { id: d.id })}
-                    className="text-left p-4 rounded-lg border border-border/60 hover:bg-muted/40 transition-colors"
-                  >
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="font-semibold text-sm">{d.name}</div>
-                      <Badge variant="outline" className="text-[10px]">{d.id}</Badge>
-                    </div>
-                    <div className="flex gap-4 text-xs text-muted-foreground">
-                      <span>{d.studentCount.toLocaleString()} students</span>
-                      <span>{d.projectCount} projects</span>
-                      <span>{d.publicationCount} papers</span>
-                    </div>
-                  </motion.button>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* Content tab */}
-        <TabsContent value="content" className="mt-6 space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center justify-between">
-                <span>Content</span>
-                <Button size="sm" onClick={() => setAddContentOpen(true)}><FileText className="h-3.5 w-3.5 mr-1" /> Create content</Button>
-              </CardTitle>
-              <CardDescription>Publish news, announcements, and other content to the hub.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button className="w-full" variant="outline" onClick={() => navigate('news')}>
-                Open content hub <FileText className="h-4 w-4 ml-1" />
-              </Button>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* System tab */}
-        <TabsContent value="system" className="mt-6 space-y-4">
-          <div className="grid sm:grid-cols-2 gap-4">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Server className="h-4 w-4" /> System health</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {[
-                  { label: 'API response time', value: 42, max: 100, unit: 'ms', good: true },
-                  { label: 'Database load', value: 28, max: 100, unit: '%', good: true },
-                  { label: 'Storage used', value: 64, max: 100, unit: '%', good: true },
-                  { label: 'Active sessions', value: 248, max: 500, unit: '', good: true },
-                ].map((m) => (
-                  <div key={m.label}>
-                    <div className="flex justify-between text-sm mb-1.5">
-                      <span>{m.label}</span>
-                      <span className="text-muted-foreground">{m.value}{m.unit}</span>
-                    </div>
-                    <Progress value={(m.value / m.max) * 100} className="h-1.5" />
-                  </div>
-                ))}
-                <div className="flex items-center gap-2 pt-2 text-sm text-success">
-                  <span className="h-2 w-2 rounded-full bg-success animate-pulse" />
-                  All systems operational
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Bell className="h-4 w-4" /> Notifications</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  <div className="flex justify-between items-center p-3 rounded-lg bg-muted/40">
-                    <span className="text-sm">Unread system notifications</span>
-                    <Badge variant="destructive">{unread}</Badge>
-                  </div>
-                  <Button variant="outline" className="w-full" onClick={() => navigate('notifications')}>
-                    View notification center
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Settings className="h-4 w-4" /> Platform settings</CardTitle>
-              <CardDescription>Manage global RUPP ProjectFlow configuration.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid sm:grid-cols-2 gap-3 text-sm">
-                {[
-                  { label: 'Default language', value: 'English + Khmer' },
-                  { label: 'SSO provider', value: 'RUPP Active Directory' },
-                  { label: 'Academic year', value: '2025–2026' },
-                  { label: 'Current semester', value: 'Semester 2' },
-                  { label: 'Maintenance window', value: 'Sun 02:00–04:00' },
-                  { label: 'Backup schedule', value: 'Daily 23:00 ICT' },
-                ].map((s) => (
-                  <div key={s.label} className="flex justify-between p-3 rounded-lg border border-border/60">
-                    <span className="text-muted-foreground">{s.label}</span>
-                    <span className="font-medium">{s.value}</span>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
-
-      <AddUserDialog
-        open={addUserOpen}
-        onOpenChange={setAddUserOpen}
-        departments={depts}
-        onCreated={() => { refetchStudents(); refetchFaculty() }}
-      />
-      <AddContentDialog
-        open={addContentOpen}
-        onOpenChange={setAddContentOpen}
-        authorName={user?.name ?? 'RUPP Administrator'}
-        onCreated={() => {}}
-      />
-    </div>
-  )
-}
-
-function UserRow({ user, onProfile }: { user: UserRow; onProfile: () => void }) {
-  const roleColors: Record<string, string> = {
-    STUDENT: 'bg-info/15 text-info',
-    FACULTY: 'bg-muted text-muted-foreground',
-    SUPERVISOR: 'bg-accent/15 text-accent-foreground',
-    ADMIN: 'bg-destructive/15 text-destructive',
-  }
-  return (
-    <div className="flex items-center gap-3 p-3 rounded-lg border border-border/60 hover:bg-muted/40 transition-colors">
-      <Avatar className="h-9 w-9">
-        <AvatarImage src={user.avatar} />
-        <AvatarFallback>{user.name[0]}</AvatarFallback>
-      </Avatar>
-      <div className="flex-1 min-w-0">
-        <div className="font-medium text-sm truncate">{user.name}</div>
-        <div className="text-xs text-muted-foreground truncate">{user.email}</div>
-      </div>
-      <Badge className={roleColors[user.role] || 'bg-muted text-muted-foreground'}>
-        {(ROLE_DISPLAY_LABELS[user.role] ?? user.role).toLowerCase()}
-      </Badge>
-      <div className="text-xs text-muted-foreground hidden sm:block w-24 text-right">
-        {user.departmentId || '—'}
-      </div>
-      <Button size="sm" variant="ghost" onClick={onProfile}>View</Button>
-    </div>
-  )
+  const tab = useAppStore((s) => s.params.tab)
+  const Screen = (typeof tab === 'string' && SCREENS[tab]) || Dashboard
+  return <Screen />
 }

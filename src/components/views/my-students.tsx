@@ -1,166 +1,84 @@
 'use client'
 
 import * as React from 'react'
-import { motion } from 'framer-motion'
-import {
-  Users, FolderKanban, Clock,
-} from 'lucide-react'
+import { format } from 'date-fns'
 import { useAppStore } from '@/lib/store'
-import { Card, CardContent } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { ProgressRing, EmptyState } from '@/components/ui-shared'
 import { useFetch } from '@/hooks/use-fetch'
-import { formatDistanceToNow } from 'date-fns'
+import { useMessagePerson } from '@/hooks/use-message-person'
+import { BlockTable, BlockTabs, Empty, Loading, PageBody, PageHeader, Person, Status } from '@/components/blocks'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { daysUntil, dueLabel } from '@/lib/dates'
+import { parseJson } from '@/lib/utils'
 
-interface Student {
-  id: string
-  name: string
-  avatar: string | null
-  title: string | null
-  departmentId: string | null
-  supervisorId: string | null
-  createdAt: string
-}
+interface Student { id: string; name: string; avatar: string | null; role: string }
+interface Project { id: string; title: string; status: string; deadline: string; teamType: string; teamMembers: string | null }
 
-interface Project {
-  id: string
-  title: string
-  status: string
-  progress: number
-  supervisorId: string | null
-  teamMembers: string
-}
+type Filter = 'all' | 'late' | 'ontime'
 
 export function MyStudentsView() {
   const { user, navigate } = useAppStore()
+  const { messagePerson, opening } = useMessagePerson()
+  const [filter, setFilter] = React.useState<Filter>('all')
+  const [q, setQ] = React.useState('')
 
-  // Fetch students where supervisorId === current user
-  const { data: stuData, loading } = useFetch<{ items: Student[] }>(
-    user ? `/api/users?supervisorId=${user.id}` : null
-  )
-  const students = stuData?.items ?? []
+  const { data: students, loading: loadingStudents } = useFetch<{ items: Student[] }>(user ? `/api/users?role=STUDENT&supervisorId=${user.id}&limit=100` : null)
+  const { data: projects, loading: loadingProjects } = useFetch<{ items: Project[] }>('/api/projects?mine=true&limit=100')
+  const loading = loadingStudents || loadingProjects
 
-  // Fetch all projects to match against students
-  const { data: projData } = useFetch<{ items: Project[] }>('/api/projects?limit=50')
-  const allProjects = projData?.items ?? []
-
-  // For each student, find their project (by team member name match)
-  const studentsWithProjects = students.map((s) => {
-    const project = allProjects.find((p) => {
-      try {
-        const members = JSON.parse(p.teamMembers || '[]') as Array<{ name?: string }>
-        return members.some((m) => m.name === s.name)
-      } catch {
-        return false
-      }
-    })
-    return {
-      ...s,
-      project: project?.title || 'No active project',
-      projectId: project?.id,
-      progress: project?.progress || 0,
-      status: project?.status || 'IN_PROGRESS',
-      lastActive: s.createdAt,
-      reportsDue: 0, // Could query submissions for this
-    }
+  const rows = (students?.items ?? []).map((s) => {
+    const project = projects?.items.find((p) => parseJson<{ name?: string }[]>(p.teamMembers, []).some((m) => m.name === s.name))
+    const late = !!project && project.status !== 'COMPLETED' && daysUntil(project.deadline) < 0
+    return { ...s, project, late, size: parseJson<unknown[]>(project?.teamMembers, []).length }
   })
-
-  const totalStudents = studentsWithProjects.length
-  const activeProjects = studentsWithProjects.filter((s) => s.status === 'IN_PROGRESS').length
-  const reportsDue = studentsWithProjects.reduce((sum, s) => sum + s.reportsDue, 0)
-  const completed = studentsWithProjects.filter((s) => s.status === 'COMPLETED').length
+  const late = rows.filter((r) => r.late)
+  const onTime = rows.filter((r) => r.project && !r.late)
+  const shown = (filter === 'late' ? late : filter === 'ontime' ? onTime : rows).filter((r) => r.name.toLowerCase().includes(q.trim().toLowerCase()))
+  const projectCount = new Set(rows.flatMap((r) => (r.project ? [r.project.id] : []))).size
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 lg:py-12">
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-        <div className="flex items-center gap-2 text-xs text-muted-foreground mb-3">
-          <Users className="h-3.5 w-3.5 text-accent" />
-          <span>Supervisor workspace</span>
+    <>
+      <PageHeader
+        title="Assigned students"
+        subtitle={loading ? undefined : `${rows.length} ${rows.length === 1 ? 'student' : 'students'} in ${projectCount} ${projectCount === 1 ? 'project' : 'projects'}`}
+      />
+      <PageBody>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <BlockTabs
+            label="Which students"
+            value={filter}
+            onChange={setFilter}
+            options={[{ value: 'all', label: 'All', count: rows.length }, { value: 'late', label: 'Late', count: late.length }, { value: 'ontime', label: 'On time', count: onTime.length }]}
+          />
+          <Input aria-label="Find a student" placeholder="Find a student" value={q} onChange={(e) => setQ(e.target.value)} className="w-full md:w-[320px]" />
         </div>
-        <h1 className="saas-page-title">My Students</h1>
-        <p className="mt-2 text-muted-foreground max-w-2xl">
-          Students you are currently supervising. Track their project progress, review reports, and schedule meetings.
-        </p>
-      </motion.div>
-
-      {/* Stats */}
-      <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Card><CardContent className="p-4"><div className="text-2xl font-bold">{totalStudents}</div><div className="text-xs text-muted-foreground">Students</div></CardContent></Card>
-        <Card><CardContent className="p-4"><div className="text-2xl font-bold text-info">{activeProjects}</div><div className="text-xs text-muted-foreground">Active projects</div></CardContent></Card>
-        <Card><CardContent className="p-4"><div className="text-2xl font-bold text-warning">{reportsDue}</div><div className="text-xs text-muted-foreground">Reports due</div></CardContent></Card>
-        <Card><CardContent className="p-4"><div className="text-2xl font-bold text-success">{completed}</div><div className="text-xs text-muted-foreground">Completed</div></CardContent></Card>
-      </div>
-
-      {/* Student list */}
-      <div className="mt-8 grid sm:grid-cols-2 gap-4">
-        {loading && Array.from({ length: 4 }).map((_, i) => (
-          <Card key={i}><CardContent className="p-5"><div className="h-32 animate-shimmer rounded" /></CardContent></Card>
-        ))}
-
-        {!loading && studentsWithProjects.length === 0 && (
-          <div className="sm:col-span-2">
-            <EmptyState
-              title="No supervised students yet"
-              description="You don't have any students assigned to you yet. Students will appear here once they are assigned to your supervision."
-              icon={<Users className="h-16 w-16" />}
-            />
-          </div>
+        {loading ? <Loading rows={5} /> : shown.length === 0 ? (
+          <Empty
+            title={rows.length === 0 ? 'No students yet' : 'No student found'}
+            description={rows.length === 0 ? 'Students appear here when they are assigned to you.' : 'Try another name or choose All.'}
+          />
+        ) : (
+          <BlockTable
+            columns={[{ label: 'Student', width: '1.4fr' }, { label: 'Project', width: '1.8fr' }, { label: 'Works', width: '110px' }, { label: 'Deadline', width: '120px' }, { label: 'Status', width: '150px' }, { label: '', width: '120px' }]}
+            rows={shown.map((r) => ({
+              key: r.id,
+              cells: [
+                <Person key="n" name={r.name} avatar={r.avatar} onClick={() => navigate('student-profile', { id: r.id })} />,
+                r.project
+                  ? <button key="p" className="text-left hover:underline" onClick={() => navigate('project-detail', { id: r.project!.id })}>{r.project.title}</button>
+                  : 'No project yet',
+                r.project ? (r.project.teamType === 'TEAM' ? `Team of ${r.size}` : 'Solo') : '',
+                r.project ? format(new Date(r.project.deadline), 'EEE d MMM') : '',
+                !r.project ? <Status key="s" tone="draft">Not started</Status>
+                  : r.project.status === 'COMPLETED' ? <Status key="s" tone="good">Finished</Status>
+                    : r.late ? <Status key="s" tone="action">{dueLabel(r.project.deadline)}</Status>
+                      : <Status key="s" tone="good">On time</Status>,
+                <Button key="m" size="sm" variant="outline" disabled={opening} onClick={() => messagePerson(r)}>Message</Button>,
+              ],
+            }))}
+          />
         )}
-
-        {studentsWithProjects.map((s, i) => (
-          <motion.div
-            key={s.id}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.04 }}
-          >
-            <Card className="hover:shadow-md transition-shadow h-full">
-              <CardContent className="p-5">
-                <div className="flex items-start gap-3 mb-3">
-                  <Avatar className="h-12 w-12 shrink-0">
-                    <AvatarImage src={s.avatar || undefined} />
-                    <AvatarFallback>{s.name[0]}</AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-semibold truncate">{s.name}</h3>
-                      {s.reportsDue > 0 && (
-                        <Badge className="bg-warning/15 text-warning text-[9px] h-4">{s.reportsDue} report{s.reportsDue > 1 ? 's' : ''} due</Badge>
-                      )}
-                    </div>
-                    <div className="text-xs text-muted-foreground">{s.title || 'Student'}{s.departmentId ? `, ${s.departmentId.toUpperCase()}` : ''}</div>
-                  </div>
-                  <ProgressRing value={s.progress} size={40} stroke={3} />
-                </div>
-
-                <div className="text-sm font-medium mb-1">{s.project}</div>
-                <div className="flex items-center gap-3 text-xs text-muted-foreground mb-3">
-                  <span className="flex items-center gap-1">
-                    <Clock className="h-3 w-3" /> Joined {formatDistanceToNow(new Date(s.lastActive), { addSuffix: true })}
-                  </span>
-                </div>
-
-                {/* Supervisor-only actions */}
-                <div className="flex flex-wrap gap-2 pt-3 border-t border-border/40">
-                  <Button size="sm" variant="outline" onClick={() => navigate('student-profile', { id: s.id })}>
-                    View profile
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={() => navigate('review-queue')}>
-                    <FolderKanban className="h-3.5 w-3.5 mr-1" /> Review
-                  </Button>
-                  {s.projectId && (
-                    <Button size="sm" variant="ghost" onClick={() => navigate('project-detail', { id: s.projectId })}>
-                      <FolderKanban className="h-3.5 w-3.5 mr-1" /> Project
-                    </Button>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-        ))}
-      </div>
-    </div>
+      </PageBody>
+    </>
   )
 }

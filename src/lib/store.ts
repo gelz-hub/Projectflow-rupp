@@ -92,30 +92,11 @@ interface AppState {
   // mobile sidebar
   sidebarOpen: boolean
   setSidebarOpen: (open: boolean) => void
-  // theme (kept in sync with next-themes via separate hook, here just for UI)
-  theme: 'light' | 'dark' | 'system'
-  setTheme: (t: 'light' | 'dark' | 'system') => void
-  // dashboard widget visibility & order (personalisation)
-  widgets: string[]
-  setWidgets: (w: string[]) => void
-  hiddenWidgets: string[]
-  toggleWidget: (id: string) => void
-  resetWidgets: () => void
   // favourites bar
   favourites: string[]
   toggleFavourite: (id: string) => void
 }
 
-const DEFAULT_WIDGETS = [
-  'weather',
-  'quote',
-  'upcoming-event',
-  'deadline-countdown',
-  'latest-news',
-  'recent-files',
-  'todays-meetings',
-  'academic-calendar',
-]
 
 export const useAppStore = create<AppState>()(
   persist(
@@ -177,21 +158,7 @@ export const useAppStore = create<AppState>()(
       setNotifPanelOpen: (open) => set({ notifPanelOpen: open }),
       sidebarOpen: false,
       setSidebarOpen: (open) => set({ sidebarOpen: open }),
-      theme: 'system',
-      setTheme: (t) => set({ theme: t }),
-      widgets: DEFAULT_WIDGETS,
-      setWidgets: (w) => set({ widgets: w }),
-      hiddenWidgets: [],
-      toggleWidget: (id) => {
-        const hidden = get().hiddenWidgets
-        set({
-          hiddenWidgets: hidden.includes(id)
-            ? hidden.filter((x) => x !== id)
-            : [...hidden, id],
-        })
-      },
-      resetWidgets: () => set({ widgets: DEFAULT_WIDGETS, hiddenWidgets: [] }),
-      favourites: ['dashboard', 'projects', 'news', 'analytics'],
+      favourites: [],
       toggleFavourite: (id) => {
         const favs = get().favourites
         set({
@@ -203,10 +170,15 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: 'rupp-projectflow-store',
+      version: 1,
+      // Favourites used to start with four menu items nobody had picked. Clear
+      // that untouched default and keep any list the person changed.
+      migrate: (saved) => {
+        const state = saved as Partial<AppState>
+        if (state.favourites?.join() === 'dashboard,projects,news,analytics') state.favourites = []
+        return state as AppState
+      },
       partialize: (s) => ({
-        theme: s.theme,
-        widgets: s.widgets,
-        hiddenWidgets: s.hiddenWidgets,
         favourites: s.favourites,
         user: s.user,
       }),

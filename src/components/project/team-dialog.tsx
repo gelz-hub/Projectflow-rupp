@@ -2,7 +2,6 @@
 
 import * as React from 'react'
 import { toast } from 'sonner'
-import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { TeamSetupFields, teamPayload, type TeamDraft } from '@/components/project/team-setup-fields'
@@ -47,7 +46,7 @@ export function TeamDialog({
 
   return (
     <Dialog open={open} onOpenChange={(v) => !saving && onOpenChange(v)}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Team and scoring</DialogTitle>
           <DialogDescription>Only you, the supervisor, can change this.</DialogDescription>
@@ -56,7 +55,7 @@ export function TeamDialog({
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>Cancel</Button>
           <Button onClick={save} disabled={saving}>
-            {saving && <Loader2 className="size-4 animate-spin" />} Save team
+            {saving ? 'Saving…' : 'Save team'}
           </Button>
         </DialogFooter>
       </DialogContent>

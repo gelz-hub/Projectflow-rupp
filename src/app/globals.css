@@ -3,843 +3,512 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* ================================================================== */
+/* BLOCKS DESIGN SYSTEM                                               */
+/* Black, green and white. Square corners, thick frames, no shadows.  */
+/* 6px frame on cards, 3px on controls and dividers.                  */
+/* Text on green is always black.                                     */
+/* ================================================================== */
+
 @theme inline {
+  --font-sans: var(--font-archivo);
+  --font-mono: var(--font-archivo);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
   --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
   --color-info: var(--info);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --color-info-foreground: var(--info-foreground);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Text takes the color of the block it sits on: black on white and
+     green, white on black. Green is a fill, never a text color. */
+  --text-color-primary: inherit;
+  --text-color-muted-foreground: inherit;
+  --text-color-accent: inherit;
+  --text-color-success: inherit;
+  --text-color-warning: inherit;
+  --text-color-info: inherit;
+  --text-color-destructive: inherit;
+
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+
+  --shadow-2xs: 0 0 #0000;
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
+  --shadow-md: 0 0 #0000;
+  --shadow-lg: 0 0 #0000;
+  --shadow-xl: 0 0 #0000;
+  --shadow-2xl: 0 0 #0000;
+
+  /* Type scale. Nothing on screen is smaller than 15px. */
+  --text-xs: 15px;
+  --text-xs--line-height: 1.4;
+  --text-sm: 15px;
+  --text-sm--line-height: 1.45;
+  --text-base: 17px;
+  --text-base--line-height: 1.5;
+  --text-lg: 20px;
+  --text-lg--line-height: 1.25;
+  --text-xl: 21px;
+  --text-xl--line-height: 1.4;
+  --text-2xl: 26px;
+  --text-2xl--line-height: 1.15;
+  --text-3xl: 38px;
+  --text-3xl--line-height: 1.08;
+  --text-4xl: 38px;
+  --text-4xl--line-height: 1.08;
+  --text-5xl: 56px;
+  --text-5xl--line-height: 1.04;
+}
+
+@theme {
+  --default-border-width: 3px;
+}
+
+/* Older screens still name Tailwind palette colors. Until each one is
+   rebuilt, every palette color resolves to the three brand colors. */
+@theme inline {
+  --color-amber-300: #111111;
+  --background-color-amber-300: #4cc47a;
+  --color-amber-400: #111111;
+  --background-color-amber-400: #4cc47a;
+  --color-amber-500: #111111;
+  --background-color-amber-500: #4cc47a;
+  --color-amber-600: #111111;
+  --background-color-amber-600: #4cc47a;
+  --color-amber-700: #111111;
+  --background-color-amber-700: #4cc47a;
+  --color-amber-800: #111111;
+  --background-color-amber-800: #4cc47a;
+  --color-amber-900: #111111;
+  --background-color-amber-900: #4cc47a;
+  --color-amber-50: #111111;
+  --background-color-amber-50: #ffffff;
+  --color-amber-100: #111111;
+  --background-color-amber-100: #ffffff;
+  --color-amber-200: #111111;
+  --background-color-amber-200: #ffffff;
+  --color-rose-300: #111111;
+  --background-color-rose-300: #4cc47a;
+  --color-rose-400: #111111;
+  --background-color-rose-400: #4cc47a;
+  --color-rose-500: #111111;
+  --background-color-rose-500: #4cc47a;
+  --color-rose-600: #111111;
+  --background-color-rose-600: #4cc47a;
+  --color-rose-700: #111111;
+  --background-color-rose-700: #4cc47a;
+  --color-rose-800: #111111;
+  --background-color-rose-800: #4cc47a;
+  --color-rose-900: #111111;
+  --background-color-rose-900: #4cc47a;
+  --color-rose-50: #111111;
+  --background-color-rose-50: #ffffff;
+  --color-rose-100: #111111;
+  --background-color-rose-100: #ffffff;
+  --color-rose-200: #111111;
+  --background-color-rose-200: #ffffff;
+  --color-emerald-300: #111111;
+  --background-color-emerald-300: #4cc47a;
+  --color-emerald-400: #111111;
+  --background-color-emerald-400: #4cc47a;
+  --color-emerald-500: #111111;
+  --background-color-emerald-500: #4cc47a;
+  --color-emerald-600: #111111;
+  --background-color-emerald-600: #4cc47a;
+  --color-emerald-700: #111111;
+  --background-color-emerald-700: #4cc47a;
+  --color-emerald-800: #111111;
+  --background-color-emerald-800: #4cc47a;
+  --color-emerald-900: #111111;
+  --background-color-emerald-900: #4cc47a;
+  --color-emerald-50: #111111;
+  --background-color-emerald-50: #ffffff;
+  --color-emerald-100: #111111;
+  --background-color-emerald-100: #ffffff;
+  --color-emerald-200: #111111;
+  --background-color-emerald-200: #ffffff;
+  --color-pink-300: #111111;
+  --background-color-pink-300: #4cc47a;
+  --color-pink-400: #111111;
+  --background-color-pink-400: #4cc47a;
+  --color-pink-500: #111111;
+  --background-color-pink-500: #4cc47a;
+  --color-pink-600: #111111;
+  --background-color-pink-600: #4cc47a;
+  --color-pink-700: #111111;
+  --background-color-pink-700: #4cc47a;
+  --color-pink-800: #111111;
+  --background-color-pink-800: #4cc47a;
+  --color-pink-900: #111111;
+  --background-color-pink-900: #4cc47a;
+  --color-pink-50: #111111;
+  --background-color-pink-50: #ffffff;
+  --color-pink-100: #111111;
+  --background-color-pink-100: #ffffff;
+  --color-pink-200: #111111;
+  --background-color-pink-200: #ffffff;
+  --color-orange-300: #111111;
+  --background-color-orange-300: #4cc47a;
+  --color-orange-400: #111111;
+  --background-color-orange-400: #4cc47a;
+  --color-orange-500: #111111;
+  --background-color-orange-500: #4cc47a;
+  --color-orange-600: #111111;
+  --background-color-orange-600: #4cc47a;
+  --color-orange-700: #111111;
+  --background-color-orange-700: #4cc47a;
+  --color-orange-800: #111111;
+  --background-color-orange-800: #4cc47a;
+  --color-orange-900: #111111;
+  --background-color-orange-900: #4cc47a;
+  --color-orange-50: #111111;
+  --background-color-orange-50: #ffffff;
+  --color-orange-100: #111111;
+  --background-color-orange-100: #ffffff;
+  --color-orange-200: #111111;
+  --background-color-orange-200: #ffffff;
+  --color-cyan-300: #111111;
+  --background-color-cyan-300: #4cc47a;
+  --color-cyan-400: #111111;
+  --background-color-cyan-400: #4cc47a;
+  --color-cyan-500: #111111;
+  --background-color-cyan-500: #4cc47a;
+  --color-cyan-600: #111111;
+  --background-color-cyan-600: #4cc47a;
+  --color-cyan-700: #111111;
+  --background-color-cyan-700: #4cc47a;
+  --color-cyan-800: #111111;
+  --background-color-cyan-800: #4cc47a;
+  --color-cyan-900: #111111;
+  --background-color-cyan-900: #4cc47a;
+  --color-cyan-50: #111111;
+  --background-color-cyan-50: #ffffff;
+  --color-cyan-100: #111111;
+  --background-color-cyan-100: #ffffff;
+  --color-cyan-200: #111111;
+  --background-color-cyan-200: #ffffff;
+  --color-slate-300: #111111;
+  --background-color-slate-300: #4cc47a;
+  --color-slate-400: #111111;
+  --background-color-slate-400: #4cc47a;
+  --color-slate-500: #111111;
+  --background-color-slate-500: #4cc47a;
+  --color-slate-600: #111111;
+  --background-color-slate-600: #4cc47a;
+  --color-slate-700: #111111;
+  --background-color-slate-700: #4cc47a;
+  --color-slate-800: #111111;
+  --background-color-slate-800: #4cc47a;
+  --color-slate-900: #111111;
+  --background-color-slate-900: #4cc47a;
+  --color-slate-50: #111111;
+  --background-color-slate-50: #ffffff;
+  --color-slate-100: #111111;
+  --background-color-slate-100: #ffffff;
+  --color-slate-200: #111111;
+  --background-color-slate-200: #ffffff;
+  --color-violet-300: #111111;
+  --background-color-violet-300: #4cc47a;
+  --color-violet-400: #111111;
+  --background-color-violet-400: #4cc47a;
+  --color-violet-500: #111111;
+  --background-color-violet-500: #4cc47a;
+  --color-violet-600: #111111;
+  --background-color-violet-600: #4cc47a;
+  --color-violet-700: #111111;
+  --background-color-violet-700: #4cc47a;
+  --color-violet-800: #111111;
+  --background-color-violet-800: #4cc47a;
+  --color-violet-900: #111111;
+  --background-color-violet-900: #4cc47a;
+  --color-violet-50: #111111;
+  --background-color-violet-50: #ffffff;
+  --color-violet-100: #111111;
+  --background-color-violet-100: #ffffff;
+  --color-violet-200: #111111;
+  --background-color-violet-200: #ffffff;
+  --color-lime-300: #111111;
+  --background-color-lime-300: #4cc47a;
+  --color-lime-400: #111111;
+  --background-color-lime-400: #4cc47a;
+  --color-lime-500: #111111;
+  --background-color-lime-500: #4cc47a;
+  --color-lime-600: #111111;
+  --background-color-lime-600: #4cc47a;
+  --color-lime-700: #111111;
+  --background-color-lime-700: #4cc47a;
+  --color-lime-800: #111111;
+  --background-color-lime-800: #4cc47a;
+  --color-lime-900: #111111;
+  --background-color-lime-900: #4cc47a;
+  --color-lime-50: #111111;
+  --background-color-lime-50: #ffffff;
+  --color-lime-100: #111111;
+  --background-color-lime-100: #ffffff;
+  --color-lime-200: #111111;
+  --background-color-lime-200: #ffffff;
+  --color-fuchsia-300: #111111;
+  --background-color-fuchsia-300: #4cc47a;
+  --color-fuchsia-400: #111111;
+  --background-color-fuchsia-400: #4cc47a;
+  --color-fuchsia-500: #111111;
+  --background-color-fuchsia-500: #4cc47a;
+  --color-fuchsia-600: #111111;
+  --background-color-fuchsia-600: #4cc47a;
+  --color-fuchsia-700: #111111;
+  --background-color-fuchsia-700: #4cc47a;
+  --color-fuchsia-800: #111111;
+  --background-color-fuchsia-800: #4cc47a;
+  --color-fuchsia-900: #111111;
+  --background-color-fuchsia-900: #4cc47a;
+  --color-fuchsia-50: #111111;
+  --background-color-fuchsia-50: #ffffff;
+  --color-fuchsia-100: #111111;
+  --background-color-fuchsia-100: #ffffff;
+  --color-fuchsia-200: #111111;
+  --background-color-fuchsia-200: #ffffff;
 }
 
 :root {
-  --radius: 0.75rem;
-  /* Light theme — warm white canvas with emerald primary + warm amber accent */
-  --background: oklch(0.99 0.005 95);
-  --foreground: oklch(0.18 0.01 240);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0.01 240);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.18 0.01 240);
-  --primary: oklch(0.55 0.13 165);          /* emerald-700 */
-  --primary-foreground: oklch(0.99 0.01 95);
-  --secondary: oklch(0.96 0.01 140);
-  --secondary-foreground: oklch(0.25 0.02 165);
-  --muted: oklch(0.96 0.005 120);
-  --muted-foreground: oklch(0.5 0.01 240);
-  --accent: oklch(0.72 0.14 70);            /* warm amber-500 */
-  --accent-foreground: oklch(0.2 0.04 70);
-  --destructive: oklch(0.58 0.22 27);
-  --border: oklch(0.92 0.005 120);
-  --input: oklch(0.92 0.005 120);
-  --ring: oklch(0.55 0.13 165);
-  --success: oklch(0.6 0.13 155);
-  --warning: oklch(0.72 0.14 70);
-  --info: oklch(0.6 0.1 220);
-  --chart-1: oklch(0.55 0.13 165);
-  --chart-2: oklch(0.72 0.14 70);
-  --chart-3: oklch(0.6 0.18 305);
-  --chart-4: oklch(0.65 0.13 220);
-  --chart-5: oklch(0.7 0.18 25);
-  --sidebar: oklch(0.985 0.005 95);
-  --sidebar-foreground: oklch(0.18 0.01 240);
-  --sidebar-primary: oklch(0.55 0.13 165);
-  --sidebar-primary-foreground: oklch(0.99 0.01 95);
-  --sidebar-accent: oklch(0.95 0.01 140);
-  --sidebar-accent-foreground: oklch(0.25 0.02 165);
-  --sidebar-border: oklch(0.92 0.005 120);
-  --sidebar-ring: oklch(0.55 0.13 165);
-}
-
-.dark {
-  --background: oklch(0.16 0.01 240);
-  --foreground: oklch(0.97 0.005 95);
-  --card: oklch(0.21 0.012 240);
-  --card-foreground: oklch(0.97 0.005 95);
-  --popover: oklch(0.21 0.012 240);
-  --popover-foreground: oklch(0.97 0.005 95);
-  --primary: oklch(0.7 0.14 165);            /* emerald-400 in dark */
-  --primary-foreground: oklch(0.16 0.02 165);
-  --secondary: oklch(0.27 0.015 240);
-  --secondary-foreground: oklch(0.97 0.005 95);
-  --muted: oklch(0.24 0.01 240);
-  --muted-foreground: oklch(0.7 0.012 240);
-  --accent: oklch(0.78 0.14 70);
-  --accent-foreground: oklch(0.2 0.04 70);
-  --destructive: oklch(0.65 0.2 22);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 12%);
-  --ring: oklch(0.7 0.14 165);
-  --success: oklch(0.7 0.13 155);
-  --warning: oklch(0.78 0.14 70);
-  --info: oklch(0.7 0.1 220);
-  --chart-1: oklch(0.7 0.14 165);
-  --chart-2: oklch(0.78 0.14 70);
-  --chart-3: oklch(0.7 0.18 305);
-  --chart-4: oklch(0.7 0.13 220);
-  --chart-5: oklch(0.72 0.18 25);
-  --sidebar: oklch(0.19 0.012 240);
-  --sidebar-foreground: oklch(0.97 0.005 95);
-  --sidebar-primary: oklch(0.7 0.14 165);
-  --sidebar-primary-foreground: oklch(0.16 0.02 165);
-  --sidebar-accent: oklch(0.27 0.015 240);
-  --sidebar-accent-foreground: oklch(0.97 0.005 95);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.7 0.14 165);
+  --radius: 0px;
+  --background: #ffffff;
+  --foreground: #111111;
+  --card: #ffffff;
+  --card-foreground: #111111;
+  --popover: #ffffff;
+  --popover-foreground: #111111;
+  --primary: #111111;
+  --primary-foreground: #ffffff;
+  --secondary: #ffffff;
+  --secondary-foreground: #111111;
+  --muted: #ffffff;
+  --muted-foreground: #111111;
+  --accent: #4cc47a;
+  --accent-foreground: #111111;
+  --destructive: #111111;
+  --destructive-foreground: #ffffff;
+  --border: #111111;
+  --input: #111111;
+  --ring: #111111;
+  --success: #4cc47a;
+  --success-foreground: #111111;
+  --warning: #111111;
+  --warning-foreground: #ffffff;
+  --info: #111111;
+  --info-foreground: #ffffff;
+  --chart-1: #4cc47a;
+  --chart-2: #111111;
+  --chart-3: #ffffff;
+  --chart-4: #4cc47a;
+  --chart-5: #111111;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #111111;
+  --sidebar-primary: #111111;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #111111;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #111111;
+  --sidebar-ring: #111111;
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
   }
   body {
     @apply bg-background text-foreground;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    font-family: var(--font-archivo), Arial, sans-serif;
+    font-size: 17px;
+    line-height: 1.5;
+    font-stretch: 100%;
+  }
+  h1, h2 {
+    font-stretch: 125%;
+    font-weight: 800;
+  }
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid #111111;
+    outline-offset: 3px;
   }
   ::selection {
-    background: oklch(0.55 0.13 165 / 0.25);
+    background: #4cc47a;
+    color: #111111;
   }
 }
 
-/* ====== Custom scrollbar ====== */
-.scrollbar-thin::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+/* ====== Type styles ====== */
+@utility display {
+  font-stretch: 125%;
+  font-weight: 800;
 }
-.scrollbar-thin::-webkit-scrollbar-track {
-  background: transparent;
+@utility display-l {
+  font-stretch: 125%;
+  font-weight: 800;
+  font-size: clamp(34px, 5vw, 56px);
+  line-height: 1.04;
+  letter-spacing: -0.01em;
 }
-.scrollbar-thin::-webkit-scrollbar-thumb {
-  background: var(--muted-foreground);
-  border-radius: 8px;
-  opacity: 0.3;
+@utility display-m {
+  font-stretch: 125%;
+  font-weight: 800;
+  font-size: clamp(28px, 3.4vw, 38px);
+  line-height: 1.08;
 }
-.scrollbar-thin::-webkit-scrollbar-thumb:hover {
-  background: var(--muted-foreground);
-  opacity: 0.5;
+@utility display-s {
+  font-stretch: 125%;
+  font-weight: 800;
+  font-size: clamp(22px, 2.4vw, 26px);
+  line-height: 1.15;
 }
-
-/* ====== Glassmorphism utility ====== */
-.glass {
-  background: color-mix(in oklch, var(--background) 70%, transparent);
-  backdrop-filter: blur(12px) saturate(180%);
-  -webkit-backdrop-filter: blur(12px) saturate(180%);
+@utility display-xs {
+  font-stretch: 125%;
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 1.2;
 }
-.glass-card {
-  background: color-mix(in oklch, var(--card) 75%, transparent);
-  backdrop-filter: blur(10px) saturate(160%);
-  -webkit-backdrop-filter: blur(10px) saturate(160%);
+@utility number-l {
+  font-stretch: 125%;
+  font-weight: 900;
+  font-size: clamp(44px, 5vw, 64px);
+  line-height: 1;
+  letter-spacing: -0.02em;
 }
-
-/* ====== Liquid Glass (Apple-inspired) ======
-   Frosted, translucent surface with specular highlight on top edge,
-   soft inner glow, and subtle outer glow. Use on nav, cards, dialogs,
-   floating panels, and CTAs over imagery. */
-.liquid-glass {
-  position: relative;
-  background:
-    linear-gradient(135deg,
-      color-mix(in oklch, var(--card) 55%, transparent) 0%,
-      color-mix(in oklch, var(--card) 30%, transparent) 100%);
-  backdrop-filter: blur(20px) saturate(180%) brightness(1.08);
-  -webkit-backdrop-filter: blur(20px) saturate(180%) brightness(1.08);
-  border: 1px solid color-mix(in oklch, var(--foreground) 12%, transparent);
-  box-shadow:
-    inset 0 1px 1px 0 color-mix(in oklch, white 35%, transparent),
-    inset 0 -1px 1px 0 color-mix(in oklch, var(--foreground) 6%, transparent),
-    0 8px 32px -8px color-mix(in oklch, var(--foreground) 18%, transparent);
+@utility number-date {
+  font-stretch: 125%;
+  font-weight: 900;
+  font-size: clamp(96px, 12vw, 160px);
+  line-height: 1;
+  letter-spacing: -0.04em;
 }
-.liquid-glass::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(135deg,
-    color-mix(in oklch, white 40%, transparent) 0%,
-    transparent 35%,
-    transparent 65%,
-    color-mix(in oklch, white 15%, transparent) 100%);
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-  opacity: 0.7;
+@utility body-l {
+  font-size: clamp(18px, 1.8vw, 21px);
+  font-weight: 500;
+  line-height: 1.4;
+}
+@utility link {
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 1.3;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-/* Stronger liquid glass — for hero panels, CTAs, modals */
-.liquid-glass-strong {
-  position: relative;
-  background:
-    linear-gradient(135deg,
-      color-mix(in oklch, var(--card) 65%, transparent) 0%,
-      color-mix(in oklch, var(--card) 40%, transparent) 100%);
-  backdrop-filter: blur(28px) saturate(200%) brightness(1.1);
-  -webkit-backdrop-filter: blur(28px) saturate(200%) brightness(1.1);
-  border: 1px solid color-mix(in oklch, var(--foreground) 14%, transparent);
-  box-shadow:
-    inset 0 1.5px 1.5px 0 color-mix(in oklch, white 45%, transparent),
-    inset 0 -1px 1.5px 0 color-mix(in oklch, var(--foreground) 8%, transparent),
-    0 20px 60px -15px color-mix(in oklch, var(--foreground) 25%, transparent);
+/* ====== Rules that hold everywhere ====== */
+*:not(.animate-spin) {
+  border-radius: 0 !important;
 }
-.liquid-glass-strong::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(135deg,
-    color-mix(in oklch, white 55%, transparent) 0%,
-    transparent 40%,
-    transparent 60%,
-    color-mix(in oklch, white 25%, transparent) 100%);
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
+[class*="border-border/"], [class*="border-input/"] {
+  border-color: #111111;
+}
+[class*="backdrop-blur"] {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-slot="card"] [data-slot="card"] {
+  border-width: 3px;
 }
 
-/* Tinted liquid glass — colored variant (primary or accent) */
-.liquid-glass-primary {
-  position: relative;
-  background:
-    linear-gradient(135deg,
-      color-mix(in oklch, var(--primary) 22%, transparent) 0%,
-      color-mix(in oklch, var(--primary) 8%, transparent) 100%);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid color-mix(in oklch, var(--primary) 30%, transparent);
-  box-shadow:
-    inset 0 1px 1px 0 color-mix(in oklch, white 30%, transparent),
-    0 8px 32px -10px color-mix(in oklch, var(--primary) 35%, transparent);
+/* ====== Bridge for screens that still use tinted status colors ====== */
+.bg-success\/10, .bg-success\/15, .bg-success\/20,
+.bg-accent\/10, .bg-accent\/15, .bg-accent\/20, .bg-accent\/50,
+.bg-primary\/10, .bg-primary\/15, .bg-primary\/20 {
+  background-color: #4cc47a;
+  color: #111111;
+}
+.bg-primary\/5, .bg-warning\/10, .bg-warning\/15, .bg-info\/10, .bg-info\/15,
+.bg-destructive\/5, .bg-destructive\/10,
+[class*="-500/15"], [class*="-500/10"] {
+  background-color: #ffffff;
+}
+.bg-destructive\/15, .bg-destructive\/20 {
+  background-color: #111111;
+  color: #ffffff;
 }
 
-/* Floating glass orb — for hero accent */
-.glass-orb {
-  background: radial-gradient(circle at 30% 30%,
-    color-mix(in oklch, white 50%, transparent) 0%,
-    color-mix(in oklch, var(--primary) 30%, transparent) 40%,
-    color-mix(in oklch, var(--primary) 10%, transparent) 100%);
-  backdrop-filter: blur(40px) saturate(200%);
-  -webkit-backdrop-filter: blur(40px) saturate(200%);
-  box-shadow:
-    inset 0 4px 8px 0 color-mix(in oklch, white 40%, transparent),
-    inset 0 -4px 8px 0 color-mix(in oklch, var(--foreground) 10%, transparent),
-    0 20px 60px -10px color-mix(in oklch, var(--primary) 40%, transparent);
-}
-
-/* Hover lift for liquid glass cards */
-.liquid-glass-hover {
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
-}
-.liquid-glass-hover:hover {
-  transform: translateY(-2px);
-  box-shadow:
-    inset 0 1px 1px 0 color-mix(in oklch, white 40%, transparent),
-    inset 0 -1px 1px 0 color-mix(in oklch, var(--foreground) 6%, transparent),
-    0 16px 40px -8px color-mix(in oklch, var(--foreground) 25%, transparent);
-}
-
-/* ====== Gradient text utility ====== */
-.text-gradient {
-  background: linear-gradient(135deg, var(--primary), var(--accent));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-}
-
-/* ====== Animated grid background ====== */
-.bg-grid {
-  background-image:
-    linear-gradient(to right, color-mix(in oklch, var(--foreground) 4%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in oklch, var(--foreground) 4%, transparent) 1px, transparent 1px);
-  background-size: 56px 56px;
-}
-.bg-dots {
-  background-image: radial-gradient(circle, color-mix(in oklch, var(--foreground) 8%, transparent) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-
-/* ====== Keyframe animations ====== */
-@keyframes shimmer {
-  0% { background-position: -1000px 0; }
-  100% { background-position: 1000px 0; }
-}
-.animate-shimmer {
-  background: linear-gradient(90deg, var(--muted) 0%, color-mix(in oklch, var(--muted) 50%, transparent) 50%, var(--muted) 100%);
-  background-size: 1000px 100%;
-  animation: shimmer 2s infinite linear;
-}
-
-@keyframes pulse-ring {
-  0% { box-shadow: 0 0 0 0 color-mix(in oklch, var(--primary) 60%, transparent); }
-  70% { box-shadow: 0 0 0 12px color-mix(in oklch, var(--primary) 0%, transparent); }
-  100% { box-shadow: 0 0 0 0 color-mix(in oklch, var(--primary) 0%, transparent); }
-}
-.pulse-ring {
-  animation: pulse-ring 2s infinite;
-}
-
-@keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-8px); }
-}
-.animate-float {
-  animation: float 4s ease-in-out infinite;
-}
-
-@keyframes gradient-pan {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-.animate-gradient {
-  background-size: 200% 200%;
-  animation: gradient-pan 6s ease infinite;
-}
-
-@keyframes fade-up {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.animate-fade-up {
-  animation: fade-up 0.5s ease-out both;
-}
-
-@keyframes scale-in {
-  from { opacity: 0; transform: scale(0.96); }
-  to { opacity: 1; transform: scale(1); }
-}
-.animate-scale-in {
-  animation: scale-in 0.3s ease-out both;
-}
-
-/* Hide scrollbar but keep scroll */
+/* ====== Scrollbars ====== */
+.scrollbar-thin::-webkit-scrollbar { width: 9px; height: 9px; }
+.scrollbar-thin::-webkit-scrollbar-track { background: #ffffff; }
+.scrollbar-thin::-webkit-scrollbar-thumb { background: #111111; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
+/* ====== Loading ====== */
+@keyframes block-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+.animate-shimmer {
+  background: #e7e7e7;
+  animation: block-pulse 1.4s infinite ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 /* Masonry helpers (CSS columns approach) */
-.masonry {
-  column-gap: 1rem;
-}
-.masonry > * {
-  break-inside: avoid;
-  margin-bottom: 1rem;
-}
+.masonry { column-gap: 1.5rem; }
+.masonry > * { break-inside: avoid; margin-bottom: 1.5rem; }
 
-/* Status color helpers */
-.status-in-progress { color: var(--info); }
-.status-under-review { color: var(--warning); }
-.status-completed { color: var(--success); }
-.status-overdue { color: var(--destructive); }
-
-.bg-status-in-progress { background: color-mix(in oklch, var(--info) 15%, transparent); color: var(--info); }
-.bg-status-under-review { background: color-mix(in oklch, var(--warning) 18%, transparent); color: var(--warning); }
-.bg-status-completed { background: color-mix(in oklch, var(--success) 18%, transparent); color: var(--success); }
-.bg-status-overdue { background: color-mix(in oklch, var(--destructive) 18%, transparent); color: var(--destructive); }
-
-/* ================================================================== */
-/* SAAS LANDING DESIGN SYSTEM — Solid surfaces, both light & dark     */
-/* Inspired by: Linear, Vercel, GitHub, Stripe, Fluent, Atlassian     */
-/* ================================================================== */
-
-:root {
-  --saas-bg: #F8FAFC;
-  --saas-surface: #FFFFFF;
-  --saas-card: #FFFFFF;
-  --saas-border: #E2E8F0;
-  --saas-text: #0F172A;
-  --saas-text-2: #64748B;
-  --saas-emerald: #10B981;
-  --saas-amber: #F59E0B;
-  --saas-success: #22C55E;
-  --saas-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.03);
-  --saas-shadow-md: 0 4px 12px rgba(0,0,0,0.06);
-  --saas-shadow-hover: 0 12px 32px rgba(0,0,0,0.08);
-  --saas-nav-bg: rgba(255,255,255,0.92);
-  --saas-glow: rgba(16,185,129,0.06);
-}
-
-.dark {
-  --saas-bg: #0B0F14;
-  --saas-surface: #111827;
-  --saas-card: #161B22;
-  --saas-border: #2A3441;
-  --saas-text: #F8FAFC;
-  --saas-text-2: #94A3B8;
-  --saas-shadow: 0 1px 3px rgba(0,0,0,0.3);
-  --saas-shadow-md: 0 4px 12px rgba(0,0,0,0.4);
-  --saas-shadow-hover: 0 12px 32px rgba(0,0,0,0.5);
-  --saas-nav-bg: rgba(17,24,39,0.92);
-  --saas-glow: rgba(16,185,129,0.10);
-}
-
-/* ── SaaS Background ── */
-.saas-bg {
-  background-color: var(--saas-bg);
-  background-image: radial-gradient(ellipse 60% 50% at 30% 0%, var(--saas-glow), transparent 60%);
-  background-attachment: fixed;
-}
-
-/* ── Solid Sticky Navigation ── */
-.saas-nav {
-  background: var(--saas-nav-bg);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--saas-border);
-  box-shadow: 0 1px 0 rgba(0,0,0,0.02);
-}
-
-/* ── Solid Cards ── */
-.saas-card {
-  background: var(--saas-card);
-  border: 1px solid var(--saas-border);
-  border-radius: 20px;
-  box-shadow: var(--saas-shadow);
-  transition: transform 200ms ease-out, box-shadow 200ms ease-out, border-color 200ms ease-out;
-}
-.saas-card:hover {
-  transform: translateY(-4px);
-  border-color: var(--saas-emerald);
-  box-shadow: 0 8px 24px -6px rgba(0,0,0,0.1), 0 2px 6px -2px rgba(0,0,0,0.06);
-}
-
-/* ── SaaS Buttons ── */
-.btn-saas-primary {
-  background: var(--saas-emerald);
-  color: #FFFFFF;
-  font-weight: 600;
-  border-radius: 9999px;
-  padding: 0.5rem 1rem;
-  font-size: 0.875rem;
-  transition: transform 150ms ease-out, box-shadow 150ms ease-out;
-  box-shadow: 0 1px 3px rgba(16,185,129,0.3);
-}
-@media (min-width: 640px) {
-  .btn-saas-primary { padding: 0.625rem 1.5rem; font-size: 0.9375rem; }
-}
-.btn-saas-primary:hover { transform: scale(1.02); box-shadow: 0 4px 12px rgba(16,185,129,0.35); }
-.btn-saas-primary:active { transform: scale(0.98); }
-.btn-saas-primary .btn-arrow { transition: transform 150ms ease-out; }
-.btn-saas-primary:hover .btn-arrow { transform: translateX(3px); }
-
-/* Compact pill — icon-only or short label, for crowded nav on small screens.
-   NOTE: display is intentionally NOT set here so Tailwind utilities
-   (hidden / sm:hidden / inline-flex) can control visibility. */
-.btn-saas-pill-sm {
-  background: var(--saas-emerald);
-  color: #FFFFFF;
-  font-weight: 600;
-  border-radius: 9999px;
-  padding: 0.4375rem 0.75rem;
-  font-size: 0.8125rem;
-  transition: transform 150ms ease-out, box-shadow 150ms ease-out;
-  box-shadow: 0 1px 3px rgba(16,185,129,0.3);
-  align-items: center;
-  gap: 0.375rem;
-}
-.btn-saas-pill-sm:hover { transform: scale(1.02); box-shadow: 0 4px 12px rgba(16,185,129,0.35); }
-.btn-saas-pill-sm:active { transform: scale(0.98); }
-
-/* Icon-only button — square-ish pill for the smallest screens.
-   NOTE: display is intentionally NOT set here so Tailwind utilities
-   (hidden / sm:hidden / grid) can control visibility. */
-.btn-saas-icon {
-  background: var(--saas-emerald);
-  color: #FFFFFF;
-  border-radius: 9999px;
-  height: 2.25rem;
-  width: 2.25rem;
-  transition: transform 150ms ease-out, box-shadow 150ms ease-out;
-  box-shadow: 0 1px 3px rgba(16,185,129,0.3);
-}
-.btn-saas-icon:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(16,185,129,0.35); }
-.btn-saas-icon:active { transform: scale(0.96); }
-
-.btn-saas-secondary {
-  background: var(--saas-surface);
-  color: var(--saas-text);
-  border: 1px solid var(--saas-border);
-  font-weight: 500;
-  border-radius: 9999px;
-  padding: 0.5rem 1rem;
-  font-size: 0.875rem;
-  transition: transform 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
-}
-@media (min-width: 640px) {
-  .btn-saas-secondary { padding: 0.625rem 1.5rem; font-size: 0.9375rem; }
-}
-.btn-saas-secondary:hover { transform: scale(1.02); border-color: var(--saas-emerald); color: var(--saas-emerald); }
-.btn-saas-secondary:active { transform: scale(0.98); }
-
-/* ── SaaS Typography ── */
-.saas-text { color: var(--saas-text); }
-.saas-text-2 { color: var(--saas-text-2); }
-.saas-text-emerald { color: var(--saas-emerald); }
-
-/* ================================================================== */
-/* RESPONSIVE TYPOGRAPHY SYSTEM                                       */
-/* Mobile-first fluid scale using clamp() with viewport-aware bounds  */
-/* Breakpoints: mobile <640 | tablet 640-1024 | desktop >1024        */
-/* ================================================================== */
-
-/* Marketing hero — largest. Scales 1.875rem (30px) mobile → 3.5rem (56px) desktop.
-   Fits within first viewport on mobile without excessive scroll. */
-.saas-display {
-  font-size: clamp(1.875rem, 5.5vw, 3.5rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-  color: var(--saas-text);
-}
-@media (min-width: 768px) {
-  .saas-display { line-height: 1.08; }
-}
-
-/* Section heading — for marketing sections & key page blocks.
-   1.5rem (24px) mobile → 2.25rem (36px) desktop */
-.saas-heading {
-  font-size: clamp(1.5rem, 3.5vw, 2.25rem);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.22;
-  color: var(--saas-text);
-}
-
-/* Page title — for app view headers (dashboard, my-projects, etc.).
-   1.5rem (24px) mobile → 2.25rem (36px) desktop */
+/* ====== Older class names, now drawn in the Blocks style ====== */
+.saas-text, .saas-text-2, .saas-text-emerald { color: #111111; }
 .saas-page-title {
-  font-size: clamp(1.5rem, 3vw + 0.5rem, 2.25rem);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
-  color: var(--saas-text);
-}
-
-/* Section title — for sub-section headings within app views.
-   1.125rem (18px) mobile → 1.5rem (24px) desktop */
-.saas-section-title {
-  font-size: clamp(1.125rem, 1.5vw + 0.75rem, 1.5rem);
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.3;
-  color: var(--saas-text);
-}
-
-/* Card title — for card headings.
-   1rem (16px) mobile → 1.125rem (18px) desktop */
-.saas-card-title {
-  font-size: clamp(1rem, 0.5vw + 0.875rem, 1.125rem);
-  font-weight: 600;
+  font-stretch: 125%;
+  font-weight: 800;
+  font-size: clamp(34px, 5vw, 56px);
+  line-height: 1.04;
   letter-spacing: -0.01em;
-  line-height: 1.35;
-  color: var(--saas-text);
 }
-
-/* Body text — paragraphs. Slightly smaller on mobile for scannability. */
-.saas-body {
-  font-size: clamp(0.9375rem, 0.5vw + 0.875rem, 1.0625rem);
-  line-height: 1.65;
-  color: var(--saas-text-2);
+.saas-heading {
+  font-stretch: 125%;
+  font-weight: 800;
+  font-size: clamp(28px, 3.4vw, 38px);
+  line-height: 1.08;
 }
-@media (min-width: 768px) {
-  .saas-body { line-height: 1.7; }
-}
-
-/* Lead paragraph — slightly larger intro text under page titles.
-   1rem (16px) mobile → 1.125rem (18px) desktop */
-.saas-lead {
-  font-size: clamp(1rem, 0.5vw + 0.875rem, 1.125rem);
-  line-height: 1.6;
-  color: var(--saas-text-2);
-}
-
-/* Small body — for metadata, captions, secondary info. */
-.saas-body-sm {
-  font-size: 0.8125rem;
-  line-height: 1.55;
-  color: var(--saas-text-2);
-}
-
-/* Eyebrow / overline — section labels. Scales down slightly on mobile. */
-.saas-eyebrow {
-  font-size: clamp(0.6875rem, 0.3vw + 0.625rem, 0.8125rem);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--saas-emerald);
-}
-
-/* Stat number — for KPI cards. Scales 1.5rem → 2rem. */
-.saas-stat-number {
-  font-size: clamp(1.5rem, 1vw + 1.25rem, 2rem);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-  color: var(--saas-text);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Badge pill */
-.saas-badge {
-  display: inline-flex; align-items: center; gap: 0.5rem;
-  padding: 0.375rem 0.875rem; border-radius: 9999px;
-  background: color-mix(in srgb, var(--saas-emerald) 8%, transparent);
-  border: 1px solid color-mix(in srgb, var(--saas-emerald) 20%, transparent);
-  color: var(--saas-emerald);
-  font-size: 0.8125rem; font-weight: 500;
-}
-
-/* ── SaaS Icon Container ── */
-.saas-icon {
-  transition: transform 200ms ease-out;
-}
-.saas-card:hover .saas-icon { transform: scale(1.05); }
-
-/* ── SaaS Stat Card ── */
-.saas-stat {
-  background: var(--saas-card);
-  border: 1px solid var(--saas-border);
-  border-radius: 20px;
-  padding: 1.75rem;
-  box-shadow: var(--saas-shadow);
-  transition: transform 200ms ease-out, border-color 200ms ease-out, box-shadow 200ms ease-out;
-}
-.saas-stat:hover { transform: translateY(-2px); border-color: var(--saas-emerald); box-shadow: var(--saas-shadow-md); }
-
-/* ── SaaS CTA Panel ── */
-.saas-cta {
-  background: var(--saas-card);
-  border: 1px solid var(--saas-border);
-  border-radius: 28px;
-  box-shadow: var(--saas-shadow-md);
-  position: relative;
-  overflow: hidden;
-}
-.saas-cta::before {
-  content: '';
-  position: absolute; top: 0; left: 0; right: 0; height: 4px;
-  background: linear-gradient(90deg, var(--saas-emerald), var(--saas-amber));
-}
-
-/* ── SaaS Section ── */
-/* Mobile: compact 2.5rem padding so hero fits first viewport.
-   Desktop: generous 6rem for breathing room. */
-.saas-section { padding-top: 2.5rem; padding-bottom: 2.5rem; }
-@media (min-width: 640px) {
-  .saas-section { padding-top: 3.5rem; padding-bottom: 3.5rem; }
-}
-@media (min-width: 768px) {
-  .saas-section { padding-top: 5rem; padding-bottom: 5rem; }
-}
-@media (min-width: 1024px) {
-  .saas-section { padding-top: 6rem; padding-bottom: 6rem; }
-}
-
-/* ── SaaS Divider ── */
-.saas-divider { height: 1px; background: var(--saas-border); }
-
-/* ── Dashboard Mockup ── */
-.saas-mockup {
-  background: var(--saas-surface);
-  border: 1px solid var(--saas-border);
-  border-radius: 16px;
-  box-shadow: var(--saas-shadow-hover);
-  overflow: hidden;
-}
-.saas-mockup-bar {
-  display: flex; align-items: center; gap: 6px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--saas-border);
-  background: var(--saas-bg);
-}
-.saas-mockup-dot { width: 10px; height: 10px; border-radius: 50%; }
-.saas-mockup-sidebar {
-  background: var(--saas-bg);
-  border-right: 1px solid var(--saas-border);
-  padding: 12px 8px;
-}
-.saas-mockup-nav-item {
-  display: flex; align-items: center; gap: 8px;
-  padding: 6px 10px; border-radius: 8px;
-  font-size: 11px; color: var(--saas-text-2);
-}
-.saas-mockup-nav-item.active {
-  background: color-mix(in srgb, var(--saas-emerald) 10%, transparent);
-  color: var(--saas-emerald); font-weight: 600;
-}
-.saas-mockup-stat {
-  background: var(--saas-card);
-  border: 1px solid var(--saas-border);
-  border-radius: 12px; padding: 12px;
-}
-.saas-mockup-bar-chart {
-  display: flex; align-items: flex-end; gap: 4px; height: 40px;
-}
-.saas-mockup-bar-item {
-  flex: 1; border-radius: 3px 3px 0 0;
-  background: color-mix(in srgb, var(--saas-emerald) 30%, var(--saas-border));
-}
-.saas-mockup-bar-item.tall { background: var(--saas-emerald); }
-
-/* ── Scroll Reveal ── */
-.reveal { opacity: 0; transform: translateY(8px); transition: opacity 0.3s ease-out, transform 0.3s ease-out; }
-.reveal.in { opacity: 1; transform: translateY(0); }
-
-/* ================================================================== */
-/* ANIMATION PHILOSOPHY                                               */
-/* Fast, smooth, responsive, elegant, purposeful                     */
-/* Inspired by: Apple, Linear, Vercel, Notion, GitHub               */
-/* Target: 200-300ms | Max: 400ms | Ease Out | No bounce/zoom/flip  */
-/* ================================================================== */
-
-/* ── Page Transitions: fade + 6px vertical, 250ms ease-out ── */
-.page-enter { opacity: 0; transform: translateY(6px); }
-.page-enter-active { opacity: 1; transform: translateY(0); transition: opacity 250ms ease-out, transform 250ms ease-out; }
-.page-exit { opacity: 0; transition: opacity 150ms ease-out; }
-
-/* ── Framer Motion default variants (used via JS) ── */
-/* In JS: variants={fmFadeUp} initial="hidden" animate="visible" */
-/* Duration 250ms, y: 6, ease: 'easeOut' */
-
-/* ── Card Hover: 4px lift, border→emerald, shadow, icon scale ── */
-.anim-card {
-  transition: transform 200ms ease-out, box-shadow 200ms ease-out, border-color 200ms ease-out;
-}
-.anim-card:hover {
-  transform: translateY(-4px);
-  border-color: var(--saas-emerald, #10B981);
-  box-shadow: 0 8px 24px -6px rgba(0,0,0,0.1), 0 2px 6px -2px rgba(0,0,0,0.06);
-}
-.anim-card-icon {
-  transition: transform 200ms ease-out;
-}
-.anim-card:hover .anim-card-icon {
-  transform: scale(1.05);
-}
-
-/* ── Button Hover/Press: scale 1.02/0.98, 150ms ── */
-.anim-btn {
-  transition: transform 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out;
-}
-.anim-btn:hover { transform: scale(1.02); }
-.anim-btn:active { transform: scale(0.98); }
-
-/* ── Input Focus: border color + soft outline, 200ms ── */
-.anim-input {
-  transition: border-color 200ms ease-out, box-shadow 200ms ease-out;
-}
-.anim-input:focus {
-  border-color: var(--saas-emerald, #10B981);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--saas-emerald, #10B981) 12%, transparent);
-}
-
-/* ── Table Row Hover: slight bg change, 150ms ── */
-.anim-row {
-  transition: background-color 150ms ease-out;
-}
-.anim-row:hover { background-color: color-mix(in srgb, var(--saas-text, #0F172A) 3%, transparent); }
-
-/* ── Sidebar Collapse: 250ms width ── */
-.anim-sidebar {
-  transition: width 250ms ease-out;
-}
-
-/* ── Modal: backdrop fade + 10px upward, 200ms ── */
-.anim-modal-backdrop {
-  animation: modal-fade-in 200ms ease-out forwards;
-}
-@keyframes modal-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-.anim-modal-content {
-  animation: modal-slide-up 200ms ease-out forwards;
-}
-@keyframes modal-slide-up {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-/* ── Toast: slide from top-right, 250ms ── */
-.anim-toast {
-  animation: toast-slide-in 250ms ease-out forwards;
-}
-@keyframes toast-slide-in {
-  from { opacity: 0; transform: translateX(20px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-/* ── Skeleton: shimmer then fade into content ── */
-.anim-skeleton {
-  background: linear-gradient(90deg,
-    var(--saas-border, #E2E8F0) 0%,
-    color-mix(in srgb, var(--saas-border, #E2E8F0) 50%, transparent) 50%,
-    var(--saas-border, #E2E8F0) 100%);
-  background-size: 200% 100%;
-  animation: skeleton-shimmer 1.5s infinite linear;
-}
-@keyframes skeleton-shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-.anim-skeleton-fade-out {
-  animation: skeleton-fade-out 300ms ease-out forwards;
-}
-@keyframes skeleton-fade-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-
-/* ── Progress Bar: 0→value, 700ms ease-out ── */
-.anim-progress {
-  animation: progress-fill 700ms ease-out forwards;
-}
-@keyframes progress-fill {
-  from { width: 0; }
-}
-
-/* ── Stagger: 40-60ms between items ── */
-/* Used via Framer Motion: staggerChildren: 0.05 */
-
-/* ── Timeline: sequential, 60ms delay ── */
-/* Used via Framer Motion: delay: i * 0.06 */

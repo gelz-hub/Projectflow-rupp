@@ -3,14 +3,12 @@
 import * as React from 'react'
 import { format } from 'date-fns'
 import { toast } from 'sonner'
-import { Award, Loader2 } from 'lucide-react'
+import { Empty, Loading, Panel } from '@/components/blocks'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Progress } from '@/components/ui/progress'
 import { Textarea } from '@/components/ui/textarea'
-import { EmptyState } from '@/components/ui-shared'
 import { ScorePartsEditor, toPartDrafts, type PartDraft } from '@/components/project/score-parts-editor'
 import { ScoringModeFields } from '@/components/project/team-setup-fields'
 import { useFetch } from '@/hooks/use-fetch'
@@ -26,21 +24,15 @@ export function ProjectScore({ projectId, onEditTeam }: { projectId: string; onE
 
   if (error) {
     return (
-      <Card>
-        <CardContent className="flex flex-wrap items-center justify-between gap-3 p-6 text-sm">
-          <span>Couldn&apos;t load the score.</span>
-          <Button size="sm" variant="outline" onClick={refetch}>Try again</Button>
-        </CardContent>
-      </Card>
+      <Empty title="We could not load the score" action={<Button onClick={refetch}>Try again</Button>} />
     )
   }
-  if (!data) return <div className="h-48 animate-shimmer rounded-xl" />
+  if (!data) return <Loading />
 
   if (data.canScore) {
     if (data.members.length === 0) {
       return (
-        <EmptyState
-          icon={<Award className="size-12" />}
+        <Empty
           title="No students on this project yet"
           description="Choose solo or team and add the students. Then you can give a score."
           action={<Button onClick={onEditTeam}>Choose students</Button>}
@@ -147,115 +139,100 @@ function ScoreForm({ data, onSaved }: { data: ScoreResponse; onSaved: () => void
   }
 
   return (
-    <div className="space-y-6">
-      {isTeam && (
-        <Card>
-          <CardHeader><CardTitle className="text-base">How do you want to score?</CardTitle></CardHeader>
-          <CardContent><ScoringModeFields value={mode} onChange={setMode} /></CardContent>
-        </Card>
-      )}
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Scores</CardTitle>
-          <CardDescription>
-            {published
-              ? `Published on ${format(new Date(score!.publishedAt!), 'd MMMM yyyy')}. Changes reach the students when you publish them.`
-              : 'Students see nothing until you publish.'}
-          </CardDescription>
-          <Button variant="outline" size="sm" className="mt-2 w-fit" aria-expanded={editingParts} onClick={() => setEditingParts((v) => !v)}>
-            {editingParts ? 'Done' : 'Change parts and points'}
-          </Button>
-        </CardHeader>
-        {editingParts && (
-          <CardContent className="space-y-3">
-            <p className="text-xs text-muted-foreground">
-              You decide what this project is scored on.
-              {published && ' Students keep the score they have now until you publish your changes.'}
-            </p>
-            <ScorePartsEditor value={partDrafts} onChange={setPartDrafts} />
-          </CardContent>
+    <div className="grid items-start gap-6 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="flex min-w-0 flex-col gap-6">
+        {isTeam && (
+          <Panel title="How do you want to score?">
+            <ScoringModeFields value={mode} onChange={setMode} />
+          </Panel>
         )}
-        <CardContent className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b text-left text-xs text-muted-foreground">
-                <th scope="col" className="py-2 pr-4 font-medium">Part</th>
-                {columns.map((c) => <th scope="col" key={c.id ?? TEAM_KEY} className="min-w-40 py-2 pr-3 font-medium">{c.name}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {parts.map((p) => (
-                <tr key={p.id} className="border-b align-top">
-                  <th scope="row" className="py-3 pr-4 text-left font-medium">
-                    {p.label || 'New part'}, out of {p.maxPoints}
-                  </th>
+        <Panel
+          title="Scores"
+          action={<Button variant="outline" size="sm" aria-expanded={editingParts} onClick={() => setEditingParts((v) => !v)}>{editingParts ? 'Done' : 'Change parts and points'}</Button>}
+        >
+          <p className="text-[17px]">
+            {published
+              ? `Published on ${format(new Date(score!.publishedAt!), 'd MMMM yyyy')}. Students see changes when you publish them.`
+              : 'Students see nothing until you publish.'}
+          </p>
+          {editingParts && (
+            <div className="flex flex-col gap-4 border-3 border-foreground p-4">
+              <p className="text-[17px]">
+                You decide what this project is scored on.
+                {published && ' Students keep the score they have now until you publish your changes.'}
+              </p>
+              <ScorePartsEditor value={partDrafts} onChange={setPartDrafts} />
+            </div>
+          )}
+          <div className="overflow-x-auto">
+            <table className="w-full border-y-3 border-foreground text-[17px]">
+              <thead>
+                <tr className="border-b-3 border-foreground text-left text-[15px]">
+                  <th scope="col" className="py-2 pr-4 font-bold">Part</th>
+                  {columns.map((c) => <th scope="col" key={c.id ?? TEAM_KEY} className="min-w-44 py-2 pr-4 font-bold">{c.name}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {parts.map((p) => (
+                  <tr key={p.id} className="border-b-3 border-foreground align-top">
+                    <th scope="row" className="py-4 pr-4 text-left">
+                      <span className="block font-bold">{p.label || 'New part'}</span>
+                      <span className="block text-[15px] font-normal">out of {p.maxPoints}</span>
+                    </th>
+                    {columns.map((c) => {
+                      const value = cell(c.id, p.id)
+                      return (
+                        <td key={c.id ?? TEAM_KEY} className="py-3 pr-4">
+                          <div className="flex flex-col gap-2">
+                            <Input
+                              type="number" inputMode="decimal" min={0} max={p.maxPoints} step={0.5}
+                              className="max-w-28 font-bold"
+                              value={value.points}
+                              onChange={(e) => setCell(c.id, p.id, { points: e.target.value })}
+                              aria-label={`${p.label} for ${c.name}, out of ${p.maxPoints}`}
+                              aria-invalid={isInvalid(value.points, p.maxPoints)}
+                            />
+                            <Input
+                              value={value.comment}
+                              onChange={(e) => setCell(c.id, p.id, { comment: e.target.value })}
+                              placeholder="Note (optional)"
+                              aria-label={`Note about ${p.label} for ${c.name}`}
+                            />
+                          </div>
+                        </td>
+                      )
+                    })}
+                  </tr>
+                ))}
+                <tr>
+                  <th scope="row" className="py-4 pr-4 text-left font-bold">Total out of {maxTotal}</th>
                   {columns.map((c) => {
-                    const value = cell(c.id, p.id)
-                    return (
-                      <td key={c.id ?? TEAM_KEY} className="space-y-1.5 py-3 pr-3">
-                        <Input
-                          type="number" inputMode="decimal" min={0} max={p.maxPoints} step={0.5}
-                          value={value.points}
-                          onChange={(e) => setCell(c.id, p.id, { points: e.target.value })}
-                          aria-label={`${p.label} for ${c.name}, out of ${p.maxPoints}`}
-                          aria-invalid={isInvalid(value.points, p.maxPoints)}
-                        />
-                        <Input
-                          value={value.comment}
-                          onChange={(e) => setCell(c.id, p.id, { comment: e.target.value })}
-                          placeholder="Note (optional)"
-                          aria-label={`Note about ${p.label} for ${c.name}`}
-                          className="h-8 text-xs md:text-xs"
-                        />
-                      </td>
-                    )
+                    const total = sumPoints(parts.map((p) => ({ points: parsePoints(cell(c.id, p.id).points) })))
+                    return <td key={c.id ?? TEAM_KEY} className="display-l py-3 pr-4">{Number.isFinite(total) ? total : '?'}</td>
                   })}
                 </tr>
-              ))}
-              <tr>
-                <th scope="row" className="py-4 pr-4 text-left text-base font-semibold">Total out of {maxTotal}</th>
-                {columns.map((c) => {
-                  const points = parts.map((p) => ({ points: parsePoints(cell(c.id, p.id).points) }))
-                  const total = sumPoints(points)
-                  return (
-                    <td key={c.id ?? TEAM_KEY} className="py-4 pr-3 text-2xl font-bold tabular-nums">
-                      {Number.isFinite(total) ? total : '–'}
-                    </td>
-                  )
-                })}
-              </tr>
-            </tbody>
-          </table>
-          {mode === 'SHARED' && (
-            <p className="text-xs text-muted-foreground">{listNames(members)} get this score.</p>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">{isTeam ? 'Message to the team' : 'Message to the student'}</CardTitle>
-          <CardDescription>{isTeam ? 'Every member reads this with their score.' : 'The student reads this with the score.'}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <Label htmlFor="score-message" className="sr-only">Message</Label>
-          <Textarea id="score-message" rows={4} value={message} onChange={(e) => setMessage(e.target.value)} />
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => save(true)} disabled={saving !== null}>
-              {saving === 'publish' && <Loader2 className="size-4 animate-spin" />}
-              {published ? 'Publish changes' : 'Publish score'}
-            </Button>
-            {!published && (
-              <Button variant="outline" onClick={() => save(false)} disabled={saving !== null}>
-                {saving === 'draft' && <Loader2 className="size-4 animate-spin" />}
-                Save, do not publish
-              </Button>
-            )}
+              </tbody>
+            </table>
           </div>
-          <p className="text-xs text-muted-foreground">Only you can give or change scores. The admin can see them after you publish.</p>
-        </CardContent>
-      </Card>
+          {mode === 'SHARED' && <p className="text-[17px]">{listNames(members)} get this score.</p>}
+        </Panel>
+      </div>
+
+      <Panel title={isTeam ? 'Message to the team' : 'Message to the student'}>
+        <Label htmlFor="score-message">{isTeam ? 'Every member reads this with their score.' : 'The student reads this with the score.'}</Label>
+        <Textarea id="score-message" rows={5} value={message} onChange={(e) => setMessage(e.target.value)} />
+        <div className="flex flex-wrap gap-3">
+          <Button onClick={() => save(true)} disabled={saving !== null}>
+            {saving === 'publish' ? 'Publishing…' : published ? 'Publish changes' : 'Publish scores'}
+          </Button>
+          {!published && (
+            <Button variant="outline" onClick={() => save(false)} disabled={saving !== null}>
+              {saving === 'draft' ? 'Saving…' : 'Save, do not publish'}
+            </Button>
+          )}
+        </div>
+        <p className="text-[15px]">Only you can give or change scores. The admin can see them after you publish.</p>
+      </Panel>
     </div>
   )
 }
@@ -270,8 +247,7 @@ function ScoreResult({ data }: { data: ScoreResponse }) {
   const { project, members, score } = data
   if (!score?.publishedAt || score.entries.length === 0) {
     return (
-      <EmptyState
-        icon={<Award className="size-12" />}
+      <Empty
         title="No score yet"
         description={`The score appears here when ${project.supervisorName} publishes it.`}
       />
@@ -286,42 +262,38 @@ function ScoreResult({ data }: { data: ScoreResponse }) {
   const isTeam = project.teamType === 'TEAM'
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       {[...groups].map(([studentId, entries]) => (
-        <div key={studentId ?? TEAM_KEY} className="grid gap-6 lg:grid-cols-3">
-          <Card className="self-start border-primary/40 bg-primary/10">
-            <CardContent className="space-y-1 p-6">
-              <div className="text-sm font-medium">{nameOf(studentId)}</div>
-              <div className="text-6xl font-bold tabular-nums">{sumPoints(entries)}</div>
-              <div className="text-sm font-medium">out of {sumMax(entries)}</div>
-              <p className="pt-2 text-xs text-muted-foreground">
-                Given by {score.scoredByName} on {format(new Date(score.publishedAt!), 'd MMMM yyyy')}.
-                {isTeam && (studentId ? ' Each member of this team has their own score.' : ' Everybody on this team has the same score.')}
-              </p>
-            </CardContent>
-          </Card>
-          <Card className="lg:col-span-2">
-            <CardHeader><CardTitle className="text-base">How it was scored</CardTitle></CardHeader>
-            <CardContent className="divide-y">
+        <div key={studentId ?? TEAM_KEY} className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+          <section className="flex flex-col gap-2 border-6 border-foreground bg-accent p-6 text-accent-foreground">
+            <h2 className="text-[17px] font-bold">{nameOf(studentId)}</h2>
+            <p className="display text-[clamp(72px,10vw,120px)] leading-none">{sumPoints(entries)}</p>
+            <p className="display-s">out of {sumMax(entries)}</p>
+            <p className="mt-2 text-[15px]">
+              Given by {score.scoredByName} on {format(new Date(score.publishedAt!), 'd MMMM yyyy')}.
+              {isTeam && (studentId ? ' Each member of this team has their own score.' : ' Everybody on this team has the same score.')}
+            </p>
+          </section>
+          <Panel title="How it was scored">
+            <ul className="divide-y-3 divide-foreground border-y-3 border-foreground">
               {entries.map((e) => (
-                <div key={e.part} className="grid items-center gap-x-4 gap-y-2 py-3 sm:grid-cols-[1fr_10rem_5rem]">
-                  <div>
-                    <div className="text-sm font-medium">{e.label}</div>
-                    {e.comment && <p className="text-xs text-muted-foreground">{e.comment}</p>}
+                <li key={e.part} className="grid items-center gap-x-5 gap-y-2 py-4 sm:grid-cols-[1fr_10rem_5rem]">
+                  <div className="min-w-0">
+                    <p className="text-[17px] font-bold">{e.label}</p>
+                    {e.comment && <p className="text-[15px]">{e.comment}</p>}
                   </div>
                   <Progress value={((e.points ?? 0) / e.maxPoints) * 100} aria-label={`${e.label}: ${e.points} out of ${e.maxPoints}`} />
-                  <div className="text-sm font-semibold tabular-nums sm:text-right">{roundPoints(e.points ?? 0)} / {e.maxPoints}</div>
-                </div>
+                  <p className="text-[17px] font-bold sm:text-right">{roundPoints(e.points ?? 0)} / {e.maxPoints}</p>
+                </li>
               ))}
-            </CardContent>
-          </Card>
+            </ul>
+          </Panel>
         </div>
       ))}
       {score.message && (
-        <Card>
-          <CardHeader><CardTitle className="text-base">Message from {score.scoredByName}</CardTitle></CardHeader>
-          <CardContent className="whitespace-pre-wrap text-sm">{score.message}</CardContent>
-        </Card>
+        <Panel title={`Message from ${score.scoredByName}`}>
+          <p className="text-[17px] whitespace-pre-wrap">{score.message}</p>
+        </Panel>
       )}
     </div>
   )

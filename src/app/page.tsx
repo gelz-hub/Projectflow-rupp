@@ -39,6 +39,7 @@ import { SettingsView } from '@/components/views/settings'
 import { ProposalsView } from '@/components/views/proposals'
 import { ProposalDetailView } from '@/components/views/proposal-detail'
 import { AuditLogsView } from '@/components/views/audit-logs'
+import { MarketingShell } from '@/components/app/marketing-shell'
 
 const PUBLIC_VIEWS: Record<string, React.ComponentType> = {
   landing: LandingView,
@@ -74,6 +75,9 @@ const APP_VIEWS: Record<string, React.ComponentType> = {
   'proposal-detail': ProposalDetailView,
   'audit-logs': AuditLogsView,
 }
+
+/** Screens a visitor can read without signing in. They sit in the public frame. */
+const VISITOR_VIEWS = new Set<string>(['news', 'news-detail', 'departments', 'department-detail'])
 
 /** Admin uses the management-console shell; everyone else uses the standard portal. */
 function isAdminPortalRole(role: string | undefined) {
@@ -131,7 +135,7 @@ export default function Page() {
   // Waits for the session check above so a hard refresh doesn't flash to the
   // login screen while /api/auth/me is still confirming a valid cookie.
   React.useEffect(() => {
-    if (sessionChecked && !user && !PUBLIC_VIEWS[view] && view !== 'login') {
+    if (sessionChecked && !user && !PUBLIC_VIEWS[view] && !VISITOR_VIEWS.has(view)) {
       navigate('login')
     }
   }, [sessionChecked, user, view, navigate])
@@ -172,8 +176,18 @@ export default function Page() {
   if (!sessionChecked) {
     return (
       <div className="min-h-screen grid place-items-center bg-background">
-        <div className="h-8 w-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+        <div className="size-10 border-6 border-primary border-t-accent animate-spin" />
       </div>
+    )
+  }
+
+  // A visitor on a news or faculty page: same screen, public header and footer
+  if (!user && VISITOR_VIEWS.has(view)) {
+    const VisitorView = APP_VIEWS[view]
+    return (
+      <MarketingShell>
+        <VisitorView />
+      </MarketingShell>
     )
   }
 

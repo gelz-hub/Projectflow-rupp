@@ -1,23 +1,18 @@
 'use client'
 
 import * as React from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import {
-  MessageSquare, Send, ArrowLeft, Search,
-  CheckCheck, Paperclip, Mic, Play, Pause, Trash2, Download, FileText,
-  Loader2, X,
-} from 'lucide-react'
+import { ArrowLeft, Download, FileText, Mic, Paperclip, Pause, Play, X } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
-import { Card } from '@/components/ui/card'
+import { Empty, PageBody, PageHeader, initials } from '@/components/blocks'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { getSocket } from '@/lib/socket'
 import { useFetch } from '@/hooks/use-fetch'
 import { useAudioRecorder, blobToBase64, formatDuration } from '@/hooks/use-audio-recorder'
 import { cn, parseJson } from '@/lib/utils'
-import { format, isToday, isYesterday } from 'date-fns'
+import { format } from 'date-fns'
+import { shortWhen } from '@/lib/dates'
 import { toast } from 'sonner'
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024 // 50 MB
@@ -56,19 +51,12 @@ interface ChatMessage {
   body: string; read: boolean; createdAt: string
 }
 
-function timeLabel(iso: string): string {
-  const d = new Date(iso)
-  if (isToday(d)) return format(d, 'h:mm a')
-  if (isYesterday(d)) return 'Yesterday'
-  return format(d, 'MMM d')
-}
-
 function fullTime(iso: string): string {
-  return format(new Date(iso), 'MMM d, yyyy · h:mm a')
+  return format(new Date(iso), 'd MMMM yyyy, HH:mm')
 }
 
 export function MessagesView() {
-  const { user, activeConversationId } = useAppStore()
+  const { user, activeConversationId, navigate } = useAppStore()
   const [activeConvId, setActiveConvId] = React.useState<string | null>(null)
   const [draft, setDraft] = React.useState('')
   const [liveMessages, setLiveMessages] = React.useState<ChatMessage[]>([])
@@ -442,396 +430,162 @@ export function MessagesView() {
     return parts.some((p) => p.name.toLowerCase().includes(searchQuery.toLowerCase()))
   })
 
-  const unreadCount = (conv: Conversation) => {
-    // Approximate: if last sender isn't me and lastMessageAt is recent
-    if (conv.lastSenderId !== user?.id && conv.lastMessage) return 1
-    return 0
-  }
+  // Nothing records what has been read per person, so "to answer" means the
+  // other person wrote last.
+  const toAnswer = conversations.filter((c) => c.lastMessage && c.lastSenderId !== user?.id).length
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 lg:py-8">
-      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mb-4">
-        <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
-          <MessageSquare className="h-3.5 w-3.5 text-primary" />
-          <span>Direct messages</span>
-        </div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Messages</h1>
-      </motion.div>
-
-      <Card className="overflow-hidden h-[calc(100vh-220px)] min-h-[500px]">
-        <div className="grid grid-cols-1 sm:grid-cols-[320px_1fr] h-full">
-          {/* Conversation list */}
-          <div className={cn('border-r border-border/40 flex flex-col', activeConvId && 'hidden sm:flex')}>
-            <div className="p-3 border-b border-border/40">
-              <div className="relative">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                <Input
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search conversations…"
-                  className="pl-8 h-9 text-sm"
-                />
-              </div>
+    <>
+      <PageHeader
+        title="Messages"
+        subtitle={toAnswer === 0 ? 'You have answered everybody' : `${toAnswer} to answer`}
+        actions={<Button onClick={() => navigate('students')}>New message</Button>}
+      />
+      <PageBody>
+        <div className="grid items-start gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
+          <div className={cn('flex-col border-6 border-foreground lg:flex', activeConvId ? 'hidden' : 'flex')}>
+            <div className="border-b-3 border-foreground p-3">
+              <Input aria-label="Find a conversation" placeholder="Find a conversation" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
             </div>
-            <ScrollArea className="flex-1">
-              <div className="p-2 space-y-1">
-                {filteredConvs.length === 0 && (
-                  <div className="p-8 text-center text-sm text-muted-foreground">
-                    <MessageSquare className="h-8 w-8 mx-auto mb-2 opacity-30" />
-                    No conversations yet.
-                  </div>
-                )}
-                {filteredConvs.map((conv) => {
-                  const parts = parseJson<Participant[]>(conv.participants, [])
-                  const others = parts.filter((p) => p.id !== user?.id)
-                  const other = others[0]
-                  const isActive = conv.id === activeConvId
-                  const unread = unreadCount(conv)
+            <div className="flex flex-col divide-y-3 divide-foreground overflow-y-auto scrollbar-thin lg:max-h-[560px]">
+              {filteredConvs.length === 0 && <p className="p-5 text-[17px]">{conversations.length === 0 ? 'You have no conversations yet. Choose New message to start one.' : 'No conversation with that name.'}</p>}
+              {filteredConvs.map((conv) => {
+                const other = parseJson<Participant[]>(conv.participants, []).find((p) => p.id !== user?.id)
+                const active = conv.id === activeConvId
+                return (
+                  <button
+                    key={conv.id}
+                    onClick={() => setActiveConvId(conv.id)}
+                    aria-current={active || undefined}
+                    className={cn('flex w-full items-center gap-3 p-4 text-left', active ? 'bg-primary text-primary-foreground' : 'hover:bg-accent')}
+                  >
+                    <Avatar>
+                      <AvatarImage src={other?.avatar} alt="" />
+                      <AvatarFallback>{initials(other?.name)}</AvatarFallback>
+                    </Avatar>
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span className="truncate text-[17px] font-bold">{conv.title || other?.name || 'Unknown'}</span>
+                        <span className="shrink-0 text-[15px]">{shortWhen(conv.lastMessageAt)}</span>
+                      </span>
+                      <span className="truncate text-[15px]">
+                        {conv.lastSenderId === user?.id && 'You: '}
+                        {conv.lastMessage || 'No messages yet'}
+                      </span>
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          {!activeConvId ? (
+            <Empty className="hidden lg:flex" title="Choose a conversation" description="Pick somebody on the left, or start a new message." />
+          ) : (
+            <section className="flex h-[calc(100dvh-140px)] min-h-[480px] min-w-0 flex-col border-6 border-foreground lg:h-[640px]">
+              <div className="flex items-center gap-3 border-b-3 border-foreground p-4">
+                <Button variant="outline" size="icon" className="lg:hidden" aria-label="All conversations" onClick={() => setActiveConvId(null)}><ArrowLeft className="size-6" /></Button>
+                <div className="min-w-0 flex-1">
+                  <h2 className="display-s truncate">{activeConv?.title || otherUser?.name || 'Conversation'}</h2>
+                  {isOtherOnline && <p className="text-[15px] font-bold">Online now</p>}
+                </div>
+                {otherUser && <Button variant="outline" className="hidden sm:inline-flex" onClick={() => navigate('student-profile', { id: otherUser.id })}>Profile</Button>}
+              </div>
+
+              <div ref={scrollRef} className="flex flex-1 flex-col gap-4 overflow-y-auto p-4 scrollbar-thin md:p-6">
+                {liveMessages.length === 0 && <p className="text-[17px]">No messages yet. Write the first one.</p>}
+                {liveMessages.map((msg) => {
+                  const isMine = msg.senderId === user?.id
+                  const isAudio = msg.body.startsWith('__audio:')
+                  const fileMetadata = msg.body.startsWith('__file:') ? parseJson<FileMetadata | null>(msg.body.substring(7), null) : null
                   return (
-                    <button
-                      key={conv.id}
-                      onClick={() => setActiveConvId(conv.id)}
+                    <div
+                      key={msg.id}
+                      title={fullTime(msg.createdAt)}
                       className={cn(
-                        'w-full flex items-center gap-3 p-2.5 rounded-lg text-left transition-colors',
-                        isActive ? 'bg-primary/10' : 'hover:bg-muted/60'
+                        'flex w-fit max-w-[88%] flex-col gap-1 border-3 border-foreground px-4 py-3 md:max-w-[72%]',
+                        isMine ? 'self-end bg-primary text-primary-foreground' : 'self-start bg-background text-foreground'
                       )}
                     >
-                      <div className="relative shrink-0">
-                        <Avatar className="h-10 w-10">
-                          <AvatarImage src={other?.avatar} />
-                          <AvatarFallback>{other?.name?.[0]}</AvatarFallback>
-                        </Avatar>
-                        {onlineUsers.has(other?.id) && (
-                          <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-success ring-2 ring-background" />
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-medium text-sm truncate">{other?.name || 'Unknown'}</span>
-                          {conv.lastMessageAt && (
-                            <span className="text-[10px] text-muted-foreground shrink-0">
-                              {timeLabel(conv.lastMessageAt)}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs text-muted-foreground truncate">
-                            {conv.lastSenderId === user?.id && 'You: '}
-                            {conv.lastMessage || 'No messages yet'}
-                          </span>
-                          {unread > 0 && (
-                            <span className="h-4 min-w-4 px-1 rounded-full bg-primary text-primary-foreground text-[9px] font-bold grid place-items-center shrink-0">
-                              {unread}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </button>
+                      <span className="text-[15px] leading-[1.3] font-bold">{isMine ? 'You' : msg.senderName}, {shortWhen(msg.createdAt)}{isMine && msg.read && ', read'}</span>
+                      {isAudio ? <AudioMessage audioData={msg.body.substring(8)} />
+                        : fileMetadata ? (fileMetadata.isImage ? <ImageMessage metadata={fileMetadata} /> : <FileMessage metadata={fileMetadata} />)
+                          : <span className="text-[17px] break-words whitespace-pre-wrap">{msg.body}</span>}
+                    </div>
                   )
                 })}
+                {typingUser && <p className="text-[15px] font-bold" role="status">{typingUser.name} is writing…</p>}
               </div>
-            </ScrollArea>
-          </div>
 
-          {/* Chat thread */}
-          <div className={cn('flex flex-col', !activeConvId && 'hidden sm:flex')}>
-            {!activeConvId ? (
-              <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
-                <div className="h-16 w-16 rounded-2xl bg-primary/10 text-primary grid place-items-center mb-4">
-                  <MessageSquare className="h-8 w-8" />
-                </div>
-                <h3 className="font-semibold text-lg">Select a conversation</h3>
-                <p className="text-sm text-muted-foreground mt-1 max-w-sm">
-                  Choose a conversation from the left to start messaging. Your messages are delivered in real time.
-                </p>
-              </div>
-            ) : (
-              <>
-                {/* Chat header */}
-                <div className="flex items-center gap-3 p-3 border-b border-border/40">
-                  <Button variant="ghost" size="icon" className="sm:hidden h-8 w-8" onClick={() => setActiveConvId(null)}>
-                    <ArrowLeft className="h-4 w-4" />
-                  </Button>
-                  <div className="relative">
-                    <Avatar className="h-9 w-9">
-                      <AvatarImage src={otherUser?.avatar} />
-                      <AvatarFallback>{otherUser?.name?.[0]}</AvatarFallback>
-                    </Avatar>
-                    {isOtherOnline && (
-                      <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-success ring-2 ring-background" />
-                    )}
+              <div className="border-t-3 border-foreground p-4">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  className="hidden"
+                  onChange={onFileSelected}
+                  accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.txt,.csv,.json,image/*"
+                />
+                {uploadProgress ? (
+                  <div className="flex flex-col gap-2">
+                    <p className="truncate text-[17px] font-bold">Uploading {uploadProgress.name}, {uploadProgress.progress}%</p>
+                    <div className="h-4 border-3 border-foreground"><div className="h-full bg-accent" style={{ width: `${uploadProgress.progress}%` }} /></div>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="font-medium text-sm truncate">{otherUser?.name}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {isOtherOnline ? (
-                        <span className="text-success">● Online</span>
-                      ) : (
-                        <span>Offline</span>
-                      )}
-                      {otherUser?.role && <span> · {otherUser.role.toLowerCase()}</span>}
-                    </div>
+                ) : pendingFile ? (
+                  <div className="flex flex-wrap items-center gap-3">
+                    {pendingFile.metadata.isImage ? (
+                      <img src={pendingFile.metadata.url} alt="" className="size-16 border-3 border-foreground object-cover" />
+                    ) : <FileText className="size-8 shrink-0" />}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[17px] font-bold">{pendingFile.metadata.originalName}</span>
+                      <span className="text-[15px]">{pendingFile.metadata.sizeLabel}</span>
+                    </span>
+                    <Button variant="outline" onClick={cancelPendingFile}>Remove</Button>
+                    <Button onClick={sendFileMessage}>Send file</Button>
                   </div>
-                </div>
-
-                {/* Messages */}
-                <div ref={scrollRef} className="flex-1 overflow-y-auto scrollbar-thin p-4 space-y-2 bg-muted/20">
-                  {liveMessages.map((msg, i) => {
-                    const isMine = msg.senderId === user?.id
-                    const showAvatar = !isMine && (i === 0 || liveMessages[i - 1].senderId !== msg.senderId)
-                    const isAudio = msg.body.startsWith('__audio:')
-                    const audioData = isAudio ? msg.body.substring(8) : null
-                    const isFile = msg.body.startsWith('__file:')
-                    const fileMetadata = isFile ? (() => { try { return JSON.parse(msg.body.substring(7)) as FileMetadata } catch { return null } })() : null
-                    return (
-                      <div key={msg.id} className={cn('flex gap-2', isMine ? 'justify-end' : 'justify-start')}>
-                        {!isMine && (
-                          <div className="w-7 shrink-0">
-                            {showAvatar && (
-                              <Avatar className="h-7 w-7"><AvatarImage src={msg.senderAvatar || undefined} /><AvatarFallback>{msg.senderName[0]}</AvatarFallback></Avatar>
-                            )}
-                          </div>
-                        )}
-                        <div className={cn('max-w-[75%] sm:max-w-[60%]')}>
-                          {isAudio ? (
-                            <AudioMessage audioData={audioData!} isMine={isMine} title={fullTime(msg.createdAt)} />
-                          ) : isFile && fileMetadata ? (
-                            fileMetadata.isImage ? (
-                              <ImageMessage metadata={fileMetadata} isMine={isMine} title={fullTime(msg.createdAt)} />
-                            ) : (
-                              <FileMessage metadata={fileMetadata} isMine={isMine} title={fullTime(msg.createdAt)} />
-                            )
-                          ) : (
-                            <div
-                              className={cn(
-                                'px-3 py-2 rounded-2xl text-sm',
-                                isMine
-                                  ? 'bg-primary text-primary-foreground rounded-br-md'
-                                  : 'bg-card border border-border/40 rounded-bl-md'
-                              )}
-                              title={fullTime(msg.createdAt)}
-                            >
-                              {msg.body}
-                            </div>
-                          )}
-                          <div className={cn('flex items-center gap-1 mt-0.5 text-[10px] text-muted-foreground', isMine ? 'justify-end' : 'justify-start')}>
-                            <span>{timeLabel(msg.createdAt)}</span>
-                            {isMine && (msg.read ? <CheckCheck className="h-3 w-3 text-primary" /> : <CheckCheck className="h-3 w-3" />)}
-                          </div>
-                        </div>
-                      </div>
-                    )
-                  })}
-                  <AnimatePresence>
-                    {typingUser && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0 }}
-                        className="flex gap-2 items-end"
-                      >
-                        <Avatar className="h-7 w-7"><AvatarFallback>{typingUser.name[0]}</AvatarFallback></Avatar>
-                        <div className="px-3 py-2 rounded-2xl rounded-bl-md bg-card border border-border/40">
-                          <div className="flex gap-1">
-                            <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground animate-bounce" style={{ animationDelay: '0ms' }} />
-                            <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground animate-bounce" style={{ animationDelay: '150ms' }} />
-                            <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground animate-bounce" style={{ animationDelay: '300ms' }} />
-                          </div>
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-
-                {/* Composer — always show unless messaging yourself */}
-                {otherUser?.id === user?.id ? (
-                  <div className="p-4 border-t border-border/40 text-center">
-                    <div className="text-sm text-muted-foreground">
-                      You cannot send a message to yourself.
-                    </div>
+                ) : recorder.isRecording ? (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <p className="flex-1 text-[17px] font-bold" role="status">Recording, {formatDuration(recorder.duration)}</p>
+                    <Button variant="outline" onClick={recorder.cancelRecording}>Cancel</Button>
+                    <Button onClick={recorder.stopRecording}>Stop</Button>
+                  </div>
+                ) : recorder.audioBlob ? (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="min-w-[200px] flex-1"><AudioMessage audioData={recorder.audioUrl!} duration={recorder.duration} /></div>
+                    <Button variant="outline" onClick={recorder.reset}>Delete</Button>
+                    <Button onClick={sendVoiceMessage}>Send voice message</Button>
                   </div>
                 ) : (
-                <div className="p-3 border-t border-border/40">
-                  {/* Hidden file input */}
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    className="hidden"
-                    onChange={onFileSelected}
-                    accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.txt,.csv,.json,image/*"
-                  />
-
-                  {/* Upload progress */}
-                  {uploadProgress && (
-                    <div className="mb-2 p-3 rounded-xl bg-muted/40 border border-border">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Loader2 className="h-4 w-4 animate-spin text-primary shrink-0" />
-                        <div className="flex-1 min-w-0">
-                          <div className="text-sm font-medium truncate">{uploadProgress.name}</div>
-                          <div className="text-xs text-muted-foreground">Uploading… {uploadProgress.progress}%</div>
-                        </div>
-                      </div>
-                      <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                        <div
-                          className="h-full bg-primary transition-all duration-200"
-                          style={{ width: `${uploadProgress.progress}%` }}
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Pending file preview (before sending) */}
-                  {pendingFile && (
-                    <div className="mb-2 p-3 rounded-xl bg-muted/40 border border-border">
-                      <div className="flex items-start gap-3">
-                        {pendingFile.metadata.isImage ? (
-                          <img
-                            src={pendingFile.metadata.url}
-                            alt={pendingFile.metadata.originalName}
-                            className="h-16 w-16 rounded-lg object-cover shrink-0"
-                          />
-                        ) : (
-                          <div className="h-16 w-16 rounded-lg bg-primary/10 text-primary grid place-items-center shrink-0">
-                            <FileText className="h-7 w-7" />
-                          </div>
-                        )}
-                        <div className="flex-1 min-w-0">
-                          <div className="text-sm font-medium truncate">{pendingFile.metadata.originalName}</div>
-                          <div className="text-xs text-muted-foreground">{pendingFile.metadata.sizeLabel}</div>
-                          <div className="text-[10px] text-muted-foreground uppercase tracking-wider mt-0.5">{pendingFile.metadata.extension}</div>
-                        </div>
-                        <button
-                          onClick={cancelPendingFile}
-                          className="h-7 w-7 shrink-0 grid place-items-center rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
-                          title="Cancel"
-                        >
-                          <X className="h-4 w-4" />
-                        </button>
-                      </div>
-                      <Button onClick={sendFileMessage} size="sm" className="w-full mt-2 bg-primary text-primary-foreground">
-                        <Send className="h-3.5 w-3.5 mr-1.5" /> Send {pendingFile.metadata.isImage ? 'image' : 'file'}
-                      </Button>
-                    </div>
-                  )}
-
-                  {recorder.isRecording ? (
-                    /* Recording UI */
-                    <div className="flex items-center gap-3 p-2 rounded-xl bg-destructive/5 border border-destructive/20">
-                      <button
-                        onClick={recorder.cancelRecording}
-                        className="h-9 w-9 shrink-0 grid place-items-center rounded-full text-destructive hover:bg-destructive/10 transition-colors"
-                        title="Cancel"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                      <div className="flex-1 flex items-center gap-2">
-                        <span className="h-3 w-3 rounded-full bg-destructive animate-pulse" />
-                        <span className="text-sm font-medium text-destructive">Recording…</span>
-                        <span className="text-sm text-muted-foreground tabular-nums">{formatDuration(recorder.duration)}</span>
-                      </div>
-                      <button
-                        onClick={sendVoiceMessage}
-                        className="h-9 w-9 shrink-0 grid place-items-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
-                        title="Send voice message"
-                      >
-                        <Send className="h-4 w-4" />
-                      </button>
-                    </div>
-                  ) : recorder.audioBlob ? (
-                    /* Preview recorded audio before sending */
-                    <div className="flex items-center gap-3 p-2 rounded-xl bg-muted/40 border border-border">
-                      <button
-                        onClick={recorder.reset}
-                        className="h-9 w-9 shrink-0 grid place-items-center rounded-full text-muted-foreground hover:text-destructive transition-colors"
-                        title="Discard"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs text-muted-foreground mb-1">Voice message preview</div>
-                        <AudioMessage audioData={recorder.audioUrl!} isMine={true} isPreview duration={recorder.duration} />
-                      </div>
-                      <Button onClick={sendVoiceMessage} className="h-9 w-9 shrink-0 p-0 bg-primary text-primary-foreground" title="Send">
-                        <Send className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  ) : (
-                    /* Normal composer */
-                    <div className="flex items-end gap-2">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-9 w-9 shrink-0"
-                        onClick={onPickFile}
-                        title="Attach file (max 50 MB)"
-                      >
-                        <Paperclip className="h-4 w-4" />
-                      </Button>
-                      <textarea
-                        value={draft}
-                        onChange={(e) => onDraftChange(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' && !e.shiftKey) {
-                            e.preventDefault()
-                            send()
-                          }
-                        }}
-                        placeholder={`Message ${otherUser?.name || '...'}…`}
-                        rows={1}
-                        className="flex-1 resize-none rounded-xl border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 min-h-[40px] max-h-[120px]"
-                      />
-                      {draft.trim() ? (
-                        <Button onClick={send} className="h-9 w-9 shrink-0 p-0 bg-primary text-primary-foreground">
-                          <Send className="h-4 w-4" />
-                        </Button>
-                      ) : (
-                        <Button
-                          onClick={recorder.startRecording}
-                          className="h-9 w-9 shrink-0 p-0 bg-primary text-primary-foreground"
-                          title="Record voice message"
-                        >
-                          <Mic className="h-4 w-4" />
-                        </Button>
-                      )}
-                    </div>
-                  )}
-                  <div className="text-[10px] text-muted-foreground mt-1.5 text-center">
-                    {recorder.isRecording
-                      ? 'Tap send to share · Tap trash to cancel'
-                      : uploadProgress
-                        ? 'Uploading file…'
-                        : pendingFile
-                          ? 'Review your attachment and tap send'
-                          : 'Press Enter to send · 📎 for files · 🎤 for voice · Shift+Enter for new line'}
+                  <div className="flex items-end gap-2 md:gap-3">
+                    <Button variant="outline" size="icon" onClick={onPickFile} aria-label="Attach a file, up to 50 MB"><Paperclip className="size-5" /></Button>
+                    <Button variant="outline" size="icon" onClick={recorder.startRecording} aria-label="Record a voice message"><Mic className="size-5" /></Button>
+                    <textarea
+                      value={draft}
+                      onChange={(e) => onDraftChange(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault()
+                          send()
+                        }
+                      }}
+                      aria-label="Write a message"
+                      placeholder="Write a message"
+                      rows={1}
+                      className="max-h-[120px] min-h-12 min-w-0 flex-1 resize-none border-3 border-foreground bg-background px-4 py-2 text-[17px]"
+                    />
+                    <Button onClick={send} disabled={!draft.trim()}>Send</Button>
                   </div>
-                </div>
                 )}
-              </>
-            )}
-          </div>
+              </div>
+            </section>
+          )}
         </div>
-      </Card>
-    </div>
+      </PageBody>
+    </>
   )
 }
 
-/* ------------------------------------------------------------------ */
-/* AudioMessage — renders a voice message with play/pause + waveform   */
-/* ------------------------------------------------------------------ */
-
-function AudioMessage({
-  audioData,
-  isMine,
-  title,
-  isPreview = false,
-  duration: knownDuration,
-}: {
-  audioData: string
-  isMine: boolean
-  title?: string
-  isPreview?: boolean
-  duration?: number
-}) {
+/** Voice message with a play button and a block progress bar. */
+function AudioMessage({ audioData, duration: knownDuration }: { audioData: string; duration?: number }) {
   const audioRef = React.useRef<HTMLAudioElement | null>(null)
   const [isPlaying, setIsPlaying] = React.useState(false)
   const [duration, setDuration] = React.useState(knownDuration || 0)
@@ -878,143 +632,50 @@ function AudioMessage({
   const progress = duration > 0 ? (currentTime / duration) * 100 : 0
 
   return (
-    <div
-      className={cn(
-        'flex items-center gap-2 px-3 py-2 rounded-2xl min-w-[180px]',
-        isMine
-          ? 'bg-primary text-primary-foreground rounded-br-md'
-          : 'bg-card border border-border/40 rounded-bl-md'
-      )}
-      title={title}
-    >
+    <div className="flex min-w-[200px] items-center gap-3">
       <audio ref={audioRef} src={src} preload="metadata" />
-      <button
-        onClick={toggle}
-        className={cn(
-          'h-8 w-8 shrink-0 rounded-full grid place-items-center transition-colors',
-          isMine ? 'bg-primary-foreground/20 hover:bg-primary-foreground/30' : 'bg-primary/10 hover:bg-primary/20 text-primary'
-        )}
-      >
-        {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 ml-0.5" />}
+      <button onClick={toggle} aria-label={isPlaying ? 'Pause' : 'Play voice message'} className="grid size-11 shrink-0 place-items-center border-3 border-current bg-accent text-accent-foreground">
+        {isPlaying ? <Pause className="size-5" /> : <Play className="size-5" />}
       </button>
-      <div className="flex-1 min-w-0">
-        {/* Waveform visualization */}
-        <div className="flex items-center gap-0.5 h-6">
-          {Array.from({ length: 24 }).map((_, i) => {
-            const filled = (i / 24) * 100 <= progress
-            const heights = [40, 60, 80, 100, 70, 50, 90, 65, 75, 45, 85, 55, 95, 35, 70, 60, 80, 50, 90, 65, 75, 45, 85, 55]
-            return (
-              <div
-                key={i}
-                className={cn(
-                  'w-0.5 rounded-full transition-colors',
-                  filled
-                    ? (isMine ? 'bg-primary-foreground' : 'bg-primary')
-                    : (isMine ? 'bg-primary-foreground/30' : 'bg-muted-foreground/30')
-                )}
-                style={{ height: `${heights[i]}%` }}
-              />
-            )
-          })}
-        </div>
-        <div className={cn('flex justify-between text-[10px] mt-0.5', isMine ? 'text-primary-foreground/70' : 'text-muted-foreground')}>
-          <span>{isPreview ? 'Preview' : 'Voice message'}</span>
-          <span className="tabular-nums">{formatDuration(Math.floor(currentTime))} / {formatDuration(duration)}</span>
-        </div>
+      <div className="min-w-0 flex-1">
+        <div className="h-3 border-3 border-current"><div className="h-full bg-accent" style={{ width: `${progress}%` }} /></div>
+        <span className="text-[15px]">{formatDuration(Math.floor(currentTime))} of {formatDuration(duration)}</span>
       </div>
     </div>
   )
 }
 
-/* ------------------------------------------------------------------ */
-/* ImageMessage — renders an image attachment with click-to-open       */
-/* ------------------------------------------------------------------ */
-
-function ImageMessage({ metadata, isMine, title }: { metadata: FileMetadata; isMine: boolean; title?: string }) {
-  const [lightbox, setLightbox] = React.useState(false)
+/** Picture in a message. Opens large on click. */
+function ImageMessage({ metadata }: { metadata: FileMetadata }) {
+  const [open, setOpen] = React.useState(false)
   return (
     <>
-      <div
-        className="rounded-2xl overflow-hidden cursor-pointer hover:opacity-90 transition-opacity"
-        title={title}
-        onClick={() => setLightbox(true)}
-      >
-        <img
-          src={metadata.url}
-          alt={metadata.originalName}
-          className="max-w-full max-h-64 object-cover rounded-2xl"
-          loading="lazy"
-        />
-        <div className={cn('flex items-center justify-between px-2 py-1 text-[10px]', isMine ? 'bg-primary text-primary-foreground' : 'bg-card border border-border/40 text-muted-foreground')}>
-          <span className="truncate flex-1">{metadata.originalName}</span>
-          <span className="shrink-0 ml-2">{metadata.sizeLabel}</span>
-        </div>
-      </div>
-      {lightbox && (
-        <div
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setLightbox(false)}
-        >
-          <button className="absolute top-4 right-4 h-10 w-10 grid place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors">
-            <X className="h-5 w-5" />
-          </button>
-          <img
-            src={metadata.url}
-            alt={metadata.originalName}
-            className="max-w-full max-h-full object-contain rounded-lg"
-            onClick={(e) => e.stopPropagation()}
-          />
-          <a
-            href={metadata.url}
-            download={metadata.originalName}
-            className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors text-sm"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <Download className="h-4 w-4" /> Download
-          </a>
+      <button onClick={() => setOpen(true)} aria-label={`Open ${metadata.originalName}`}>
+        <img src={metadata.url} alt={metadata.originalName} loading="lazy" className="max-h-64 max-w-full object-cover" />
+      </button>
+      {open && (
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-primary p-5 text-primary-foreground" onClick={() => setOpen(false)}>
+          <img src={metadata.url} alt={metadata.originalName} className="max-h-[80vh] max-w-full object-contain" onClick={(e) => e.stopPropagation()} />
+          <div className="flex gap-6">
+            <a href={metadata.url} download={metadata.originalName} className="link" onClick={(e) => e.stopPropagation()}>Download</a>
+            <button className="link flex items-center gap-1"><X className="size-5" /> Close</button>
+          </div>
         </div>
       )}
     </>
   )
 }
 
-/* ------------------------------------------------------------------ */
-/* FileMessage — renders a document attachment with download button    */
-/* ------------------------------------------------------------------ */
-
-function FileMessage({ metadata, isMine, title }: { metadata: FileMetadata; isMine: boolean; title?: string }) {
-  const iconColor = isMine ? 'text-primary-foreground/80' : 'text-primary'
-  const bgColor = isMine ? 'bg-primary-foreground/15' : 'bg-primary/10'
+/** File in a message, with its download link. */
+function FileMessage({ metadata }: { metadata: FileMetadata }) {
   return (
-    <div
-      className={cn(
-        'flex items-center gap-3 px-3 py-2.5 rounded-2xl min-w-[220px]',
-        isMine ? 'bg-primary text-primary-foreground rounded-br-md' : 'bg-card border border-border/40 rounded-bl-md'
-      )}
-      title={title}
-    >
-      <div className={cn('h-10 w-10 rounded-lg grid place-items-center shrink-0', bgColor, iconColor)}>
-        <FileText className="h-5 w-5" />
-      </div>
-      <div className="flex-1 min-w-0">
-        <div className="text-sm font-medium truncate">{metadata.originalName}</div>
-        <div className={cn('text-[10px] flex items-center gap-2', isMine ? 'text-primary-foreground/70' : 'text-muted-foreground')}>
-          <span className="uppercase tracking-wider">{metadata.extension}</span>
-          <span>·</span>
-          <span>{metadata.sizeLabel}</span>
-        </div>
-      </div>
-      <a
-        href={metadata.url}
-        download={metadata.originalName}
-        className={cn(
-          'h-8 w-8 shrink-0 grid place-items-center rounded-full transition-colors',
-          isMine ? 'bg-primary-foreground/15 hover:bg-primary-foreground/25 text-primary-foreground' : 'bg-primary/10 hover:bg-primary/20 text-primary'
-        )}
-        title="Download"
-      >
-        <Download className="h-4 w-4" />
-      </a>
-    </div>
+    <a href={metadata.url} download={metadata.originalName} className="group flex items-center gap-3">
+      <FileText className="size-7 shrink-0" />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-[17px] font-bold break-words group-hover:underline">{metadata.originalName}</span>
+        <span className="text-[15px]">{metadata.sizeLabel}</span>
+      </span>
+      <Download className="size-5 shrink-0" />
+    </a>
   )
 }

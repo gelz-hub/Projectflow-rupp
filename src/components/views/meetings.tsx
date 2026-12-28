@@ -1,36 +1,14 @@
 'use client'
 
 import * as React from 'react'
-import { motion } from 'framer-motion'
+import { format } from 'date-fns'
 import { toast } from 'sonner'
-import {
-  CalendarClock,
-  Clock,
-  MapPin,
-  Video,
-  Plus,
-  Users,
-  ArrowRight,
-  FileText,
-  ChevronRight,
-  Loader2,
-} from 'lucide-react'
 import { useAppStore } from '@/lib/store'
-import { RSVP_DOT } from '@/lib/constants'
 import { useFetch } from '@/hooks/use-fetch'
-import {
-  SmartImage,
-  EmptyState,
-  SectionHeading,
-  StatusPill,
-} from '@/components/ui-shared'
-import { Card, CardContent } from '@/components/ui/card'
+import { BlockTabs, DateRow, Empty, Loading, PageBody, PageHeader, Panel } from '@/components/blocks'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   Dialog,
   DialogContent,
@@ -40,173 +18,14 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
-import { cn, parseJson } from '@/lib/utils'
-import { format, isToday, isTomorrow } from 'date-fns'
+import { daysUntil, timeRange } from '@/lib/dates'
 
-/* ---------- helpers ---------- */
-interface Participant {
-  name: string
-  avatar: string
-  rsvp: 'YES' | 'MAYBE' | 'NO' | string
-}
 interface Meeting {
   id: string
   title: string
-  description?: string | null
-  coverImage?: string | null
   date: string
   duration: number
   location: string
-  participants?: string | null
-  agenda?: string | null
-  notes?: string | null
-  attachments?: string | null
-  actionItems?: string | null
-  status: string
-}
-
-function formatMeetingDate(d: string) {
-  const date = new Date(d)
-  if (isToday(date)) return `Today · ${format(date, 'h:mm a')}`
-  if (isTomorrow(date)) return `Tomorrow · ${format(date, 'h:mm a')}`
-  return format(date, 'MMM d · h:mm a')
-}
-
-/* ---------- Avatar stack with RSVP dots ---------- */
-function RsvpAvatarStack({ participants, max = 4 }: { participants: Participant[]; max?: number }) {
-  const visible = participants.slice(0, max)
-  const overflow = participants.length - visible.length
-  return (
-    <div className="flex items-center -space-x-2">
-      {visible.map((p, i) => (
-        <div key={i} className="relative">
-          <Avatar className="size-8 border-2 border-background">
-            <AvatarImage src={p.avatar} alt={p.name} />
-            <AvatarFallback className="text-[10px]">
-              {p.name.split(' ').map((x) => x[0]).slice(0, 2).join('')}
-            </AvatarFallback>
-          </Avatar>
-          <span
-            className={cn(
-              'absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-background',
-              RSVP_DOT[p.rsvp] || 'bg-muted-foreground'
-            )}
-          />
-        </div>
-      ))}
-      {overflow > 0 && (
-        <div className="size-8 rounded-full border-2 border-background bg-muted text-[10px] font-medium flex items-center justify-center">
-          +{overflow}
-        </div>
-      )}
-    </div>
-  )
-}
-
-/* ---------- Large upcoming meeting card ---------- */
-function UpcomingMeetingCard({ m, index }: { m: Meeting; index: number }) {
-  const { navigate } = useAppStore()
-  const participants = parseJson<Participant[]>(m.participants, [])
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: Math.min(index * 0.05, 0.3) }}
-      className="shrink-0 w-[320px] sm:w-[360px]"
-    >
-      <Card className="p-0 gap-0 overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300 h-full">
-        {/* Header / cover */}
-        <div className="relative aspect-[16/8] overflow-hidden">
-          {m.coverImage ? (
-            <SmartImage src={m.coverImage} alt={m.title} className="absolute inset-0 size-full" />
-          ) : (
-            <div className="absolute inset-0 bg-gradient-to-br from-primary to-accent" />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
-          <div className="absolute top-3 left-3 flex items-center gap-2">
-            <Badge variant="secondary" className="backdrop-blur">
-              <MapPin className="size-3" /> In person
-            </Badge>
-            <StatusPill status={m.status} className="backdrop-blur bg-background/90" />
-          </div>
-          <div className="absolute bottom-3 left-3 right-3">
-            <div className="text-white/85 text-xs flex items-center gap-1">
-              <CalendarClock className="size-3" /> {formatMeetingDate(m.date)}
-            </div>
-            <h3 className="text-white font-semibold text-lg line-clamp-2 drop-shadow">{m.title}</h3>
-          </div>
-        </div>
-        {/* Body */}
-        <CardContent className="p-4 space-y-3 flex-1">
-          <p className="text-sm text-muted-foreground line-clamp-2">
-            {m.description || 'Working session to align on next steps.'}
-          </p>
-          <div className="flex items-center justify-between text-xs">
-            <div className="flex items-center gap-1.5 text-muted-foreground">
-              <Clock className="size-3.5" />
-              <span>{m.duration} min</span>
-            </div>
-            <div className="flex items-center gap-1.5 text-muted-foreground">
-              <Users className="size-3.5" />
-              <span>{participants.length} attending</span>
-            </div>
-          </div>
-          <div className="flex items-center justify-between gap-2 pt-2 border-t">
-            <RsvpAvatarStack participants={participants} />
-            <div className="flex items-center gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => navigate('meeting-detail', { id: m.id })}
-              >
-                View <ChevronRight className="size-3.5" />
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    </motion.div>
-  )
-}
-
-/* ---------- Compact past meeting row ---------- */
-function PastMeetingRow({ m }: { m: Meeting }) {
-  const { navigate } = useAppStore()
-  return (
-    <motion.div
-      initial={{ opacity: 0, x: -10 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.3 }}
-      className="rounded-lg border bg-card p-4 hover:shadow-md hover:border-primary/40 transition-all"
-    >
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h4 className="font-medium line-clamp-1">{m.title}</h4>
-          </div>
-          <div className="mt-1 flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
-            <span className="flex items-center gap-1">
-              <CalendarClock className="size-3" />
-              {format(new Date(m.date), 'PPP · p')}
-            </span>
-            <span className="flex items-center gap-1">
-              <Clock className="size-3" />
-              {m.duration} min
-            </span>
-            <span className="flex items-center gap-1">
-              <MapPin className="size-3" />
-              {m.location}
-            </span>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <Button size="sm" variant="outline" onClick={() => navigate('meeting-detail', { id: m.id })}>
-            <FileText className="size-3.5" /> View details
-          </Button>
-        </div>
-      </div>
-    </motion.div>
-  )
 }
 
 /* ---------- Schedule dialog ---------- */
@@ -238,7 +57,7 @@ function ScheduleDialog({
 
   async function handleSave() {
     if (!title.trim() || !date || !location.trim()) {
-      toast.error('Please fill in title, date, and location')
+      toast.error('Fill in the title, date and place')
       return
     }
     // Combine date + time into an ISO string (default 09:00 if no time given)
@@ -270,12 +89,12 @@ function ScheduleDialog({
         }),
       })
       if (!res.ok) throw new Error('Failed to schedule')
-      toast.success('Meeting scheduled', { description: title.trim() })
+      toast.success('Meeting planned', { description: title.trim() })
       onOpenChange(false)
       resetForm()
       onScheduled?.()
     } catch {
-      toast.error('Failed to schedule meeting')
+      toast.error('Could not plan the meeting. Please try again.')
     } finally {
       setSaving(false)
     }
@@ -285,51 +104,51 @@ function ScheduleDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Schedule a new meeting</DialogTitle>
+          <DialogTitle>Plan a meeting</DialogTitle>
           <DialogDescription>
-            Set up a meeting invite. Participants will be notified automatically.
+            Choose a day, a time and a place.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="m-title">Title</Label>
             <Input
               id="m-title"
-              placeholder="Weekly Supervisor Sync"
+              placeholder="Weekly meeting"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="m-date">Date</Label>
               <Input id="m-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="m-time">Time</Label>
               <Input id="m-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="m-dur">Duration (min)</Label>
+            <div className="space-y-2">
+              <Label htmlFor="m-dur">Length in minutes</Label>
               <Input id="m-dur" type="number" min="5" value={duration} onChange={(e) => setDuration(e.target.value)} />
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="m-loc">Location</Label>
+            <div className="space-y-2">
+              <Label htmlFor="m-loc">Place</Label>
               <Input
                 id="m-loc"
-                placeholder="Engineering Hall B204"
+                placeholder="Room 204"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
               />
             </div>
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="m-agenda">Agenda (optional)</Label>
+          <div className="space-y-2">
+            <Label htmlFor="m-agenda">What to talk about, one topic per line</Label>
             <Textarea
               id="m-agenda"
-              placeholder="1. Review last week&#10;2. Blockers & risks&#10;3. Action items"
+              placeholder="How big should the project be?"
               rows={3}
               value={agenda}
               onChange={(e) => setAgenda(e.target.value)}
@@ -341,15 +160,7 @@ function ScheduleDialog({
             Cancel
           </Button>
           <Button onClick={handleSave} disabled={saving}>
-            {saving ? (
-              <>
-                <Loader2 className="size-4 animate-spin" /> Scheduling…
-              </>
-            ) : (
-              <>
-                <Plus className="size-4" /> Schedule
-              </>
-            )}
+            {saving ? 'Saving…' : 'Plan meeting'}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -359,147 +170,56 @@ function ScheduleDialog({
 
 /* ---------- Main view ---------- */
 export function MeetingsView() {
-  const [filter, setFilter] = React.useState<'all' | 'upcoming' | 'past'>('all')
+  const navigate = useAppStore((s) => s.navigate)
+  const [tab, setTab] = React.useState<'upcoming' | 'past'>('upcoming')
   const [scheduleOpen, setScheduleOpen] = React.useState(false)
   const { data, loading, refetch } = useFetch<{ items: Meeting[] }>('/api/meetings', [])
-  const items = data?.items ?? []
 
+  // The API returns the earliest meeting first.
   const now = Date.now()
-  const upcoming = React.useMemo(
-    () => items.filter((m) => new Date(m.date).getTime() >= now).sort((a, b) => +new Date(a.date) - +new Date(b.date)),
-    [items, now]
-  )
-  const past = React.useMemo(
-    () => items.filter((m) => new Date(m.date).getTime() < now).sort((a, b) => +new Date(b.date) - +new Date(a.date)),
-    [items, now]
-  )
-
-  const visibleUpcoming = React.useMemo(() => {
-    if (filter === 'past') return []
-    return upcoming
-  }, [filter, upcoming])
-
-  const visiblePast = React.useMemo(() => {
-    if (filter === 'upcoming') return []
-    return past
-  }, [filter, past])
-
-  const counts = {
-    all: items.length,
-    upcoming: upcoming.length,
-    past: past.length,
-  }
+  const ended = (m: Meeting) => +new Date(m.date) + m.duration * 60_000 < now
+  const items = data?.items ?? []
+  const upcoming = items.filter((m) => !ended(m))
+  const past = items.filter(ended).reverse()
+  const shown = tab === 'upcoming' ? upcoming : past
+  const thisWeek = upcoming.filter((m) => daysUntil(m.date) < 7).length
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
-      {/* Hero header */}
-      <motion.div
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="mb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4"
-      >
-        <SectionHeading
-          eyebrow="Workspace"
-          title="Meetings"
-          description="Schedule, join, and review your meetings — all in one place."
+    <>
+      <PageHeader
+        title="Meetings"
+        subtitle={loading ? undefined : `${thisWeek} in the next 7 days`}
+        actions={<Button onClick={() => setScheduleOpen(true)}>Plan meeting</Button>}
+      />
+      <PageBody>
+        <BlockTabs
+          label="Which meetings"
+          value={tab}
+          onChange={setTab}
+          options={[{ value: 'upcoming', label: 'Coming up', count: upcoming.length }, { value: 'past', label: 'Past', count: past.length }]}
         />
-        <Button onClick={() => setScheduleOpen(true)} size="lg">
-          <Plus className="size-4" /> Schedule meeting
-        </Button>
-      </motion.div>
-
-      {/* Filter tabs */}
-      <Tabs value={filter} onValueChange={(v) => setFilter(v as typeof filter)} className="mb-6">
-        <TabsList className="h-9">
-          <TabsTrigger value="all" className="text-xs">
-            All <Badge variant="secondary" className="ml-1 text-[10px]">{counts.all}</Badge>
-          </TabsTrigger>
-          <TabsTrigger value="upcoming" className="text-xs">
-            Upcoming <Badge variant="secondary" className="ml-1 text-[10px]">{counts.upcoming}</Badge>
-          </TabsTrigger>
-          <TabsTrigger value="past" className="text-xs">
-            Past <Badge variant="secondary" className="ml-1 text-[10px]">{counts.past}</Badge>
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
-
-      {/* Loading */}
-      {loading && (
-        <div className="space-y-4">
-          <div className="flex gap-4 overflow-hidden">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="w-[340px] shrink-0">
-                <div className="aspect-[16/8] rounded-xl bg-muted animate-shimmer" />
-                <div className="h-4 w-3/4 bg-muted rounded mt-3 animate-shimmer" />
-                <div className="h-3 w-1/2 bg-muted rounded mt-2 animate-shimmer" />
-              </div>
+        {loading ? <Loading /> : shown.length === 0 ? (
+          <Empty
+            title={tab === 'upcoming' ? 'No meetings coming up' : 'No past meetings'}
+            description={tab === 'upcoming' ? 'Plan one to talk about your project.' : 'Meetings appear here when they are over.'}
+            action={tab === 'upcoming' && <Button onClick={() => setScheduleOpen(true)}>Plan meeting</Button>}
+          />
+        ) : (
+          <Panel title={tab === 'upcoming' ? 'Coming up' : 'Past'}>
+            {shown.map((m) => (
+              <DateRow
+                key={m.id}
+                date={m.date}
+                title={m.title}
+                detail={`${format(new Date(m.date), tab === 'past' ? 'EEEE d MMMM yyyy,' : 'EEEE')} ${timeRange(m.date, m.duration)}, ${m.location}`}
+                onClick={() => navigate('meeting-detail', { id: m.id })}
+              />
             ))}
-          </div>
-        </div>
-      )}
-
-      {/* Empty */}
-      {!loading && items.length === 0 && (
-        <EmptyState
-          icon={<Video className="size-16" />}
-          title="No meetings yet"
-          description="Schedule your first meeting to see it appear here."
-          action={
-            <Button onClick={() => setScheduleOpen(true)}>
-              <Plus className="size-4" /> Schedule meeting
-            </Button>
-          }
-          className="my-16"
-        />
-      )}
-
-      {/* Upcoming */}
-      {!loading && visibleUpcoming.length > 0 && (
-        <section className="mb-10">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-semibold">Upcoming</h2>
-            <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setFilter('upcoming')}>
-              View all <ArrowRight className="size-4" />
-            </Button>
-          </div>
-          <div className="flex gap-4 overflow-x-auto pb-3 no-scrollbar -mx-1 px-1">
-            {visibleUpcoming.map((m, i) => (
-              <UpcomingMeetingCard key={m.id} m={m} index={i} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Past */}
-      {!loading && visiblePast.length > 0 && (
-        <section>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-semibold">Past meetings</h2>
-            <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setFilter('past')}>
-              View all <ArrowRight className="size-4" />
-            </Button>
-          </div>
-          <div className="space-y-3 max-h-[60vh] overflow-y-auto scrollbar-thin pr-1">
-            {visiblePast.map((m) => (
-              <PastMeetingRow key={m.id} m={m} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Filtered empty */}
-      {!loading && items.length > 0 && visibleUpcoming.length === 0 && visiblePast.length === 0 && (
-        <EmptyState
-          icon={<CalendarClock className="size-16" />}
-          title={`No ${filter} meetings`}
-          description="Try a different filter or schedule a new meeting."
-          className="my-10"
-        />
-      )}
-
+          </Panel>
+        )}
+      </PageBody>
       <ScheduleDialog open={scheduleOpen} onOpenChange={setScheduleOpen} onScheduled={refetch} />
-    </div>
+    </>
   )
 }
 

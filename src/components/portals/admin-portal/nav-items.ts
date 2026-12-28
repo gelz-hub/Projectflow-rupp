@@ -1,7 +1,7 @@
 import type { ViewId, NavParams } from '@/lib/store'
 import type { LucideIcon } from 'lucide-react'
 import {
-  LayoutDashboard, Users, Building2, FolderKanban, FileText, BarChart3, History, Settings, ClipboardList,
+  LayoutDashboard, Users, Building2, FolderKanban, FileText, BarChart3, History, Newspaper, Settings, ClipboardList,
 } from 'lucide-react'
 
 export interface AdminNavItem {
@@ -24,9 +24,10 @@ export const ADMIN_PORTAL_NAV: AdminNavItem[] = [
   { id: 'admin', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'admin', label: 'Users', icon: Users, params: { tab: 'users' } },
   { id: 'admin', label: 'Supervisors', icon: ClipboardList, params: { tab: 'supervisors' } },
-  { id: 'admin', label: 'Departments', icon: Building2, params: { tab: 'faculties' } },
+  { id: 'admin', label: 'Faculties', icon: Building2, params: { tab: 'faculties' } },
   { id: 'projects', label: 'Projects', icon: FolderKanban },
   { id: 'proposals', label: 'Proposals', icon: FileText },
+  { id: 'admin', label: 'News', icon: Newspaper, params: { tab: 'content' } },
   { id: 'analytics', label: 'Reports', icon: BarChart3 },
   { id: 'audit-logs', label: 'Audit Logs', icon: History },
   { id: 'settings', label: 'Settings', icon: Settings },
