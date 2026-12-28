@@ -125,6 +125,7 @@ erDiagram
         boolean featured
         string teamType "SOLO|TEAM"
         string scoringMode "SHARED|INDIVIDUAL"
+        json scoreParts "the supervisor's score parts, null = starting parts"
         datetime createdAt
         datetime updatedAt
     }
@@ -150,8 +151,8 @@ erDiagram
         string scoreId FK
         string studentId FK "null = whole team"
         string part
-        string label "copied from SCORE_PARTS"
-        float maxPoints "copied from SCORE_PARTS"
+        string label "copied from Project.scoreParts"
+        float maxPoints "copied from Project.scoreParts"
         float points
         string comment
         int position

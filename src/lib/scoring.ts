@@ -5,17 +5,52 @@
 /* one shared score or a score for each student.                       */
 /* ------------------------------------------------------------------ */
 
+export interface ScorePart {
+  id: string
+  label: string
+  maxPoints: number
+}
+
 /**
- * The parts of a score. These are EXAMPLES, not RUPP's official criteria.
- * Edit this list to change them: every total and screen follows it. Scores
- * that were already given keep the labels and maximums they were given with.
+ * RUPP has no official score parts: each supervisor decides them for each
+ * project. A project starts with these, until its supervisor changes them.
  */
-export const SCORE_PARTS: { id: string; label: string; maxPoints: number }[] = [
+export const STARTING_SCORE_PARTS: ScorePart[] = [
   { id: 'report', label: 'Report', maxPoints: 30 },
   { id: 'product', label: 'Working product', maxPoints: 40 },
   { id: 'presentation', label: 'Presentation', maxPoints: 20 },
   { id: 'teamwork', label: 'Teamwork', maxPoints: 10 },
 ]
+
+export const MAX_SCORE_PARTS = 12
+
+/** Checks and tidies a list of parts. Returns the list, or a message for the supervisor. */
+export function checkScoreParts(value: unknown): ScorePart[] | { error: string } {
+  if (!Array.isArray(value) || value.length === 0) return { error: 'Add at least one score part' }
+  if (value.length > MAX_SCORE_PARTS) return { error: `Use at most ${MAX_SCORE_PARTS} score parts` }
+  const parts: ScorePart[] = []
+  const ids = new Set<string>()
+  const labels = new Set<string>()
+  for (const raw of value as Partial<ScorePart>[]) {
+    const label = typeof raw?.label === 'string' ? raw.label.trim() : ''
+    if (!label) return { error: 'Give every score part a name' }
+    if (label.length > 60) return { error: 'Keep the name of a score part under 60 characters' }
+    if (labels.has(label.toLowerCase())) return { error: `"${label}" is in the list twice` }
+    if (typeof raw.id !== 'string' || !/^[\w-]{1,40}$/.test(raw.id) || ids.has(raw.id)) return { error: 'Invalid score part' }
+    const maxPoints = typeof raw.maxPoints === 'number' ? roundPoints(raw.maxPoints) : NaN
+    if (!(maxPoints > 0 && maxPoints <= 1000)) return { error: `${label} must be worth more than 0 points, and at most 1000` }
+    ids.add(raw.id)
+    labels.add(label.toLowerCase())
+    parts.push({ id: raw.id, label, maxPoints })
+  }
+  return parts
+}
+
+/** A project's score parts, as stored in Project.scoreParts. */
+export function projectScoreParts(stored: unknown): ScorePart[] {
+  const parts = checkScoreParts(stored)
+  return 'error' in parts ? STARTING_SCORE_PARTS : parts
+}
 
 export type TeamType = 'SOLO' | 'TEAM'
 export type ScoringMode = 'SHARED' | 'INDIVIDUAL'
@@ -55,6 +90,8 @@ export interface ScoreResponse {
   project: { id: string; title: string; teamType: TeamType; scoringMode: ScoringMode; supervisorName: string }
   members: Member[]
   canScore: boolean
+  /** The parts this project is scored on now. A published score keeps its own copy. */
+  parts: ScorePart[]
   score: ScoreSheet | null
 }
 

@@ -3,7 +3,7 @@ import { db } from '@/lib/db'
 import { getServerIdentity, requireRole, isServerIdentity } from '@/lib/auth-server'
 import { notify } from '@/lib/notify'
 import { getMembers, TX_OPTIONS } from '@/lib/project-team'
-import { SCORE_PARTS, effectiveMode, roundPoints, type ScoreResponse, type ScoringMode, type TeamType } from '@/lib/scoring'
+import { checkScoreParts, effectiveMode, projectScoreParts, roundPoints, type ScoreResponse, type ScoringMode, type TeamType } from '@/lib/scoring'
 
 /* ------------------------------------------------------------------ */
 /* GET /api/projects/[id]/score — supervisor: the sheet, draft or not; */
@@ -12,7 +12,7 @@ import { SCORE_PARTS, effectiveMode, roundPoints, type ScoreResponse, type Scori
 /* PUT /api/projects/[id]/score — save or publish (supervisor only)    */
 /* ------------------------------------------------------------------ */
 
-const PROJECT_FIELDS = { id: true, title: true, teamType: true, scoringMode: true, supervisorId: true, supervisorName: true } as const
+const PROJECT_FIELDS = { id: true, title: true, teamType: true, scoringMode: true, scoreParts: true, supervisorId: true, supervisorName: true } as const
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const identity = getServerIdentity(req)
@@ -47,6 +47,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     },
     members,
     canScore,
+    // Before publishing, the parts are part of the supervisor's draft.
+    parts: canScore || visible ? projectScoreParts(project.scoreParts) : [],
     score: visible && {
       mode: visible.mode as ScoringMode,
       message: visible.message,
@@ -83,6 +85,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     mode?: string
     message?: string
     publish?: boolean
+    /** The supervisor's own parts. Left out: keep the project's current ones. */
+    parts?: unknown
     entries?: EntryInput[]
   }
   const publish = body.publish === true
@@ -90,6 +94,9 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: 'Choose how to score the team' }, { status: 400 })
   }
   const mode = effectiveMode(project.teamType, body.mode ?? '')
+
+  const parts = body.parts === undefined ? projectScoreParts(project.scoreParts) : checkScoreParts(body.parts)
+  if ('error' in parts) return NextResponse.json({ error: parts.error }, { status: 400 })
 
   const members = await getMembers(id)
   if (members.length === 0) {
@@ -99,12 +106,11 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   const given = new Map<string, EntryInput>()
   for (const e of Array.isArray(body.entries) ? body.entries : []) given.set(`${e?.studentId ?? ''}:${e?.part}`, e)
 
-  // Build every expected entry from the server's own list of parts and
-  // members, so labels, maximums and names are never taken from the request.
+  // Build one entry for every student and part, so none can be missing or extra.
   const targets: { id: string | null; name: string }[] = mode === 'SHARED' ? [{ id: null, name: 'the team' }] : members
   const entries: { studentId: string | null; part: string; label: string; maxPoints: number; points: number | null; comment: string | null; position: number }[] = []
   for (const target of targets) {
-    for (const [position, part] of SCORE_PARTS.entries()) {
+    for (const [position, part] of parts.entries()) {
       const input = given.get(`${target.id ?? ''}:${part.id}`)
       const points = input?.points ?? null
       if (points === null && publish) {
@@ -133,7 +139,9 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   const result = await db.$transaction(async (tx) => {
     const before = await tx.projectScore.findUnique({ where: { projectId: id }, select: { publishedAt: true } })
     // Students can already see a published score, so it can only be replaced by
-    // another complete one, never turned back into a draft.
+    // another complete one, never turned back into a draft. The parts are saved
+    // together with the points, so changing them can't alter a published score
+    // until the supervisor publishes a new one.
     if (before?.publishedAt && !publish) return null
     const data = {
       mode,
@@ -145,7 +153,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     const sheet = await tx.projectScore.upsert({ where: { projectId: id }, create: { projectId: id, ...data }, update: data })
     await tx.scoreEntry.deleteMany({ where: { scoreId: sheet.id } })
     await tx.scoreEntry.createMany({ data: entries.map((e) => ({ ...e, scoreId: sheet.id })) })
-    await tx.project.update({ where: { id }, data: { scoringMode: mode } })
+    await tx.project.update({ where: { id }, data: { scoringMode: mode, scoreParts: parts.map((p) => ({ ...p })) } })
     return { firstTime: !before?.publishedAt }
   }, TX_OPTIONS)
 

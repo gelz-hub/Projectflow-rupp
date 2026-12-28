@@ -11,10 +11,11 @@ import { Label } from '@/components/ui/label'
 import { Progress } from '@/components/ui/progress'
 import { Textarea } from '@/components/ui/textarea'
 import { EmptyState } from '@/components/ui-shared'
+import { ScorePartsEditor, toPartDrafts, type PartDraft } from '@/components/project/score-parts-editor'
 import { ScoringModeFields } from '@/components/project/team-setup-fields'
 import { useFetch } from '@/hooks/use-fetch'
 import {
-  SCORE_PARTS, effectiveMode, roundPoints, sumMax, sumPoints,
+  checkScoreParts, effectiveMode, roundPoints, sumMax, sumPoints,
   type Member, type ScoreEntryData, type ScoreResponse, type ScoringMode,
 } from '@/lib/scoring'
 
@@ -81,10 +82,13 @@ function ScoreForm({ data, onSaved }: { data: ScoreResponse; onSaved: () => void
     }
     return initial
   })
+  const [partDrafts, setPartDrafts] = React.useState<PartDraft[]>(() => toPartDrafts(data.parts))
+  const [editingParts, setEditingParts] = React.useState(false)
   const [saving, setSaving] = React.useState<'draft' | 'publish' | null>(null)
 
   const columns: { id: string | null; name: string }[] = mode === 'SHARED' ? [{ id: null, name: 'Whole team' }] : members
-  const maxTotal = sumMax(SCORE_PARTS)
+  const parts = partDrafts.map((p) => ({ ...p, maxPoints: Number(p.maxPoints) || 0 }))
+  const maxTotal = sumMax(parts)
   const cell = (id: string | null, part: string): Cell => cells[cellKey(id, part)] ?? { points: '', comment: '' }
 
   function setCell(id: string | null, part: string, patch: Partial<Cell>) {
@@ -93,8 +97,14 @@ function ScoreForm({ data, onSaved }: { data: ScoreResponse; onSaved: () => void
   }
 
   async function save(publish: boolean) {
+    const checked = checkScoreParts(parts)
+    if ('error' in checked) {
+      toast.error(checked.error)
+      setEditingParts(true)
+      return
+    }
     for (const c of columns) {
-      for (const p of SCORE_PARTS) {
+      for (const p of checked) {
         const { points } = cell(c.id, p.id)
         if (isInvalid(points, p.maxPoints)) {
           toast.error(`${p.label} for ${c.name} must be from 0 to ${p.maxPoints}`)
@@ -115,8 +125,9 @@ function ScoreForm({ data, onSaved }: { data: ScoreResponse; onSaved: () => void
           mode,
           message,
           publish,
+          parts: checked,
           entries: columns.flatMap((c) =>
-            SCORE_PARTS.map((p) => {
+            checked.map((p) => {
               const { points, comment } = cell(c.id, p.id)
               return { studentId: c.id, part: p.id, points: parsePoints(points), comment }
             })
@@ -152,7 +163,19 @@ function ScoreForm({ data, onSaved }: { data: ScoreResponse; onSaved: () => void
               ? `Published on ${format(new Date(score!.publishedAt!), 'd MMMM yyyy')}. Changes reach the students when you publish them.`
               : 'Students see nothing until you publish.'}
           </CardDescription>
+          <Button variant="outline" size="sm" className="mt-2 w-fit" aria-expanded={editingParts} onClick={() => setEditingParts((v) => !v)}>
+            {editingParts ? 'Done' : 'Change parts and points'}
+          </Button>
         </CardHeader>
+        {editingParts && (
+          <CardContent className="space-y-3">
+            <p className="text-xs text-muted-foreground">
+              You decide what this project is scored on.
+              {published && ' Students keep the score they have now until you publish your changes.'}
+            </p>
+            <ScorePartsEditor value={partDrafts} onChange={setPartDrafts} />
+          </CardContent>
+        )}
         <CardContent className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
@@ -162,10 +185,10 @@ function ScoreForm({ data, onSaved }: { data: ScoreResponse; onSaved: () => void
               </tr>
             </thead>
             <tbody>
-              {SCORE_PARTS.map((p) => (
+              {parts.map((p) => (
                 <tr key={p.id} className="border-b align-top">
                   <th scope="row" className="py-3 pr-4 text-left font-medium">
-                    {p.label}, out of {p.maxPoints}
+                    {p.label || 'New part'}, out of {p.maxPoints}
                   </th>
                   {columns.map((c) => {
                     const value = cell(c.id, p.id)
@@ -193,7 +216,7 @@ function ScoreForm({ data, onSaved }: { data: ScoreResponse; onSaved: () => void
               <tr>
                 <th scope="row" className="py-4 pr-4 text-left text-base font-semibold">Total out of {maxTotal}</th>
                 {columns.map((c) => {
-                  const points = SCORE_PARTS.map((p) => ({ points: parsePoints(cell(c.id, p.id).points) }))
+                  const points = parts.map((p) => ({ points: parsePoints(cell(c.id, p.id).points) }))
                   const total = sumPoints(points)
                   return (
                     <td key={c.id ?? TEAM_KEY} className="py-4 pr-3 text-2xl font-bold tabular-nums">

@@ -103,6 +103,9 @@ model Project {
   teamType         String   @default("SOLO")
   /// SHARED (one score for the team) | INDIVIDUAL (a score for each student).
   scoringMode      String   @default("SHARED")
+  /// The supervisor's own score parts, [{ id, label, maxPoints }]. Null means
+  /// the starting parts in src/lib/scoring.ts.
+  scoreParts       Json?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 

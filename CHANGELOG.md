@@ -9,7 +9,7 @@ All notable changes to ProjectFlow are recorded here, most recent first. This fi
 ### Added: solo or team projects, and supervisor scoring (2026-12-29)
 - To approve a proposal, the supervisor chooses solo or team, the students, and one shared score or a score for each student. Approval creates the project, so students can no longer create one themselves.
 - The project page has a Score tab. The project's supervisor saves a draft or publishes. Each student sees only their own published score, and admins can read published scores.
-- The score parts (report, working product, presentation, teamwork) are examples. Change them in `src/lib/scoring.ts`.
+- Each supervisor sets the score parts and their points for their own project, because RUPP has no official ones. A project starts with report 30, working product 40, presentation 20 and teamwork 10. Changing the parts never alters a published score until the supervisor publishes a new one.
 - Project members are now a real table (`ProjectMember`), filled from the existing names by the migration. My Projects and profiles use it.
 - Supervisors can only edit the projects they supervise. The team moved from the project form to the project page.
 

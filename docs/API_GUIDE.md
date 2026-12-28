@@ -337,11 +337,11 @@ Most routes return `{ item: {...} }` (single) or `{ items: [...] }` (collection)
 
 ### `GET /api/projects/[id]/score`
 - **Purpose**: read the score. The project's supervisor sees the sheet, including a draft. A student on the project sees their own score (or the shared one) after it is published, never a teammate's. An admin sees the published sheet. Everybody else gets 403.
-- **Response**: `200 { project, members, canScore, score }`. `score` is `null` when there is nothing this person may see.
+- **Response**: `200 { project, members, canScore, parts, score }`. `score` is `null` when there is nothing this person may see.
 
 ### `PUT /api/projects/[id]/score` — server-enforced (the project's supervisor only)
-- **Purpose**: save a draft or publish. The parts and maximum points come from `SCORE_PARTS` in `src/lib/scoring.ts`. They are examples, not RUPP's official criteria; edit that list to change them.
-- **Request**: `{ mode: 'SHARED'|'INDIVIDUAL', message?, publish: boolean, entries: { studentId: string|null, part, points: number|null, comment? }[] }`. `studentId` is `null` for a shared score. A draft may have gaps; publishing needs every part.
+- **Purpose**: save a draft or publish. The supervisor also sets the project's own score parts here. A new project starts with `STARTING_SCORE_PARTS` in `src/lib/scoring.ts`.
+- **Request**: `{ mode: 'SHARED'|'INDIVIDUAL', message?, publish: boolean, parts?: { id, label, maxPoints }[], entries: { studentId: string|null, part, points: number|null, comment? }[] }`. `studentId` is `null` for a shared score. A draft may have gaps; publishing needs every part. `parts` has 1 to 12 items with different names; leave it out to keep the current ones. After publishing, new parts only take effect with a new complete published score.
 - **Response**: `200 { ok: true, published }`. Publishing notifies every member.
 - **Errors**: `401`; `403` not this project's supervisor; `400` points missing or out of range, or no students; `404`; `409` saving a draft over a published score.
 
