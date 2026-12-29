@@ -35,12 +35,12 @@ const ROLE_LABEL: Record<string, string> = { STUDENT: 'Student', SUPERVISOR: 'Su
 /** Drawn avatars for people who prefer not to use a photo. The people are in public/avatars. */
 const PEOPLE = {
   student: {
-    Female: ['Long hair', 'Ponytail', 'Graduation cap', 'Headscarf'],
-    Male: ['Short hair', 'Curly hair', 'Graduation cap', 'Glasses'],
+    Female: ['Long hair', 'Ponytail', 'Graduation cap', 'Headscarf', 'Short hair', 'Pigtails', 'Curly hair and glasses', 'Headphones'],
+    Male: ['Short hair', 'Curly hair', 'Graduation cap', 'Glasses', 'Baseball cap', 'Headphones', 'Long hair and beard', 'Shirt and glasses'],
   },
   lecturer: {
-    Female: ['Hair in a bun', 'Glasses', 'Wavy hair', 'Headscarf'],
-    Male: ['Short hair', 'Glasses', 'Beard', 'Moustache and glasses'],
+    Female: ['Hair in a bun', 'Glasses', 'Wavy hair', 'Headscarf', 'Long hair', 'Headscarf and glasses', 'Short hair and earrings', 'Ponytail and glasses'],
+    Male: ['Short hair', 'Glasses', 'Beard', 'Moustache and glasses', 'Beard and glasses', 'Curly hair', 'Bald with beard', 'Bow tie and moustache'],
   },
 }
 const OTHER_DRAWINGS = [
