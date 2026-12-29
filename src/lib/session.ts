@@ -16,7 +16,11 @@ if (!process.env.SESSION_SECRET && process.env.NODE_ENV === 'production') {
 }
 
 export const SESSION_SECRET = process.env.SESSION_SECRET || DEV_FALLBACK_SECRET
-const secretKey = new TextEncoder().encode(SESSION_SECRET)
+
+// Each Vercel project signs with its own key, so a sign-in on a test site never
+// works on the live site, even when both were given the same SESSION_SECRET.
+const project = process.env.VERCEL_PROJECT_ID
+const secretKey = new TextEncoder().encode(project ? `${SESSION_SECRET}:${project}` : SESSION_SECRET)
 
 const SHORT_SESSION_SECONDS = 60 * 60 * 24 // 1 day
 const REMEMBER_ME_SECONDS = 60 * 60 * 24 * 30 // 30 days
