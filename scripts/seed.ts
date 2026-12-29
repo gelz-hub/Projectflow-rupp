@@ -242,40 +242,7 @@ projectTitles.forEach((title, i) => {
   })
 })
 
-const galleryCats = ['CAMPUS', 'EVENTS', 'GRADUATION', 'LABORATORIES', 'HACKATHONS', 'CLASSROOMS', 'WORKSHOPS', 'RESEARCH_LABS']
-const galleryPhotos: [string, string][] = [
-  ['1456513080510-7bf3a84b82f8', 'Open Books in a Library'],
-  ['1562774053-701939374585', 'Spring Graduation Ceremony'],
-  ['1540575467063-178a50c2df87', 'TechFest Main Stage'],
-  ['1532094349884-543bc11b234d', 'Robotics Laboratory'],
-  ['1504384308090-c894fdcc538d', 'Hackathon 2024'],
-  ['1581092580497-e0d23cbdf1dc', 'Smart Classroom'],
-  ['1518770660439-4636190af475', 'Workshop on AI'],
-  ['1518152006812-edab29b069ac', 'Microscopes in a Laboratory'],
-  ['1497486751825-1233686d5d80', 'Student Commons'],
-  ['1517245386807-bb43f82c33c4', 'Convocation Hall'],
-  ['1551434678-e076c223a692', 'Engineering Wing'],
-  ['1564013799919-ab600027ffc6', 'Architecture Studio'],
-  ['1581092160562-40aa08e78837', 'Power Systems Lab'],
-  ['1581092918056-0c4c3acd3789', 'Mechanical Workshop'],
-  ['1531497865144-0464ef8fb9a9', 'Innovation Hub'],
-  ['1497215728101-856f4ea42174', 'Open Day 2024'],
-  ['1606761568499-6d2451b23c66', 'Robotics Competition'],
-  ['1556761175-b413da4baf72', 'Team Collaboration'],
-]
-// These two say that they are stock pictures (docs/DEMO_PICTURES.md).
-const STOCK = new Set([0, 7])
-const gallery: any[] = galleryPhotos.map(([id, title], i) => ({
-  id: `g-${i}`,
-  title,
-  url: img(id, 1200, 900),
-  thumbnail: img(id, 600, 450),
-  category: galleryCats[i % galleryCats.length],
-  description: STOCK.has(i) ? 'Free stock picture from Unsplash.' : `${title} — captured during the 2024 academic year.`,
-  author: STOCK.has(i) ? 'Unsplash' : facultyNames[i % facultyNames.length],
-  width: 1200,
-  height: [600, 900, 750, 800][i % 4],
-}))
+// The gallery starts empty: it is for real photos only.
 
 const notifications: any[] = []
 // Every notification belongs to one person (see GET/PATCH /api/notifications).
@@ -578,7 +545,6 @@ async function main() {
   for (const c of contents) await db.content.create({ data: c })
   for (const p of projects) await db.project.create({ data: p })
   await linkProjectMembers(projects)
-  for (const g of gallery) await db.galleryImage.create({ data: g })
   for (const n of notifications) await db.notification.create({ data: n })
   for (const a of activities) await db.activity.create({ data: a })
   for (const m of meetings) await db.meeting.create({ data: m })

@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { Star } from 'lucide-react'
 import { useAppStore, canAccess } from '@/lib/store'
+import { useHasGallery } from '@/hooks/use-has-gallery'
 import { useUnreadNotifications } from '@/hooks/use-unread-notifications'
 import { PortalSidebar, type FrameNavItem } from '@/components/portals/shared/portal-frame'
 import { cn } from '@/lib/utils'
@@ -12,10 +13,11 @@ import { userPortalPrimaryNav, userPortalMoreNav, type PortalNavItem } from './n
 export function UserPortalSidebar() {
   const { view, params, navigate, setSidebarOpen, favourites, toggleFavourite, user } = useAppStore()
   const unread = useUnreadNotifications()
+  const hasGallery = useHasGallery()
 
   const role = user?.role ?? null
   const primary = userPortalPrimaryNav(role).filter((i) => canAccess(role, i.id))
-  const more = userPortalMoreNav(role).filter((i) => canAccess(role, i.id))
+  const more = userPortalMoreNav(role).filter((i) => canAccess(role, i.id) && (i.id !== 'gallery' || hasGallery))
 
   const toRow = (item: PortalNavItem): FrameNavItem => {
     const starred = favourites.includes(item.id)

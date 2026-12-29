@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { useAppStore, canAccess, homeViewForRole, type ViewId } from '@/lib/store'
+import { useHasGallery } from '@/hooks/use-has-gallery'
 import { NAV_ITEMS } from '@/lib/constants'
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -24,6 +25,7 @@ const VISITOR_PAGES: { id: ViewId; label: string }[] = [
 /** Search window: the search box in the top bar, or Ctrl K. */
 export function CommandPalette() {
   const { commandOpen, setCommandOpen, navigate, user } = useAppStore()
+  const hasGallery = useHasGallery(commandOpen && !!user)
   const [query, setQuery] = React.useState('')
   /** The results and the words they belong to, so old results never show for new words. */
   const [found, setFound] = React.useState<{ query: string; groups: ResultGroup[]; failed?: boolean } | null>(null)
@@ -63,7 +65,7 @@ export function CommandPalette() {
   }, [q])
 
   const pages = user
-    ? NAV_ITEMS.filter((i) => i.id !== 'landing' && i.id !== 'admin' && (i.id === 'dashboard' || canAccess(user.role, i.id)))
+    ? NAV_ITEMS.filter((i) => (i.id !== 'gallery' || hasGallery) && i.id !== 'landing' && i.id !== 'admin' && (i.id === 'dashboard' || canAccess(user.role, i.id)))
     : VISITOR_PAGES
   const results = found?.query === q ? found : null
 

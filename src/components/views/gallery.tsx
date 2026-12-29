@@ -53,14 +53,16 @@ export function GalleryView() {
     <>
       <PageHeader title="Gallery" subtitle="Pictures from campus, classes and events" />
       <PageBody>
-        <div className="flex flex-col gap-4">
+        {all.length > 0 && <div className="flex flex-col gap-4">
           <BlockTabs label="Show pictures of" value={category} onChange={setCategory} options={options} />
           <Input className="md:max-w-[360px]" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find a picture" aria-label="Find a picture" />
-        </div>
+        </div>}
         {loading && !data ? (
           <Loading rows={4} />
         ) : error ? (
           <Empty title="We could not load the pictures" action={<Button onClick={refetch}>Try again</Button>} />
+        ) : all.length === 0 ? (
+          <Empty title="No pictures yet" />
         ) : shown.length === 0 ? (
           <Empty title="No pictures found" action={<Button variant="outline" onClick={() => { setSearch(''); setCategory('ALL') }}>Show all pictures</Button>} />
         ) : (
