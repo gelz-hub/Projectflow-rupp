@@ -32,13 +32,33 @@ type Skill = { name: string; level?: number }
 
 const ROLE_LABEL: Record<string, string> = { STUDENT: 'Student', SUPERVISOR: 'Supervisor', FACULTY: FACULTY_ROLE_LABEL, ADMIN: 'Admin' }
 
-/** Drawn avatars for people who prefer not to use a photo. */
-const DRAWN_AVATARS = [
+/** Drawn avatars for people who prefer not to use a photo. The people are in public/avatars. */
+const PEOPLE = {
+  student: {
+    Female: ['Long hair', 'Ponytail', 'Graduation cap', 'Headscarf'],
+    Male: ['Short hair', 'Curly hair', 'Graduation cap', 'Glasses'],
+  },
+  lecturer: {
+    Female: ['Hair in a bun', 'Glasses', 'Wavy hair', 'Headscarf'],
+    Male: ['Short hair', 'Glasses', 'Beard', 'Moustache and glasses'],
+  },
+}
+const OTHER_DRAWINGS = [
   { style: 'avataaars', label: 'Cartoon' },
   { style: 'bottts', label: 'Robot' },
   { style: 'identicon', label: 'Pattern' },
   { style: 'pixel-art', label: 'Pixel' },
 ]
+
+function drawnAvatars(u: { id: string; role: string }) {
+  const kind = u.role === 'STUDENT' ? 'student' : 'lecturer'
+  const people = Object.entries(PEOPLE[kind]).map(([group, labels]) => ({
+    group,
+    drawings: labels.map((label, i) => ({ label: `${group}, ${label.toLowerCase()}`, src: `/avatars/${kind}-${group.toLowerCase()}-${i + 1}.svg` })),
+  }))
+  const others = OTHER_DRAWINGS.map(({ style, label }) => ({ label, src: `https://api.dicebear.com/9.x/${style}/svg?seed=${encodeURIComponent(u.id)}` }))
+  return [...people, { group: 'Other', drawings: [{ label: 'Plain person', src: '/avatars/plain.svg' }, ...others] }]
+}
 
 // Older accounts store skills as plain strings, newer ones as { name, level }.
 const readSkills = (json: string | null): Skill[] =>
@@ -158,23 +178,26 @@ function OwnProfile({ u, onSaved }: { u: Profile; onSaved: () => void }) {
                 {form.avatar && <button className="link min-h-11" onClick={() => setForm((f) => ({ ...f, avatar: '' }))}>Use my initials</button>}
               </div>
               <p className="text-[17px]">Or pick a drawing:</p>
-              <div className="grid grid-cols-4 gap-2">
-                {DRAWN_AVATARS.map(({ style, label }) => {
-                  const src = `https://api.dicebear.com/9.x/${style}/svg?seed=${encodeURIComponent(u.id)}`
-                  return (
-                    <button
-                      key={style}
-                      type="button"
-                      aria-label={label}
-                      aria-pressed={form.avatar === src}
-                      onClick={() => setForm((f) => ({ ...f, avatar: src }))}
-                      className={cn('border-3 border-foreground p-1 hover:bg-accent', form.avatar === src && 'bg-accent')}
-                    >
-                      <img src={src} alt="" className="aspect-square w-full" />
-                    </button>
-                  )
-                })}
-              </div>
+              {drawnAvatars(u).map(({ group, drawings }) => (
+                <div key={group} role="group" aria-label={group} className="flex flex-col gap-2">
+                  <p className="text-[15px] font-bold">{group}</p>
+                  <div className="grid grid-cols-4 gap-2">
+                    {drawings.map(({ label, src }) => (
+                      <button
+                        key={src}
+                        type="button"
+                        aria-label={label}
+                        title={label}
+                        aria-pressed={form.avatar === src}
+                        onClick={() => setForm((f) => ({ ...f, avatar: src }))}
+                        className={cn('border-3 border-foreground p-1 hover:bg-accent', form.avatar === src && 'bg-accent')}
+                      >
+                        <img src={src} alt="" className="aspect-square w-full" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
             </Panel>
             <Panel title="Password">
               <Button variant="outline" className="w-fit" onClick={() => navigate('settings')}>Change password</Button>
