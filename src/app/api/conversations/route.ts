@@ -53,6 +53,12 @@ export async function POST(req: NextRequest) {
     if (found) return NextResponse.json({ item: found, existed: true })
   }
 
+  // An old conversation stays readable, but nobody can start one with a removed person.
+  const ids = participants.flatMap((p: { id?: unknown }) => (typeof p?.id === 'string' ? [p.id] : []))
+  if ((await db.user.count({ where: { id: { in: ids }, removedAt: { not: null } } })) > 0) {
+    return NextResponse.json({ error: 'This person no longer has an account' }, { status: 400 })
+  }
+
   const conv = await db.conversation.create({
     data: {
       type,

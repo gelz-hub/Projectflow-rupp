@@ -24,7 +24,7 @@ export async function loadReports({ userId, role }: ServerIdentity, where: Prism
       members: {
         where: student ? { studentId: userId } : {},
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-        select: { createdAt: true, student: { select: { id: true, name: true, avatar: true } } },
+        select: { createdAt: true, student: { select: { id: true, name: true, avatar: true, removedAt: true } } },
       },
     },
   })
@@ -40,7 +40,8 @@ export async function loadReports({ userId, role }: ServerIdentity, where: Prism
   return projects.map((p) => {
     const finished = p.status === 'COMPLETED'
     const ofProject = rows.filter((r) => r.projectId === p.id)
-    const people = p.members.map((m) => ({ ...m.student, joinedAt: m.createdAt as Date | null }))
+    const people = p.members.map(({ createdAt, student: { removedAt, ...person } }) => ({ ...person, joinedAt: removedAt ? null : (createdAt as Date | null) }))
+    // Nobody waits for a report from a removed student (joinedAt is null).
     // Somebody who left the team still has reports the supervisor may want to read.
     for (const r of ofProject) {
       if (!people.some((s) => s.id === r.studentId)) people.push({ id: r.studentId, name: r.studentName, avatar: r.studentAvatar, joinedAt: null })

@@ -29,6 +29,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'You are not a participant in this conversation' }, { status: 403 })
   }
 
+  const others = parts.filter((p) => p.id !== me.id).map((p) => p.id)
+  if (others.length > 0 && (await db.user.count({ where: { id: { in: others }, removedAt: null } })) === 0) {
+    return NextResponse.json({ error: 'This person no longer has an account' }, { status: 400 })
+  }
+
   const text = msgBody.trim()
 
   // Create the message and bump the conversation summary atomically, so a

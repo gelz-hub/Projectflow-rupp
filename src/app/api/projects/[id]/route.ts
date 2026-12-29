@@ -91,9 +91,10 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     data.deadline = deadlineDate
   }
 
-  if (supervisorId !== undefined) {
+  // The form always sends the supervisor. A finished project may keep one who was removed.
+  if (supervisorId !== undefined && supervisorId !== existing.supervisorId) {
     const supervisor = await db.user.findUnique({ where: { id: supervisorId } })
-    if (!supervisor) return NextResponse.json({ error: 'supervisor not found' }, { status: 400 })
+    if (!supervisor || supervisor.removedAt) return NextResponse.json({ error: 'supervisor not found' }, { status: 400 })
     data.supervisorId = supervisor.id
     data.supervisorName = supervisor.name
     data.supervisorAvatar = supervisor.avatar || null

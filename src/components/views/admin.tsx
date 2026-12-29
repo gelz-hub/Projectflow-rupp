@@ -21,7 +21,7 @@ import { LATE_DECISION_DAYS, sortWaitingFirst, waitingDays } from '@/lib/proposa
 
 interface UserRow {
   id: string; name: string; email: string; avatar: string | null; role: string
-  title: string | null; departmentId: string | null; supervisorId?: string | null
+  title: string | null; departmentId: string | null; supervisorId?: string | null; removedAt: string | null
 }
 interface Faculty { id: string; name: string; studentCount: number; projectCount: number; publicationCount: number }
 interface ProjectRow { id: string; title: string; status: string; deadline: string; supervisorName: string }
@@ -35,11 +35,17 @@ async function request(url: string, method: string, body: object) {
 }
 const failed = (title: string, err: unknown) => toast.error(title, { description: err instanceof Error ? err.message : undefined })
 
-/* ---------- Add a user ---------- */
+/* ---------- Add or edit a user ---------- */
 
-function AddUserDialog({ onClose, onCreated }: { onClose: () => void; onCreated?: () => void }) {
+/** With `person` it edits that account, without it makes a new one. */
+function UserDialog({ person, onClose, onSaved, onRemove }: { person?: UserRow; onClose: () => void; onSaved?: () => void; onRemove?: () => void }) {
+  const { user, setUser } = useAppStore()
+  const own = !!person && person.id === user?.id
   const { data } = useFetch<{ items: Faculty[] }>('/api/departments')
-  const [form, setForm] = React.useState({ name: '', email: '', role: 'STUDENT', departmentId: '', title: '', password: '' })
+  const [form, setForm] = React.useState({
+    name: person?.name ?? '', email: person?.email ?? '', role: person?.role ?? 'STUDENT',
+    departmentId: person?.departmentId ?? '', title: person?.title ?? '', password: '',
+  })
   const [errors, setErrors] = React.useState<{ name?: string; email?: string; password?: string }>({})
   const [saving, setSaving] = React.useState(false)
   const set = (key: keyof typeof form, value: string) => setForm((f) => ({ ...f, [key]: value }))
@@ -48,25 +54,30 @@ function AddUserDialog({ onClose, onCreated }: { onClose: () => void; onCreated?
     const found = {
       name: form.name.trim().length < 2 ? 'Write the full name' : undefined,
       email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()) ? undefined : 'Write a correct email address',
-      password: form.password && form.password.length < 6 ? 'Use at least 6 letters or numbers' : undefined,
+      password: form.password && form.password.trim().length < 6 ? 'Use at least 6 letters or numbers' : undefined,
     }
     setErrors(found)
     if (Object.values(found).some(Boolean)) return
     setSaving(true)
     try {
-      await request('/api/users', 'POST', {
-        name: form.name.trim(),
-        email: form.email.trim(),
-        role: form.role,
-        departmentId: form.departmentId || undefined,
-        title: form.title.trim() || undefined,
-        password: form.password.trim() || undefined,
-      })
-      toast.success(`${form.name.trim()} is added`)
-      onCreated?.()
+      const name = form.name.trim()
+      const email = form.email.trim().toLowerCase()
+      const title = form.title.trim()
+      const password = form.password.trim() || undefined
+      if (person) {
+        await request(`/api/users/${person.id}`, 'PATCH', {
+          name, email, title: title || null, departmentId: form.departmentId || null, password,
+          role: form.role === person.role ? undefined : form.role,
+        })
+        if (own && user) setUser({ ...user, name, email, title, departmentId: form.departmentId })
+      } else {
+        await request('/api/users', 'POST', { name, email, role: form.role, departmentId: form.departmentId || undefined, title: title || undefined, password })
+      }
+      toast.success(person ? `Saved for ${name}` : `${name} is added`)
+      onSaved?.()
       onClose()
     } catch (err) {
-      failed('Could not add this person', err)
+      failed(person ? 'Could not save the changes' : 'Could not add this person', err)
       setSaving(false)
     }
   }
@@ -75,14 +86,14 @@ function AddUserDialog({ onClose, onCreated }: { onClose: () => void; onCreated?
     <Dialog open onOpenChange={(open) => !open && !saving && onClose()}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Add user</DialogTitle>
-          <DialogDescription>Make an account for a student, supervisor, lecturer or admin.</DialogDescription>
+          <DialogTitle>{person ? 'Edit user' : 'Add user'}</DialogTitle>
+          <DialogDescription>{person ? `Change the account of ${person.name}.` : 'Make an account for a student, supervisor, lecturer or admin.'}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field id="au-name" label="Full name" error={errors.name}><Input id="au-name" value={form.name} onChange={(e) => set('name', e.target.value)} aria-invalid={!!errors.name} /></Field>
           <Field id="au-email" label="Email" error={errors.email}><Input id="au-email" type="email" value={form.email} onChange={(e) => set('email', e.target.value)} aria-invalid={!!errors.email} /></Field>
-          <Field id="au-role" label="Role">
-            <Select value={form.role} onValueChange={(v) => set('role', v)}>
+          <Field id="au-role" label="Role" hint={own ? 'You cannot change your own role.' : undefined}>
+            <Select value={form.role} onValueChange={(v) => set('role', v)} disabled={own}>
               <SelectTrigger id="au-role" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>{Object.entries(ROLE_LABELS).map(([id, label]) => <SelectItem key={id} value={id}>{label}</SelectItem>)}</SelectContent>
             </Select>
@@ -97,13 +108,81 @@ function AddUserDialog({ onClose, onCreated }: { onClose: () => void; onCreated?
             </Select>
           </Field>
           <Field id="au-title" label="Year or job title (optional)"><Input id="au-title" value={form.title} onChange={(e) => set('title', e.target.value)} /></Field>
-          <Field id="au-password" label="First password (optional)" error={errors.password} hint="Without a password this person cannot sign in. Lecturers cannot sign in.">
+          {!own && <Field
+            id="au-password"
+            label={person ? 'New password (optional)' : 'First password (optional)'}
+            error={errors.password}
+            hint={person ? 'Leave this empty to keep the password.' : 'Without a password this person cannot sign in. Lecturers cannot sign in.'}
+          >
             <Input id="au-password" type="password" autoComplete="new-password" value={form.password} onChange={(e) => set('password', e.target.value)} aria-invalid={!!errors.password} />
-          </Field>
+          </Field>}
         </div>
         <DialogFooter>
+          {person && !own && <button type="button" className="link min-h-11 sm:mr-auto" onClick={onRemove} disabled={saving}>Remove user</button>}
           <Button variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button onClick={save} disabled={saving}>{saving ? 'Adding…' : 'Add user'}</Button>
+          <Button onClick={save} disabled={saving}>{person ? (saving ? 'Saving…' : 'Save') : saving ? 'Adding…' : 'Add user'}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/* ---------- Remove a user ---------- */
+
+const countOf = (n: number, one: string, many: string) => (n === 0 ? [] : [`${n} ${n === 1 ? one : many}`])
+
+function RemoveUserDialog({ person, onClose, onRemoved }: { person: UserRow; onClose: () => void; onRemoved: () => void }) {
+  const work = useFetch<{ students: number; projects: number; proposals: number }>(`/api/users/${person.id}/work`)
+  const supervisors = useFetch<{ items: UserRow[] }>('/api/users?role=SUPERVISOR&limit=100')
+  const [giveTo, setGiveTo] = React.useState('')
+  const [saving, setSaving] = React.useState(false)
+  const open = work.data
+    ? [...countOf(work.data.students, 'student', 'students'), ...countOf(work.data.projects, 'unfinished project', 'unfinished projects'), ...countOf(work.data.proposals, 'open proposal', 'open proposals')]
+    : []
+  const others = (supervisors.data?.items ?? []).filter((s) => s.id !== person.id)
+
+  async function remove() {
+    setSaving(true)
+    try {
+      await request(`/api/users/${person.id}`, 'DELETE', { giveTo: giveTo || undefined })
+      toast.success(`${person.name} is removed`)
+      onRemoved()
+      onClose()
+    } catch (err) {
+      failed('Could not remove this person', err)
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Dialog open onOpenChange={(v) => !v && !saving && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Remove {person.name}?</DialogTitle>
+          <DialogDescription>
+            They can no longer sign in, and they disappear from the lists. Their past work stays. You can restore them later.
+          </DialogDescription>
+        </DialogHeader>
+        {work.error || supervisors.error ? (
+          <Empty title="We could not check their work" action={<Button onClick={() => { work.refetch(); supervisors.refetch() }}>Try again</Button>} />
+        ) : !work.data || !supervisors.data ? (
+          <Loading rows={1} />
+        ) : open.length > 0 && (
+          <Field
+            id="ru-give"
+            label="Who takes over?"
+            hint={others.length === 0 ? 'Add another supervisor first.' : 'Restoring this person later does not give the work back.'}
+          >
+            <p className="text-[17px]">{person.name} still has {open.join(', ').replace(/, ([^,]*)$/, ' and $1')}. Another supervisor gets all of it.</p>
+            <Select value={giveTo} onValueChange={setGiveTo} disabled={others.length === 0}>
+              <SelectTrigger id="ru-give" className="w-full"><SelectValue placeholder="Choose a supervisor" /></SelectTrigger>
+              <SelectContent>{others.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
+            </Select>
+          </Field>
+        )}
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button onClick={remove} disabled={saving || !work.data || (open.length > 0 && !giveTo)}>{saving ? 'Removing…' : 'Remove user'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -269,7 +348,7 @@ function Dashboard() {
           </>
         )}
       </PageBody>
-      {adding && <AddUserDialog onClose={() => setAdding(false)} onCreated={students.refetch} />}
+      {adding && <UserDialog onClose={() => setAdding(false)} onSaved={students.refetch} />}
     </>
   )
 }
@@ -281,17 +360,37 @@ const USER_TABS = [
   { value: 'SUPERVISOR', label: 'Supervisors' },
   { value: 'FACULTY', label: `${FACULTY_ROLE_LABEL}s` },
   { value: 'ADMIN', label: 'Admins' },
+  { value: 'REMOVED', label: 'Removed' },
 ]
+
+function RestoreButton({ person, onRestored }: { person: UserRow; onRestored: () => void }) {
+  const [saving, setSaving] = React.useState(false)
+  async function restore() {
+    setSaving(true)
+    try {
+      await request(`/api/users/${person.id}/restore`, 'POST', {})
+      toast.success(`${person.name} is restored`)
+      onRestored()
+    } catch (err) {
+      failed('Could not restore this person', err)
+      setSaving(false)
+    }
+  }
+  return <Button size="sm" onClick={restore} disabled={saving}>{saving ? 'Restoring…' : 'Restore'}</Button>
+}
 
 function UsersScreen() {
   const { navigate } = useAppStore()
   const [role, setRole] = React.useState('STUDENT')
   const [search, setSearch] = React.useState('')
   const [adding, setAdding] = React.useState(false)
-  const url = `/api/users?role=${role}&limit=100`
+  const [editing, setEditing] = React.useState<UserRow | null>(null)
+  const [removing, setRemoving] = React.useState<UserRow | null>(null)
+  const removed = role === 'REMOVED'
+  const url = `/api/users?${removed ? 'removed=true' : `role=${role}`}&limit=100`
   const { data, loading, error, refetch } = useFetch<{ items: UserRow[] }>(url, [url])
   const q = search.trim().toLowerCase()
-  const items = (data?.items ?? []).filter((u) => u.role === role && (!q || `${u.name} ${u.email}`.toLowerCase().includes(q)))
+  const items = (data?.items ?? []).filter((u) => (removed ? !!u.removedAt : u.role === role && !u.removedAt) && (!q || `${u.name} ${u.email}`.toLowerCase().includes(q)))
 
   return (
     <>
@@ -306,23 +405,30 @@ function UsersScreen() {
         ) : loading ? (
           <Loading rows={5} />
         ) : items.length === 0 ? (
-          <Empty title="Nobody found" />
+          <Empty title={removed && !q ? 'Nobody is removed' : 'Nobody found'} />
         ) : (
           <BlockTable
-            columns={[{ label: 'Name', width: '2fr' }, { label: 'Email', width: '2fr' }, { label: 'Faculty' }, { label: '', width: '100px' }]}
+            columns={[{ label: 'Name', width: '2fr' }, { label: 'Email', width: '2fr' }, { label: removed ? 'Removed' : 'Faculty' }, { label: '', width: '190px' }]}
             rows={items.map((u) => ({
               key: u.id,
               cells: [
-                <Person key="n" name={u.name} avatar={u.avatar} detail={u.title} />,
+                <Person key="n" name={u.name} avatar={u.avatar} detail={removed ? ROLE_LABELS[u.role] : u.title} />,
                 <span key="e" className="break-all">{u.email}</span>,
-                u.departmentId?.toUpperCase() ?? 'None',
-                <Button key="o" size="sm" variant="outline" onClick={() => navigate('student-profile', { id: u.id })}>Open</Button>,
+                u.removedAt ? format(new Date(u.removedAt), 'd MMM yyyy') : u.departmentId?.toUpperCase() ?? 'None',
+                <div key="o" className="flex flex-wrap gap-3">
+                  <Button size="sm" variant="outline" aria-label={`Open ${u.name}`} onClick={() => navigate('student-profile', { id: u.id })}>Open</Button>
+                  {removed
+                    ? <RestoreButton person={u} onRestored={refetch} />
+                    : <Button size="sm" variant="outline" aria-label={`Edit ${u.name}`} onClick={() => setEditing(u)}>Edit</Button>}
+                </div>,
               ],
             }))}
           />
         )}
       </PageBody>
-      {adding && <AddUserDialog onClose={() => setAdding(false)} onCreated={refetch} />}
+      {adding && <UserDialog onClose={() => setAdding(false)} onSaved={refetch} />}
+      {editing && <UserDialog person={editing} onClose={() => setEditing(null)} onSaved={refetch} onRemove={() => { setRemoving(editing); setEditing(null) }} />}
+      {removing && <RemoveUserDialog person={removing} onClose={() => setRemoving(null)} onRemoved={refetch} />}
     </>
   )
 }

@@ -78,10 +78,10 @@ export async function disconnect(userId: string) {
 
 async function connect(chatId: string, code: string): Promise<string> {
   const codeHash = hash(code)
-  const row = await db.telegramCode.findUnique({ where: { codeHash }, include: { user: { select: { name: true } } } })
+  const row = await db.telegramCode.findUnique({ where: { codeHash }, include: { user: { select: { name: true, removedAt: true } } } })
   // Deleting it is what uses it up, so the same code can't work twice.
   const { count } = await db.telegramCode.deleteMany({ where: { codeHash, expiresAt: { gt: new Date() } } })
-  if (!row || count === 0) return 'This link is old or was already used. Open ProjectFlow, go to Settings and press Connect Telegram again.'
+  if (!row || row.user.removedAt || count === 0) return 'This link is old or was already used. Open ProjectFlow, go to Settings and press Connect Telegram again.'
   // One Telegram chat belongs to one ProjectFlow account, and the newest wins.
   await db.$transaction([
     db.telegramAccount.deleteMany({ where: { OR: [{ chatId }, { userId: row.userId }] } }),
@@ -127,8 +127,8 @@ function messageText(rows: { actorName: string; type: string; message: string }[
 /** Sends this person what they have not been sent yet. Returns how many notifications went out. */
 export async function deliverTelegram(userId: string): Promise<number> {
   if (!telegramReady()) return 0
-  const account = await db.telegramAccount.findUnique({ where: { userId } })
-  if (!account) return 0
+  const account = await db.telegramAccount.findUnique({ where: { userId }, include: { user: { select: { removedAt: true } } } })
+  if (!account || account.user.removedAt) return 0
 
   // Marking them first means that two deliveries at once never send the same one.
   const oldest = new Date(Math.max(account.connectedAt.getTime(), Date.now() - MAX_AGE_MS))

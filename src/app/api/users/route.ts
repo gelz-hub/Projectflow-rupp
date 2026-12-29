@@ -18,7 +18,11 @@ export async function GET(req: NextRequest) {
   const q = searchParams.get('q')?.trim()
   const limit = Math.min(Number(searchParams.get('limit') || '50'), 100)
 
-  const where: Record<string, unknown> = {}
+  // Removed people are only for the admin, who can restore them.
+  const removed = searchParams.get('removed') === 'true'
+  if (removed && identity.role !== 'ADMIN') return NextResponse.json({ error: 'You do not have permission to perform this action' }, { status: 403 })
+
+  const where: Record<string, unknown> = { removedAt: removed ? { not: null } : null }
   if (role) where.role = role
   if (departmentId) where.departmentId = departmentId
   if (supervisorId) where.supervisorId = supervisorId
@@ -53,7 +57,7 @@ export async function POST(req: NextRequest) {
   const normalizedEmail = email.toLowerCase().trim()
   const existing = await db.user.findUnique({ where: { email: normalizedEmail } })
   if (existing) {
-    return NextResponse.json({ error: 'A user with this email already exists' }, { status: 409 })
+    return NextResponse.json({ error: existing.removedAt ? `This email belongs to ${existing.name}, who was removed. Restore them in Users, Removed.` : 'A user with this email already exists' }, { status: 409 })
   }
 
   if (departmentId) {
@@ -62,7 +66,7 @@ export async function POST(req: NextRequest) {
   }
   if (supervisorId) {
     const sup = await db.user.findUnique({ where: { id: supervisorId } })
-    if (!sup) return NextResponse.json({ error: 'supervisor not found' }, { status: 400 })
+    if (!sup || sup.removedAt) return NextResponse.json({ error: 'supervisor not found' }, { status: 400 })
   }
 
   const item = await db.user.create({

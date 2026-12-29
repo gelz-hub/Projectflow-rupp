@@ -68,7 +68,7 @@ Dashboard, News & Updates (+ detail), Gallery, Faculties, Students (+ profile), 
 ### Allowed actions
 - Everything available to every other role, except deciding on proposals, which only the assigned supervisor can do. Every server-enforced check in this document that lists multiple allowed roles includes ADMIN.
 - **Admin Panel** (`AdminView`): view platform-wide stats; view the full Registered Users list across all roles; tabs for Users / Supervisors / Proposals / Faculties / Content / System.
-  - **Users tab**: the "Add user" dialog (`POST /api/users`, server-enforced ADMIN-only).
+  - **Users tab**: the "Add user" dialog (`POST /api/users`), "Edit" (`PATCH /api/users/[id]`), "Remove user" (`DELETE /api/users/[id]`) and "Restore" (`POST /api/users/[id]/restore`), all server-enforced ADMIN-only. Admins cannot remove themselves or change their own role.
   - **Supervisors tab** (formerly the Coordinator role's "Assign Supervisors"): assign or unassign a student's supervisor (`PATCH /api/users/[id]`, server-enforced ADMIN-only, validates the target is a real SUPERVISOR/ADMIN).
   - **Proposals tab** (formerly the Coordinator role's final-stage review): view proposals waiting for a supervisor and send that supervisor a reminder (`POST /api/proposals/[id]/remind`, once per 24 hours for admins). Admins cannot approve or reject a proposal, choose a team, or give a score. They can read a score after it is published.
   - **Content tab**: the "Create content" dialog (`POST /api/contents`, server-enforced ADMIN-only).

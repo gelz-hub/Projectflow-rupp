@@ -17,7 +17,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: "Only this project's supervisor can change the team" }, { status: 403 })
   }
 
-  const team = await resolveTeam((await req.json().catch(() => null)) as Partial<TeamSetup> | null)
+  const team = await resolveTeam((await req.json().catch(() => null)) as Partial<TeamSetup> | null, id)
   if ('error' in team) return NextResponse.json({ error: team.error }, { status: 400 })
 
   const item = await db.$transaction((tx) => replaceTeam(tx, id, team), TX_OPTIONS)

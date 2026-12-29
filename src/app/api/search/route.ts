@@ -8,10 +8,10 @@ export async function GET(req: NextRequest) {
   if (!q) return NextResponse.json({ results: [] })
 
   const [students, projects, departments, faculty, news, events, research] = await Promise.all([
-    db.user.findMany({ where: { role: 'STUDENT', name: { contains: q } }, take: 5, omit: { password: true } }),
+    db.user.findMany({ where: { role: 'STUDENT', removedAt: null, name: { contains: q } }, take: 5, omit: { password: true } }),
     db.project.findMany({ where: { title: { contains: q } }, take: 5 }),
     db.department.findMany({ where: { name: { contains: q } }, take: 3 }),
-    db.user.findMany({ where: { role: 'FACULTY', name: { contains: q } }, take: 3, omit: { password: true } }),
+    db.user.findMany({ where: { role: 'FACULTY', removedAt: null, name: { contains: q } }, take: 3, omit: { password: true } }),
     db.content.findMany({ where: { type: 'NEWS', title: { contains: q } }, take: 3 }),
     db.content.findMany({ where: { type: 'EVENT', title: { contains: q } }, take: 3 }),
     db.content.findMany({ where: { type: 'RESEARCH', title: { contains: q } }, take: 3 }),

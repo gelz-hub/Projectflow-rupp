@@ -7,7 +7,7 @@ export async function GET(req: NextRequest) {
   const identity = requireRole(req, ['STUDENT', 'SUPERVISOR', 'ADMIN'])
   if (!isServerIdentity(identity)) return identity
   const [students, projects, departments, publications, events, news, activities, submissions] = await Promise.all([
-    db.user.count({ where: { role: 'STUDENT' } }),
+    db.user.count({ where: { role: 'STUDENT', removedAt: null } }),
     db.project.count(),
     db.department.count(),
     db.department.aggregate({ _sum: { publicationCount: true } }),

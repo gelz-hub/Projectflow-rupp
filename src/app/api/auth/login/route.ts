@@ -3,9 +3,8 @@ import { db } from '@/lib/db'
 import { verifyPassword } from '@/lib/password'
 import { createSessionToken, SESSION_COOKIE } from '@/lib/session'
 import { rateLimit, clientIp } from '@/lib/rate-limit'
+import { LOGIN_CAPABLE_ROLES } from '@/lib/active-user'
 import type { Role } from '@/lib/store'
-
-const LOGIN_CAPABLE_ROLES = ['STUDENT', 'SUPERVISOR', 'ADMIN']
 
 export async function POST(req: NextRequest) {
   // Blunt brute-force: 10 attempts per IP per minute.
@@ -27,6 +26,10 @@ export async function POST(req: NextRequest) {
   })
   if (!user || !user.password || !verifyPassword(password, user.password)) {
     return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 })
+  }
+  // Only after the password, so nobody can find out who was removed.
+  if (user.removedAt) {
+    return NextResponse.json({ error: 'Your account was removed. Contact the IT office.' }, { status: 403 })
   }
   if (!LOGIN_CAPABLE_ROLES.includes(user.role)) {
     return NextResponse.json({ error: 'Your account role does not have platform access. Contact the IT office.' }, { status: 403 })

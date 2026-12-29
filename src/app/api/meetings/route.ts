@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
 
   // Names and pictures come from the database, never from the request.
   const people = await db.user.findMany({
-    where: { id: { in: [identity.userId, ...others] }, role: { in: ['STUDENT', 'SUPERVISOR', 'ADMIN'] } },
+    where: { id: { in: [identity.userId, ...others] }, role: { in: ['STUDENT', 'SUPERVISOR', 'ADMIN'] }, removedAt: null },
     select: { id: true, name: true, avatar: true, role: true },
   })
   // A supervisor's time is theirs to give: see /api/meetings/requests.

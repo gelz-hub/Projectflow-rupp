@@ -361,7 +361,7 @@ Which routes create, read, update, or delete each model (✅ = implemented route
 
 | Model | Create | Read | Update | Delete |
 |---|---|---|---|---|
-| User | ✅ `/api/users` (POST, ADMIN) | ✅ `/api/users`, `/api/users/[id]` | ✅ `/api/users/[id]/profile` (PUT); ✅ `/api/users/[id]` (PATCH — supervisorId only, ADMIN) | — |
+| User | ✅ `/api/users` (POST, ADMIN) | ✅ `/api/users`, `/api/users/[id]` | ✅ `/api/users/[id]/profile` (PUT); ✅ `/api/users/[id]` (PATCH, ADMIN) | ✅ `/api/users/[id]` (DELETE, ADMIN: sets `removedAt`, the row stays) |
 | Department | — | ✅ `/api/departments`, `/api/departments/[id]` | — | — |
 | Content | ✅ `/api/contents` (POST, ADMIN) | ✅ `/api/contents`, `/api/contents/[id]` | — | — |
 | Project | ✅ `/api/projects` (POST) | ✅ `/api/projects`, `/api/projects/[id]` | ✅ `/api/projects/[id]` (PUT, incl. archive/unarchive) | ✅ `/api/projects/[id]` (DELETE) |

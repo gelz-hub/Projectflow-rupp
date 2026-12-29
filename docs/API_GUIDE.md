@@ -526,7 +526,7 @@ This section covers two genuinely distinct features that happen to share a name:
 - **Purpose**: list users — used for directories, supervisor/student pickers in `ProjectFormDialog`, Admin Panel.
 - **Auth**: None.
 - **Validation**: none required.
-- **Request**: query `role?`, `departmentId?`, `supervisorId?`, `limit?` (default 50).
+- **Request**: query `role?`, `departmentId?`, `supervisorId?`, `limit?` (default 50), `removed=true` (ADMIN only: the removed people, who are left out otherwise).
 - **Response**: `200 { items: User[] }` (`password` field always omitted via Prisma `omit`), ordered by `name asc`.
 
 ### `GET /api/users/[id]`
@@ -543,11 +543,22 @@ This section covers two genuinely distinct features that happen to share a name:
 - **Errors**: `401` no session; `403` non-ADMIN session; `400` missing/invalid field(s) or bad `departmentId`/`supervisorId`; `409` duplicate email.
 
 ### `PATCH /api/users/[id]` — server-enforced (ADMIN only)
-- **Purpose**: assign or unassign a student's supervisor — backs the Admin Panel's "Supervisors" tab (this action belonged to a dedicated Coordinator role until it was removed as a project scope decision and folded into Admin — see `worklog.md`'s `remove-coordinator-role` entry). Intentionally narrow (only `supervisorId`), unlike the broader self-service `PUT /api/users/[id]/profile` below.
-- **Validation**: `supervisorId` must be present in the body (400 if `undefined`; pass `null` explicitly to unassign). If non-null, must reference a real user with role `SUPERVISOR` or `ADMIN` (400 otherwise).
-- **Request**: `{ supervisorId: string | null }`.
+- **Purpose**: edit an account ("Edit user"), or assign a student's supervisor (the "Supervisors" tab). Only the fields that are sent change.
+- **Request**: any of `{ name, email, role, title, departmentId, password, supervisorId }`. `null` clears `title`, `departmentId` and `supervisorId`.
 - **Response**: `200 { item: User }` (`password` omitted).
-- **Errors**: `401` no session; `403` non-ADMIN session; `400` missing or invalid `supervisorId`.
+- **Errors**: `400` invalid field, nothing to change, a removed person, your own role or your own password; `404` unknown person; `409` email in use, or a role change for somebody who already has work in the old role.
+
+### `DELETE /api/users/[id]` — server-enforced (ADMIN only)
+- **Purpose**: remove a person. This sets `User.removedAt` and deletes nothing.
+- **Request**: `{ giveTo?: string }`, the supervisor who takes over. Required when the person still has students, unfinished projects or open proposals.
+- **Response**: `200 { ok: true }`, also when the person was already removed.
+- **Errors**: `400` your own account; `404` unknown person; `409` a new supervisor is needed.
+
+### `GET /api/users/[id]/work` — server-enforced (ADMIN only)
+- **Response**: `200 { students, projects, proposals }`: what somebody must take over before this person is removed.
+
+### `POST /api/users/[id]/restore` — server-enforced (ADMIN only)
+- **Purpose**: undo a removal. Work that was given to another supervisor stays there.
 
 ### `PUT /api/users/[id]/profile`
 - **Purpose**: edit a user's own profile (the one self-service edit dialog in the app) and/or change their password (Settings page).

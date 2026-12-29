@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
   }
   if (supervisorId) {
     const sup = await db.user.findUnique({ where: { id: supervisorId } })
-    if (sup?.role !== 'SUPERVISOR') return NextResponse.json({ error: 'supervisor not found' }, { status: 400 })
+    if (sup?.role !== 'SUPERVISOR' || sup.removedAt) return NextResponse.json({ error: 'supervisor not found' }, { status: 400 })
   }
 
   const item = await db.proposal.create({

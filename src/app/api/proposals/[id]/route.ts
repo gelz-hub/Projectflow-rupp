@@ -52,7 +52,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const [project, teammates] = await Promise.all([
     findLinkedProject(item),
     db.user.findMany({
-      where: { role: 'STUDENT', suggestedFor: { some: { proposalId: id } } },
+      where: { role: 'STUDENT', removedAt: null, suggestedFor: { some: { proposalId: id } } },
       orderBy: { name: 'asc' },
       select: { id: true, name: true, avatar: true },
     }),
@@ -108,7 +108,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   if (supervisorId !== undefined) {
     if (supervisorId) {
       const sup = await db.user.findUnique({ where: { id: supervisorId } })
-      if (sup?.role !== 'SUPERVISOR') return NextResponse.json({ error: 'supervisor not found' }, { status: 400 })
+      if (sup?.role !== 'SUPERVISOR' || sup.removedAt) return NextResponse.json({ error: 'supervisor not found' }, { status: 400 })
     }
     data.supervisorId = supervisorId || null
   }
@@ -208,9 +208,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (Array.isArray(team?.memberIds) && !team.memberIds.includes(existing.studentId)) {
       return NextResponse.json({ error: 'The student who wrote the proposal must be on the project' }, { status: 400 })
     }
-    const resolved = await resolveTeam(team)
-    if ('error' in resolved) return NextResponse.json({ error: resolved.error }, { status: 400 })
     const linked = await findLinkedProject(existing)
+    const resolved = await resolveTeam(team, linked?.id)
+    if ('error' in resolved) return NextResponse.json({ error: resolved.error }, { status: 400 })
     let due: Date | null = null
     if (!linked) {
       due = new Date(deadline ?? '')

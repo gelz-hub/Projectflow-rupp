@@ -11,18 +11,23 @@ const MAX_TEAMMATES = 10
 
 export type ResolvedTeam = { students: Member[]; teamType: TeamSetup['teamType']; scoringMode: TeamSetup['scoringMode'] }
 
-/** Checks a team choice against the database. Returns the team, or an error message. */
-export async function resolveTeam(setup: Partial<TeamSetup> | null | undefined): Promise<ResolvedTeam | { error: string }> {
+/**
+ * Checks a team choice against the database. Returns the team, or an error message.
+ * A removed student can stay on the project they were on (`projectId`), but not join one.
+ */
+export async function resolveTeam(setup: Partial<TeamSetup> | null | undefined, projectId?: string): Promise<ResolvedTeam | { error: string }> {
   const problem = teamSetupProblem(setup)
   if (problem) return { error: problem }
   const { teamType, memberIds, scoringMode } = setup as TeamSetup
   const ids = [...new Set(memberIds)]
   const found = await db.user.findMany({
     where: { id: { in: ids }, role: 'STUDENT' },
-    select: { id: true, name: true, avatar: true },
+    select: { id: true, name: true, avatar: true, removedAt: true, projectMemberships: { where: { projectId: projectId ?? '' }, select: { id: true } } },
   })
   if (found.length !== ids.length) return { error: 'Every member must be a student with an account' }
-  const byId = new Map(found.map((s) => [s.id, s]))
+  const gone = found.find((s) => s.removedAt && s.projectMemberships.length === 0)
+  if (gone) return { error: `${gone.name} no longer has an account` }
+  const byId = new Map(found.map(({ id, name, avatar }) => [id, { id, name, avatar }]))
   return {
     students: ids.map((id) => byId.get(id)!),
     teamType,
@@ -52,7 +57,7 @@ export async function checkTeammates(value: unknown, studentId: string): Promise
   if (!Array.isArray(value) || value.some((id) => typeof id !== 'string')) return { error: 'Choose the teammates from the list' }
   const ids = [...new Set(value as string[])].filter((id) => id !== studentId)
   if (ids.length > MAX_TEAMMATES) return { error: `Suggest at most ${MAX_TEAMMATES} teammates` }
-  const found = await db.user.count({ where: { id: { in: ids }, role: 'STUDENT' } })
+  const found = await db.user.count({ where: { id: { in: ids }, role: 'STUDENT', removedAt: null } })
   return found === ids.length ? ids : { error: 'Every teammate must be a student with an account' }
 }
 

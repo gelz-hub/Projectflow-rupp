@@ -13,7 +13,7 @@ const AT_ONCE = 5
  */
 export async function runDailyJob() {
   if (!telegramReady()) return { people: 0, sent: 0, failed: 0 }
-  const accounts = await db.telegramAccount.findMany({ select: { userId: true, user: { select: { role: true } } } })
+  const accounts = await db.telegramAccount.findMany({ where: { user: { removedAt: null } }, select: { userId: true, user: { select: { role: true } } } })
   await db.telegramCode.deleteMany({ where: { expiresAt: { lt: new Date() } } })
   let sent = 0
   let failed = 0

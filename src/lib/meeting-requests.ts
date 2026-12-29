@@ -31,7 +31,7 @@ export async function supervisorsOf(studentId: string) {
   ])
   const ids = [student, ...projects, ...proposals].flatMap((row) => row?.supervisorId ?? [])
   const supervisors = await db.user.findMany({
-    where: { id: { in: [...new Set(ids)] }, role: 'SUPERVISOR' },
+    where: { id: { in: [...new Set(ids)] }, role: 'SUPERVISOR', removedAt: null },
     select: { id: true, name: true, avatar: true },
     orderBy: { name: 'asc' },
   })

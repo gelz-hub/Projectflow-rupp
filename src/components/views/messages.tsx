@@ -215,9 +215,10 @@ export function MessagesView() {
           body,
         }),
       })
-        .then((r) => {
-          if (!r.ok) throw new Error('Request failed')
-          return r.json()
+        .then(async (r) => {
+          const json = await r.json().catch(() => ({}))
+          if (!r.ok) throw new Error(json.error)
+          return json
         })
         .then((msg) => {
           if (msg.item) {
@@ -225,8 +226,8 @@ export function MessagesView() {
             refetchConvs()
           }
         })
-        .catch(() => {
-          toast.error('Could not send your message. Please try again.')
+        .catch((err) => {
+          toast.error('Could not send your message', { description: err.message || 'Please try again.' })
           // Give the words back, unless something new is written already.
           setDraft((now) => now || body)
         })

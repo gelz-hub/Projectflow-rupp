@@ -33,6 +33,7 @@ A real session now exists, built without `next-auth`:
 - The JWT is set as an httpOnly, `sameSite: 'lax'` cookie on login (`secure` in production), expiring in 1 day by default or 30 days with "remember me."
 - `src/proxy.ts` verifies this cookie on every `/api/*` request and rejects unauthenticated mutations with 401.
 - There is no server-side session *store* (Redis, DB-backed session table) — the JWT itself is the credential, self-contained and stateless. This means a session cannot currently be forcibly invalidated server-side before its expiry (e.g. no "log out all devices" or admin-forced logout) — logout only clears the cookie client-side. If that capability is needed later, it requires a session-id allowlist/denylist store, which does not exist today.
+- Since 2026-12-29 `src/proxy.ts` also looks up the person on each request (`src/lib/active-user.ts`, kept for 10 seconds): a removed person is signed out and a changed role counts at once. With several servers it can take those 10 seconds.
 
 ## 5. Validation
 

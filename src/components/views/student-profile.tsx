@@ -19,7 +19,7 @@ interface Profile {
   id: string; name: string; email: string; avatar: string | null; role: string; title: string | null
   bio: string | null; departmentId: string | null; location: string | null
   github: string | null; linkedin: string | null; portfolio: string | null
-  skills: string | null; languages: string | null
+  skills: string | null; languages: string | null; removedAt: string | null
 }
 interface ProjectItem { id: string; title: string; status: string; deadline: string; supervisorName: string; teamType: string; teamMembers: string | null }
 interface ProfileData {
@@ -258,9 +258,9 @@ function OtherProfile({ data }: { data: ProfileData }) {
     <>
       <PageHeader
         title={u.name}
-        subtitle={subtitleOf(u)}
+        subtitle={u.removedAt ? 'This person no longer has an account' : subtitleOf(u)}
         actions={
-          <>
+          !u.removedAt && <>
             <Button variant="outline" disabled={follow.busy} aria-pressed={follow.following} onClick={follow.toggle}>{follow.following ? 'Following' : 'Follow'}</Button>
             <Button variant="outline" disabled={opening} onClick={() => messagePerson(u)}>Message</Button>
             {user?.role !== 'ADMIN' && <Button onClick={() => navigate('meetings')}>Plan meeting</Button>}
@@ -285,7 +285,7 @@ function OtherProfile({ data }: { data: ProfileData }) {
             </Panel>
           </div>
           <div className="flex flex-col gap-6">
-            <Panel title="Contact">
+            {!u.removedAt && <Panel title="Contact">
               <a className="link inline-flex min-h-11 w-fit max-w-full items-center break-all" href={`mailto:${u.email}`}>{u.email}</a>
               {u.location && <p className="text-[17px]">{u.location}</p>}
               {links.length > 0 && (
@@ -293,7 +293,7 @@ function OtherProfile({ data }: { data: ProfileData }) {
                   {links.map((l) => <a key={l.label} className="link inline-flex min-h-11 items-center" href={l.url!} target="_blank" rel="noreferrer">{l.label}</a>)}
                 </div>
               )}
-            </Panel>
+            </Panel>}
             {skills.length > 0 && <Panel title="Skills"><p className="text-[17px]">{skills.join(', ')}</p></Panel>}
             {supervisor && (
               <Panel title="Supervisor">

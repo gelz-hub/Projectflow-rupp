@@ -6,6 +6,14 @@ All notable changes to ProjectFlow are recorded here, most recent first. This fi
 
 ## [Unreleased]
 
+### Added: edit, remove and restore users (2026-12-29)
+- An admin can edit a person's name, email, role, faculty, year or job title, and set a new password (Users, Edit). A new name also shows on their projects, proposals, reports, meetings and messages.
+- An admin can remove a person. They can no longer sign in, an open session ends, and they disappear from lists, search and people pickers. Their row and their past work stay, and the admin can restore them (Users, Removed).
+- A supervisor who still has students, unfinished projects or open proposals can only be removed when another supervisor takes over all of it. Finished projects keep their supervisor. Restoring somebody does not give the work back.
+- Admins cannot remove themselves or change their own role, so there is always an admin. A role cannot change once the person has work that belongs to it.
+- The role now comes from the database on every request, not from the session cookie, so a changed role works at once.
+- Needs the migration `20261229100000_removed_users`.
+
 ### Added: private online storage for uploaded files (2026-12-29)
 - With `BLOB_READ_WRITE_TOKEN` set, uploads go to a private Vercel Blob store. The browser sends the file there itself, so files up to 50 MB work on Vercel, where a request to the app can be 4.5 MB at most.
 - Without the token, files are kept in `storage/` on the computer. They are no longer put in `public/uploads/`, where anybody with the address could open them.

@@ -26,6 +26,9 @@ model User {
   portfolio    String?
   skills       String?
   languages    String?
+  /// When an admin removed this person. They cannot sign in and are left out of
+  /// lists, but their work stays, and the admin can restore them.
+  removedAt    DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

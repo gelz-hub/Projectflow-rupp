@@ -16,7 +16,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   // and no names of students.
   const [faculty, projects, news] = await Promise.all([
     db.user.findMany({
-      where: { ...subWhere, role: 'FACULTY' },
+      where: { ...subWhere, role: 'FACULTY', removedAt: null },
       select: { id: true, name: true, avatar: true, title: true },
     }),
     db.project.findMany({

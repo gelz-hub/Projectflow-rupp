@@ -93,7 +93,12 @@ export function ProjectFormDialog({
   const { data: facultyData } = useFetch<{ items: UserRow[] }>(open ? '/api/users?role=FACULTY' : null, [open])
   const { data: deptsData } = useFetch<{ items: DeptRow[] }>(open ? '/api/departments' : null, [open])
 
-  const supervisors = [...(supervisorsData?.items ?? []), ...(facultyData?.items ?? [])]
+  const listed = [...(supervisorsData?.items ?? []), ...(facultyData?.items ?? [])]
+  // A finished project can still have a supervisor who was removed.
+  const current = project?.supervisorId && supervisorsData && facultyData && !listed.some((s) => s.id === project.supervisorId)
+    ? [{ id: project.supervisorId, name: project.supervisorName ?? 'Current supervisor' } as UserRow]
+    : []
+  const supervisors = [...listed, ...current]
   const departments = deptsData?.items ?? []
 
   // Reset / hydrate form whenever the dialog opens

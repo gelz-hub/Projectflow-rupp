@@ -102,7 +102,7 @@ export async function POST(req: NextRequest) {
   }
 
   const supervisor = await db.user.findUnique({ where: { id: supervisorId } })
-  if (!supervisor) {
+  if (!supervisor || supervisor.removedAt) {
     return NextResponse.json({ error: 'supervisor not found' }, { status: 400 })
   }
 
