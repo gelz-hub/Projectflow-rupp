@@ -25,7 +25,7 @@
 - **Never stored or logged in plaintext.** The original three demo accounts were seeded with plaintext passwords at one point in this project's history; this was identified as a Critical finding, fixed (passwords hashed going forward, and the three existing live rows migrated in place), and must not regress — see `PROJECTFLOW_RULES.md` §11 and `worklog.md`'s `production-readiness-audit` entry.
 - **Never returned by any API response.** Every Prisma query that could return a `User` row to a client uses `omit: { password: true }` (`GET /api/users`, `GET /api/users/[id]`, `GET /api/departments/[id]`'s faculty/student sub-lists). This was also a real, fixed Critical leak — verify this `omit` is present on any new query touching `User`.
 - **A forgotten password** is reset with a code sent to the person's connected Telegram (`src/lib/password-reset.ts`), or by the admin under Users, Edit. The code has 8 random digits, works once within 10 minutes and allows 5 tries; 5 codes an hour at most. These limits are in the database. The code is stored as an HMAC with `SESSION_SECRET`, because a plain hash of 8 digits is quickly guessed. Both routes give the same answer for an unknown email, an account without Telegram and a removed person, and the code is sent after the answer, so its timing tells nothing either.
-- **Known limit**: connecting Telegram in Settings does not ask for the password. Somebody who finds an open session could connect their own Telegram and then reset the password.
+- **Connecting Telegram asks for the password**, because reset codes go there. An open session on a shared computer is not enough to connect another Telegram and take over the account.
 
 ## 4. Session Management
 

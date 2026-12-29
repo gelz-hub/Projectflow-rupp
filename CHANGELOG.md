@@ -10,6 +10,7 @@ All notable changes to ProjectFlow are recorded here, most recent first. This fi
 - "Forgot password" on the sign-in page sends a code to the person's own Telegram, if they connected it. With the code they choose a new password. Everybody else asks the admin, who sets one under Users, Edit.
 - The page never tells whether an account exists or has Telegram. A code is 8 random digits, works once within 10 minutes and allows 5 tries. A person gets at most 5 codes an hour, a minute apart. Only a hash of it is stored. Removed people get no code.
 - A reset, or a new password from the admin, ends all earlier sign-ins of that person. Changing your own password in Settings does not.
+- Connecting Telegram in Settings now asks for the password, because reset codes go there. People who are already connected stay connected.
 - Needs the migration `20261229110000_password_reset`.
 
 ### Added: edit, remove and restore users (2026-12-29)

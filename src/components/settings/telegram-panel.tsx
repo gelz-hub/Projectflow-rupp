@@ -5,6 +5,8 @@ import { toast } from 'sonner'
 import { useFetch } from '@/hooks/use-fetch'
 import { Loading, Panel, Status } from '@/components/blocks'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 const CHECK_MS = 3000
 
@@ -13,6 +15,8 @@ export function TelegramPanel() {
   const { data, error, refetch } = useFetch<{ ready: boolean; connected: boolean }>('/api/telegram')
   const [link, setLink] = React.useState<string | null>(null)
   const [busy, setBusy] = React.useState(false)
+  const [password, setPassword] = React.useState('')
+  const [wrong, setWrong] = React.useState<string | null>(null)
   const connected = !!data?.connected
   const waiting = !!link && !connected
 
@@ -30,10 +34,16 @@ export function TelegramPanel() {
 
   async function change(method: 'POST' | 'DELETE') {
     setBusy(true)
+    setWrong(null)
     try {
-      const res = await fetch('/api/telegram', { method })
+      const res = await fetch('/api/telegram', {
+        method,
+        ...(method === 'POST' && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) }),
+      })
       const json = await res.json().catch(() => ({}))
+      if (json?.field === 'password') return setWrong(json.error)
       if (!res.ok) throw new Error(json?.error)
+      setPassword('')
       setLink(json.url ?? null)
       if (method === 'DELETE') {
         toast.success('Telegram disconnected')
@@ -62,10 +72,20 @@ export function TelegramPanel() {
           <p className="text-[15px]">The link is only for you and works for 10 minutes. Do not share it.</p>
         </>
       ) : (
-        <>
-          <p className="text-[17px]">Get deadlines, decisions and invitations on your phone, also when ProjectFlow is closed.</p>
-          <Button className="w-fit" disabled={busy} onClick={() => change('POST')}>{busy ? 'One moment…' : 'Connect Telegram'}</Button>
-        </>
+        <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); void change('POST') }}>
+          <p className="text-[17px]">Get deadlines, decisions and invitations on your phone, also when ProjectFlow is closed. If you forget your password, the code for a new one goes there too.</p>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="tg-password">Your password</Label>
+            <Input
+              id="tg-password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)}
+              aria-invalid={!!wrong} aria-describedby={wrong ? 'tg-password-error' : 'tg-password-hint'}
+            />
+            {wrong
+              ? <p id="tg-password-error" role="alert" className="text-[15px] font-bold">{wrong}</p>
+              : <p id="tg-password-hint" className="text-[15px]">So nobody else can connect their Telegram to your account.</p>}
+          </div>
+          <Button type="submit" className="w-fit" disabled={busy}>{busy ? 'One moment…' : 'Connect Telegram'}</Button>
+        </form>
       )}
     </Panel>
   )
