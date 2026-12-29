@@ -190,7 +190,7 @@ function OwnProfile({ u, onSaved }: { u: Profile; onSaved: () => void }) {
                         title={label}
                         aria-pressed={form.avatar === src}
                         onClick={() => setForm((f) => ({ ...f, avatar: src }))}
-                        className={cn('border-3 border-foreground p-1 hover:bg-accent', form.avatar === src && 'bg-accent')}
+                        className={cn('border-3 border-foreground p-1 hover:bg-accent', form.avatar === src && 'bg-foreground hover:bg-foreground')}
                       >
                         <img src={src} alt="" className="aspect-square w-full" />
                       </button>
