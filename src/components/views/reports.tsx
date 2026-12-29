@@ -256,7 +256,16 @@ function SupervisorReportsScreen({ projects, reload }: { projects: ProjectReport
                 </Panel>
               )}
               {report ? (
-                <FeedbackPanel key={`${report.id}-${report.status}`} row={row} report={report} onDone={reload} />
+                <FeedbackPanel
+                  key={`${report.id}-${report.status}`}
+                  row={row}
+                  report={report}
+                  onDone={() => {
+                    // The list is sorted again, so hold on to the report that was answered.
+                    setPicked({ row: row.key, report: report.id })
+                    reload()
+                  }}
+                />
               ) : (
                 !isLate(row) && <Empty title="No report yet" description={`${row.student.name} has not sent a report for ${row.project.title}.`} />
               )}

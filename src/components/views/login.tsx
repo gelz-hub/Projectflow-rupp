@@ -148,7 +148,7 @@ export function LoginView() {
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     aria-pressed={showPassword}
-                    className="text-[15px] font-bold underline underline-offset-[3px]"
+                    className="-my-3 min-h-11 px-1 text-[15px] font-bold underline underline-offset-[3px]"
                   >
                     {showPassword ? 'Hide' : 'Show'}
                   </button>

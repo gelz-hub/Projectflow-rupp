@@ -211,23 +211,25 @@ export function Steps({
   className?: string
 }) {
   return (
-    <ol className={cn('flex flex-col divide-y-3 divide-foreground border-3 border-foreground sm:flex-row sm:divide-x-3 sm:divide-y-0', className)}>
-      {steps.map((s) => (
-        <li
-          key={s.label}
-          aria-current={s.state === 'current' ? 'step' : undefined}
-          className={cn(
-            'flex min-w-0 flex-1 flex-col gap-1 p-4',
-            s.state === 'done' && 'bg-accent text-accent-foreground',
-            s.state === 'current' && 'bg-primary text-primary-foreground',
-            s.state === 'next' && 'bg-background text-foreground'
-          )}
-        >
-          <span className="text-[17px] leading-[1.3] font-bold">{s.label}</span>
-          {s.detail && <span className="text-[15px] leading-[1.45]">{s.detail}</span>}
-        </li>
-      ))}
-    </ol>
+    <div className={cn('@container', className)}>
+      <ol className="flex flex-col divide-y-3 divide-foreground border-3 border-foreground @min-[440px]:flex-row @min-[440px]:divide-x-3 @min-[440px]:divide-y-0">
+        {steps.map((s) => (
+          <li
+            key={s.label}
+            aria-current={s.state === 'current' ? 'step' : undefined}
+            className={cn(
+              'flex min-w-0 flex-1 flex-col gap-1 p-4',
+              s.state === 'done' && 'bg-accent text-accent-foreground',
+              s.state === 'current' && 'bg-primary text-primary-foreground',
+              s.state === 'next' && 'bg-background text-foreground'
+            )}
+          >
+            <span className="text-[17px] leading-[1.3] font-bold">{s.label}</span>
+            {s.detail && <span className="text-[15px] leading-[1.45]">{s.detail}</span>}
+          </li>
+        ))}
+      </ol>
+    </div>
   )
 }
 
@@ -245,11 +247,19 @@ export function BlockTabs<T extends string>({
   label?: string
   className?: string
 }) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  // On a narrow screen the row scrolls, so bring the chosen one into view.
+  React.useEffect(() => {
+    const row = ref.current
+    const chosen = row?.querySelector<HTMLElement>('[aria-pressed=true]')
+    if (row && chosen) row.scrollLeft = chosen.offsetLeft - (row.clientWidth - chosen.offsetWidth) / 2
+  }, [value])
   return (
     <div
+      ref={ref}
       role="group"
       aria-label={label}
-      className={cn('no-scrollbar flex w-fit max-w-full divide-x-3 divide-foreground overflow-x-auto border-3 border-foreground bg-background text-foreground', className)}
+      className={cn('scrollbar-thin relative flex w-fit max-w-full divide-x-3 divide-foreground overflow-x-auto border-3 border-foreground bg-background text-foreground', className)}
     >
       {options.map((o) => (
         <button
@@ -258,7 +268,7 @@ export function BlockTabs<T extends string>({
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            'min-h-12 px-5 py-2 text-[17px] leading-[1.3] font-bold whitespace-nowrap focus-visible:underline focus-visible:outline-none',
+            'min-h-12 px-4 py-2 text-[17px] sm:px-5 leading-[1.3] font-bold whitespace-nowrap focus-visible:underline focus-visible:outline-none',
             value === o.value ? 'bg-primary text-primary-foreground' : 'hover:bg-accent'
           )}
         >

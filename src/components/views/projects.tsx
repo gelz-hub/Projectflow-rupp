@@ -164,7 +164,7 @@ export function ProjectsView() {
         ) : board ? (
           <Board projects={shown} onMove={move} canMove={canMove} />
         ) : (
-          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">{shown.map((p) => <ProjectCard key={p.id} p={p} />)}</div>
+          <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">{shown.map((p) => <ProjectCard key={p.id} p={p} />)}</div>
         )}
       </PageBody>
       {canCreate && <ProjectFormDialog open={creating} onOpenChange={setCreating} mode="create" onSaved={refetch} />}

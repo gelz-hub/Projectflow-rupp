@@ -68,6 +68,7 @@ export function MeetingDetailView() {
       if (!res.ok) throw new Error('Failed to save')
       toast.success('Saved')
     } catch {
+      setActionItems(actionItems)
       toast.error('Could not save. Please try again.')
     }
   }

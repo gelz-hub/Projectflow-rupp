@@ -26,7 +26,7 @@ export function DepartmentsView() {
       ) : items.length === 0 ? (
         <Empty title="No faculty with that name" />
       ) : (
-        <div className="grid gap-5 md:grid-cols-2 lg:gap-6 xl:grid-cols-3">
+        <div className="grid gap-5 lg:grid-cols-2 lg:gap-6 xl:grid-cols-3">
           {items.map((d) => (
             <button
               key={d.id}

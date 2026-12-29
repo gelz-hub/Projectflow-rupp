@@ -109,7 +109,7 @@ export function TeamSetupFields({
                 <li key={m.id} className="flex min-h-11 items-center gap-3 border-3 border-foreground bg-accent px-3 text-[15px] font-bold text-accent-foreground">
                   {m.name}
                   {!solo && m.id !== owner?.id && (
-                    <button type="button" onClick={() => toggle(m)} aria-label={`Remove ${m.name}`} className="link text-[15px]">Remove</button>
+                    <button type="button" onClick={() => toggle(m)} aria-label={`Remove ${m.name}`} className="link min-h-11 text-[15px]">Remove</button>
                   )}
                 </li>
               ))}
@@ -134,7 +134,7 @@ export function TeamSetupFields({
                     onChange={() => toggle(s)}
                     className={PICK}
                   />
-                  <span className="truncate">{s.name}</span>
+                  <span className="min-w-0 break-words">{s.name}</span>
                   {s.id === owner?.id && <span className="ml-auto text-[15px]">Wrote the proposal</span>}
                 </label>
               ))

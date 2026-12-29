@@ -236,7 +236,7 @@ export function ProjectScreen({ id, initialTab }: { id: string; initialTab?: str
               )}
               {project.departmentId && (
                 <Panel title="Faculty">
-                  <button className="link w-fit" onClick={() => navigate('department-detail', { id: project.departmentId! })}>See the faculty</button>
+                  <button className="link min-h-11 w-fit" onClick={() => navigate('department-detail', { id: project.departmentId! })}>See the faculty</button>
                 </Panel>
               )}
               {(isAdmin || isSupervisor) && <ManagePanel project={project} canDelete={isAdmin} reload={refetch} />}

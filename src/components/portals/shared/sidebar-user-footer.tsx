@@ -51,7 +51,7 @@ export function SidebarUserFooter({
           {!collapsed && (
             <>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[17px] leading-[1.3] font-bold">{user?.name ?? 'Guest'}</span>
+                <span className="line-clamp-2 text-[17px] leading-[1.3] font-bold break-words">{user?.name ?? 'Guest'}</span>
                 <span className="block truncate text-[15px]">{user ? ROLE_LABELS[user.role] : 'Not signed in'}</span>
               </span>
               <ChevronsUpDown className="size-5 shrink-0" />

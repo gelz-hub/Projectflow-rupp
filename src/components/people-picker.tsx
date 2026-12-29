@@ -44,7 +44,7 @@ export function PeoplePicker({ value, onChange, label = 'Who joins?' }: { value:
           {value.map((p) => (
             <li key={p.id} className="flex min-h-11 items-center gap-3 border-3 border-foreground bg-accent px-3 text-[15px] font-bold text-accent-foreground">
               {p.name}
-              <button type="button" onClick={() => toggle(p)} aria-label={`Remove ${p.name}`} className="link text-[15px]">Remove</button>
+              <button type="button" onClick={() => toggle(p)} aria-label={`Remove ${p.name}`} className="link min-h-11 text-[15px]">Remove</button>
             </li>
           ))}
         </ul>
@@ -61,7 +61,7 @@ export function PeoplePicker({ value, onChange, label = 'Who joins?' }: { value:
           items.map((p) => (
             <label key={p.id} className="flex min-h-12 cursor-pointer items-center gap-3 px-4 py-2 text-[17px]">
               <Checkbox checked={chosen.has(p.id)} onCheckedChange={() => toggle(p)} />
-              <span className="min-w-0 flex-1 truncate">{p.name}</span>
+              <span className="min-w-0 flex-1 break-words">{p.name}</span>
               <span className="text-[15px]">{ROLE_WORD[p.role]}</span>
             </label>
           ))

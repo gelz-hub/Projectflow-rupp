@@ -130,7 +130,7 @@ function OwnProfile({ u, onSaved }: { u: Profile; onSaved: () => void }) {
       <PageBody>
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <Panel title="Your details">
-            <div className="grid gap-5 md:grid-cols-2">
+            <div className="grid gap-5 lg:grid-cols-2">
               <Field id="pf-name" label="Name"><Input {...field('name')} autoComplete="name" /></Field>
               <Field id="pf-email" label="Email"><Input id="pf-email" value={u.email} readOnly aria-describedby="pf-email-note" /></Field>
               <Field id="pf-title" label={u.role === 'STUDENT' ? 'Year or class' : 'Job title'}><Input {...field('title')} /></Field>
@@ -140,7 +140,7 @@ function OwnProfile({ u, onSaved }: { u: Profile; onSaved: () => void }) {
             <Field id="pf-bio" label="About you"><Textarea {...field('bio')} rows={4} /></Field>
             <Field id="pf-skills" label="Skills, with a comma between them"><Input {...field('skills')} /></Field>
             <Field id="pf-languages" label="Programming languages, with a comma between them"><Input {...field('languages')} /></Field>
-            <div className="grid gap-5 md:grid-cols-3">
+            <div className="grid gap-5 lg:grid-cols-3">
               <Field id="pf-github" label="GitHub link"><Input {...field('github')} type="url" /></Field>
               <Field id="pf-linkedin" label="LinkedIn link"><Input {...field('linkedin')} type="url" /></Field>
               <Field id="pf-portfolio" label="Your website"><Input {...field('portfolio')} type="url" /></Field>
@@ -263,11 +263,11 @@ function OtherProfile({ data }: { data: ProfileData }) {
           </div>
           <div className="flex flex-col gap-6">
             <Panel title="Contact">
-              <a className="link w-fit max-w-full break-all" href={`mailto:${u.email}`}>{u.email}</a>
+              <a className="link inline-flex min-h-11 w-fit max-w-full items-center break-all" href={`mailto:${u.email}`}>{u.email}</a>
               {u.location && <p className="text-[17px]">{u.location}</p>}
               {links.length > 0 && (
                 <div className="flex flex-wrap gap-5">
-                  {links.map((l) => <a key={l.label} className="link" href={l.url!} target="_blank" rel="noreferrer">{l.label}</a>)}
+                  {links.map((l) => <a key={l.label} className="link inline-flex min-h-11 items-center" href={l.url!} target="_blank" rel="noreferrer">{l.label}</a>)}
                 </div>
               )}
             </Panel>

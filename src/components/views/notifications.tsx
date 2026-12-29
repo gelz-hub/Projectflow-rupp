@@ -104,7 +104,7 @@ export function NotificationRow({ n, onOpen, onRemove }: { n: Notif; onOpen: () 
   return (
     <li className="flex items-start gap-4 py-4">
       <span aria-hidden className={cn('mt-1 size-4 shrink-0 border-3 border-foreground', n.read ? 'bg-background' : 'bg-accent')} />
-      <div className="flex min-w-0 flex-1 flex-col gap-3 md:flex-row md:items-center md:gap-6">
+      <div className="flex min-w-0 flex-1 flex-col gap-3 lg:flex-row lg:items-center lg:gap-6">
         <div className="min-w-0 flex-1">
           <p className="text-[17px] leading-[1.45] break-words">
             {!n.read && <span className="sr-only">New: </span>}

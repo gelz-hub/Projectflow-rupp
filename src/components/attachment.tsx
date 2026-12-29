@@ -17,14 +17,14 @@ export function AttachmentRow({ url, name, title, detail, onRemove, disabled }: 
   const link = uploaded ? null : parseLink(url)
   const Icon = uploaded ? FileText : Link2
   return (
-    <div className="flex items-center gap-3 border-3 border-foreground p-4">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-3 border-foreground p-4">
       <Icon aria-hidden className="size-6 shrink-0" />
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 basis-[180px]">
         <span className="block text-[17px] font-bold break-words">{title ?? (link ? `Link to ${linkSite(link)}` : name || 'File')}</span>
         {detail && <span className="block text-[15px] break-words">{detail}</span>}
         {link && !detail && <span className="block text-[15px]">The file can change after it was sent.</span>}
       </span>
-      {(uploaded || link) && <a href={link ?? url} target="_blank" rel="noreferrer" download={uploaded && !opensInBrowser(url) ? name ?? true : undefined} className="link shrink-0">Open</a>}
+      {(uploaded || link) && <a href={link ?? url} target="_blank" rel="noreferrer" download={uploaded && !opensInBrowser(url) ? name ?? true : undefined} className="link inline-flex min-h-11 shrink-0 items-center">Open</a>}
       {onRemove && <button type="button" disabled={disabled} className="link min-h-11 shrink-0" onClick={onRemove}>Remove</button>}
     </div>
   )
@@ -82,7 +82,7 @@ export function AttachmentField({
         <Input id={id} type="url" inputMode="url" placeholder="https://drive.google.com/…" value={link} onChange={(e) => onLink(e.target.value)} aria-invalid={!!link.trim() && !address} />
       </Field>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        {address && <a href={address} target="_blank" rel="noreferrer" className="link">Check that it opens</a>}
+        {address && <a href={address} target="_blank" rel="noreferrer" className="link inline-flex min-h-11 items-center">Check that it opens</a>}
         <input ref={fileRef} type="file" accept={ACCEPTED_FILES} className="hidden" onChange={upload} />
         <button type="button" className="link min-h-11" disabled={disabled || uploading} onClick={() => fileRef.current?.click()}>{uploading ? 'Uploading…' : 'Upload a file instead'}</button>
       </div>

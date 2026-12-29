@@ -69,12 +69,33 @@ export interface NavParams {
   [k: string]: unknown
 }
 
+/** What each step in the browser history remembers. `depth` 0 is the first page. */
+export interface HistoryEntry { view: ViewId; params: NavParams; depth: number }
+
+export function historyEntry(state: unknown): HistoryEntry | null {
+  return (state as { page?: HistoryEntry } | null)?.page ?? null
+}
+
+function writeHistory(view: ViewId, params: NavParams, mode: 'push' | 'replace' | 'first') {
+  if (typeof window === 'undefined') return
+  const depth = historyEntry(window.history.state)?.depth ?? 0
+  const page: HistoryEntry = { view, params, depth: mode === 'push' ? depth + 1 : mode === 'first' ? 0 : depth }
+  // Next.js keeps its own values in the same state, so add to them.
+  const state = { ...window.history.state, page }
+  if (mode === 'push') window.history.pushState(state, '')
+  else window.history.replaceState(state, '')
+  useAppStore.setState({ canGoBack: page.depth > 0 })
+  window.scrollTo({ top: 0, behavior: 'instant' })
+}
+
 interface AppState {
   view: ViewId
   params: NavParams
-  _history: { view: ViewId; params: NavParams }[]
-  navigate: (view: ViewId, params?: NavParams) => void
+  /** `replace` swaps the current page instead of adding a step to go back to. */
+  navigate: (view: ViewId, params?: NavParams, options?: { replace?: boolean }) => void
   back: () => void
+  /** Shows the page the browser went to with its Back or Forward button. */
+  restore: (entry: HistoryEntry) => void
   canGoBack: boolean
   activeConversationId: string | null
   openConversation: (conversationId: string) => void
@@ -104,42 +125,20 @@ export const useAppStore = create<AppState>()(
     (set, get) => ({
       view: 'landing',
       params: {},
-      _history: [] as { view: ViewId; params: NavParams }[],
       canGoBack: false,
-      navigate: (view, params = {}) => {
-        const { view: curView, params: curParams, _history } = get()
-        // Don't push duplicate consecutive views
-        if (curView !== view) {
-          set({
-            view,
-            params,
-            _history: [..._history, { view: curView, params: curParams }].slice(-20),
-            canGoBack: true,
-            activeConversationId: null,
-          })
-        } else {
-          set({ view, params })
-        }
-        if (typeof window !== 'undefined') {
-          window.scrollTo({ top: 0, behavior: 'instant' })
-        }
+      navigate: (view, params = {}, options) => {
+        const { view: curView, params: curParams } = get()
+        const same = curView === view && JSON.stringify(curParams) === JSON.stringify(params)
+        set(curView === view ? { view, params } : { view, params, activeConversationId: null })
+        writeHistory(view, params, same || options?.replace ? 'replace' : 'push')
       },
       back: () => {
-        const { _history, user } = get()
-        if (_history.length === 0) {
-          set({ view: homeViewForRole(user?.role), params: {}, canGoBack: false })
-          return
-        }
-        const prev = _history[_history.length - 1]
-        set({
-          view: prev.view,
-          params: prev.params,
-          _history: _history.slice(0, -1),
-          canGoBack: _history.length > 1,
-        })
-        if (typeof window !== 'undefined') {
-          window.scrollTo({ top: 0, behavior: 'instant' })
-        }
+        if (get().canGoBack) window.history.back()
+        else get().navigate(homeViewForRole(get().user?.role), {}, { replace: true })
+      },
+      restore: ({ view, params, depth }) => {
+        set({ view, params, canGoBack: depth > 0, activeConversationId: null, sidebarOpen: false, commandOpen: false, notifPanelOpen: false })
+        window.scrollTo({ top: 0, behavior: 'instant' })
       },
       activeConversationId: null,
       openConversation: (conversationId: string) => {
@@ -150,8 +149,14 @@ export const useAppStore = create<AppState>()(
         }
       },
       user: null,
-      login: (user) => set({ user, view: homeViewForRole(user.role), _history: [], canGoBack: false }),
-      logout: () => set({ user: null, view: 'landing', _history: [], canGoBack: false }),
+      login: (user) => {
+        set({ user, view: homeViewForRole(user.role), params: {} })
+        writeHistory(homeViewForRole(user.role), {}, 'first')
+      },
+      logout: () => {
+        set({ user: null, view: 'landing', params: {} })
+        writeHistory('landing', {}, 'first')
+      },
       setUser: (user) => set({ user }),
       commandOpen: false,
       setCommandOpen: (open) => set({ commandOpen: open }),

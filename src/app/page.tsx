@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { useAppStore, canAccess, homeViewForRole } from '@/lib/store'
+import { useAppStore, canAccess, historyEntry, homeViewForRole } from '@/lib/store'
 import { UserPortalShell } from '@/components/portals/user-portal/shell'
 import { AdminPortalShell } from '@/components/portals/admin-portal/shell'
 import { NotificationPanel } from '@/components/app/notification-panel'
@@ -87,19 +87,27 @@ function isAdminPortalRole(role: string | undefined) {
 }
 
 export default function Page() {
-  const { view, user, navigate, back, canGoBack, setUser } = useAppStore()
+  const { view, user, navigate, restore, setUser } = useAppStore()
   const [sessionChecked, setSessionChecked] = React.useState(false)
 
-  // Wire up browser back button to our in-app navigation history
+  // The browser's Back and Forward buttons move between the pages of the app.
   React.useEffect(() => {
-    const onPopState = () => {
-      if (canGoBack) {
-        back()
-      }
+    const onPopState = (e: PopStateEvent) => {
+      const entry = historyEntry(e.state)
+      if (entry) restore(entry)
     }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
-  }, [canGoBack, back])
+  }, [restore])
+
+  // A copied news link opens its story. Any other address starts at the front page.
+  React.useEffect(() => {
+    const query = new URLSearchParams(window.location.search)
+    const story = query.get('view') === 'news-detail' ? query.get('id') : null
+    if (window.location.search) window.history.replaceState(window.history.state, '', window.location.pathname)
+    if (story) navigate('news-detail', { id: story }, { replace: true })
+    else navigate(useAppStore.getState().view, useAppStore.getState().params, { replace: true })
+  }, [navigate])
 
   // Reconcile the persisted (localStorage) user against the real, server-verified
   // session cookie on load — a stale/tampered client user object is corrected
@@ -138,7 +146,7 @@ export default function Page() {
   // login screen while /api/auth/me is still confirming a valid cookie.
   React.useEffect(() => {
     if (sessionChecked && !user && !PUBLIC_VIEWS[view] && !VISITOR_VIEWS.has(view)) {
-      navigate('login')
+      navigate('login', {}, { replace: true })
     }
   }, [sessionChecked, user, view, navigate])
 
@@ -147,7 +155,7 @@ export default function Page() {
   // "Dashboard" item, not the generic personal dashboard (see homeViewForRole).
   React.useEffect(() => {
     if (user && !PUBLIC_VIEWS[view] && view !== 'login' && !canAccess(user.role, view)) {
-      navigate(homeViewForRole(user.role))
+      navigate(homeViewForRole(user.role), {}, { replace: true })
     }
   }, [user, view, navigate])
 
@@ -158,7 +166,7 @@ export default function Page() {
   // confirms they're really logged in, send them to their role's home view.
   React.useEffect(() => {
     if (sessionChecked && user && (view === 'landing' || view === 'login')) {
-      navigate(homeViewForRole(user.role))
+      navigate(homeViewForRole(user.role), {}, { replace: true })
     }
   }, [sessionChecked, user, view, navigate])
 

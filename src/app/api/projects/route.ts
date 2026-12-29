@@ -28,8 +28,8 @@ export async function GET(req: NextRequest) {
   where.archived = archived === 'true' ? true : false
   if (q) {
     where.OR = [
-      { title: { contains: q } },
-      { description: { contains: q } },
+      { title: { contains: q, mode: 'insensitive' } },
+      { description: { contains: q, mode: 'insensitive' } },
     ]
   }
 

@@ -277,7 +277,7 @@ function ScoreResult({ data }: { data: ScoreResponse }) {
           <Panel title="How it was scored">
             <ul className="divide-y-3 divide-foreground border-y-3 border-foreground">
               {entries.map((e) => (
-                <li key={e.part} className="grid items-center gap-x-5 gap-y-2 py-4 sm:grid-cols-[1fr_10rem_5rem]">
+                <li key={e.part} className="grid items-center gap-x-5 gap-y-2 py-4 sm:grid-cols-[1fr_8rem_5rem] lg:grid-cols-[1fr_10rem_5rem]">
                   <div className="min-w-0">
                     <p className="text-[17px] font-bold">{e.label}</p>
                     {e.comment && <p className="text-[15px]">{e.comment}</p>}

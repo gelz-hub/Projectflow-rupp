@@ -60,7 +60,7 @@ export function NewsView() {
         <Empty title="No stories found" description="Try another word or show everything." action={<Button variant="outline" onClick={() => { setSearch(''); setFilter('ALL') }}>Show everything</Button>} />
       ) : (
         <>
-          <div className="grid gap-5 md:grid-cols-2 lg:gap-6 xl:grid-cols-3">
+          <div className="grid gap-5 lg:grid-cols-2 lg:gap-6 xl:grid-cols-3">
             {shown.slice(0, visible).map((n) => (
               <button key={n.id} onClick={() => navigate('news-detail', { id: n.id })} className="group flex min-w-0 flex-col border-6 border-foreground bg-card text-left">
                 <SmartImage src={n.coverImage} alt="" className="h-[200px] w-full shrink-0 border-b-6 border-foreground" />

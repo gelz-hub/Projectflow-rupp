@@ -20,7 +20,7 @@ function Bars({ items }: { items: { label: string; value: number }[] }) {
             className={`w-full max-w-16 border-3 border-b-0 border-foreground ${i === items.length - 1 ? 'bg-primary' : 'bg-accent'}`}
             style={{ height: item.value === 0 ? 0 : `${(item.value / max) * 180}px`, borderWidth: item.value === 0 ? 0 : undefined }}
           />
-          <span className="pb-2 text-[15px] whitespace-nowrap">{item.label}</span>
+          <span className="w-min pb-2 text-center text-[15px] leading-[1.2] sm:w-auto sm:whitespace-nowrap">{item.label}</span>
         </li>
       ))}
     </ol>

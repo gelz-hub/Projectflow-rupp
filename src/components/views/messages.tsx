@@ -45,6 +45,9 @@ export function MessagesView() {
   const scrollRef = React.useRef<HTMLDivElement>(null)
   const typingTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
   const recorder = useAudioRecorder()
+  React.useEffect(() => {
+    if (recorder.error) toast.error('Could not record', { description: recorder.error })
+  }, [recorder.error])
   const fileInputRef = React.useRef<HTMLInputElement>(null)
   const [uploadProgress, setUploadProgress] = React.useState<{ name: string; progress: number } | null>(null)
   const [pendingFile, setPendingFile] = React.useState<{ metadata: FileMetadata; previewUrl: string } | null>(null)
@@ -212,14 +215,21 @@ export function MessagesView() {
           body,
         }),
       })
-        .then((r) => r.json())
+        .then((r) => {
+          if (!r.ok) throw new Error('Request failed')
+          return r.json()
+        })
         .then((msg) => {
           if (msg.item) {
             setLiveMessages((prev) => [...prev, msg.item])
             refetchConvs()
           }
         })
-        .catch(() => toast.error('Failed to send message'))
+        .catch(() => {
+          toast.error('Could not send your message. Please try again.')
+          // Give the words back, unless something new is written already.
+          setDraft((now) => now || body)
+        })
     }
     setTypingUser(null)
   }
@@ -253,6 +263,7 @@ export function MessagesView() {
             body: audioBody,
           }),
         })
+        if (!res.ok) throw new Error('Request failed')
         const data = await res.json()
         if (data.item) {
           setLiveMessages((prev) => [...prev, data.item])
@@ -324,6 +335,7 @@ export function MessagesView() {
             body,
           }),
         })
+        if (!res.ok) throw new Error('Request failed')
         const data = await res.json()
         if (data.item) {
           setLiveMessages((prev) => [...prev, data.item])
@@ -379,7 +391,7 @@ export function MessagesView() {
       />
       <PageBody>
         <div className="grid items-start gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
-          <div className={cn('flex-col border-6 border-foreground lg:flex', activeConvId ? 'hidden' : 'flex')}>
+          <div className={cn('min-w-0 flex-col border-6 border-foreground lg:flex', activeConvId ? 'hidden' : 'flex')}>
             <div className="border-b-3 border-foreground p-3">
               <Input aria-label="Find a conversation" placeholder="Find a conversation" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
             </div>
@@ -491,7 +503,7 @@ export function MessagesView() {
                     <Button onClick={sendVoiceMessage}>Send voice message</Button>
                   </div>
                 ) : (
-                  <div className="flex items-end gap-2 md:gap-3">
+                  <div className="flex flex-wrap items-end gap-2 md:flex-nowrap md:gap-3">
                     <Button variant="outline" size="icon" onClick={onPickFile} aria-label="Attach a file, up to 50 MB"><Paperclip className="size-5" /></Button>
                     <Button variant="outline" size="icon" onClick={recorder.startRecording} aria-label="Record a voice message"><Mic className="size-5" /></Button>
                     <textarea
@@ -506,9 +518,9 @@ export function MessagesView() {
                       aria-label="Write a message"
                       placeholder="Write a message"
                       rows={1}
-                      className="max-h-[120px] min-h-12 min-w-0 flex-1 resize-none border-3 border-foreground bg-background px-4 py-2 text-[17px]"
+                      className="order-first max-h-[120px] min-h-12 min-w-0 basis-full resize-none md:order-none md:flex-1 md:basis-0 border-3 border-foreground bg-background px-4 py-2 text-[17px]"
                     />
-                    <Button onClick={send} disabled={!draft.trim()}>Send</Button>
+                    <Button className="ml-auto md:ml-0" onClick={send} disabled={!draft.trim()}>Send</Button>
                   </div>
                 )}
               </div>

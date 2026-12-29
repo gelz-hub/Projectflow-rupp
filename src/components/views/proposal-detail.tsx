@@ -96,6 +96,10 @@ function DraftEditor({ proposal, teammates, teammatesChanged, untouched, reload 
   }
 
   async function save(andSend: boolean) {
+    if (!title.trim() || (andSend && !abstract.trim())) {
+      toast.error(title.trim() ? 'Write what you want to make' : 'Write a title')
+      return
+    }
     setBusy(andSend ? 'send' : 'save')
     try {
       // Sending also saves, so the supervisor always reads the newest words.
@@ -181,6 +185,8 @@ function DecisionPanel({ proposal, project, teammates, reload }: { proposal: Pro
       reload()
     } catch (err) {
       failed('Could not save your decision', err)
+      // It may be decided already, in another window.
+      reload()
     } finally {
       setBusy(false)
     }
@@ -194,7 +200,7 @@ function DecisionPanel({ proposal, project, teammates, reload }: { proposal: Pro
         <>
           <TeamSetupFields value={team} onChange={setTeam} owner={owner} />
           {!project && (
-            <Field id="pd-deadline" label="Project deadline"><Input id="pd-deadline" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} /></Field>
+            <Field id="pd-deadline" label="Project deadline"><Input id="pd-deadline" type="date" min={dayFromNow(1)} value={deadline} onChange={(e) => setDeadline(e.target.value)} /></Field>
           )}
         </>
       )}

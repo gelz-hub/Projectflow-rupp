@@ -70,9 +70,14 @@ export function PortalSidebar({
   homeView: ViewId
   onBrand: () => void
 }) {
-  const { sidebarOpen, setSidebarOpen } = useAppStore()
+  const { sidebarOpen, setSidebarOpen, view } = useAppStore()
   const [collapsedPref, setCollapsed] = React.useState(false)
   const [moreOpen, setMoreOpen] = React.useState(true)
+  const navRef = React.useRef<HTMLElement>(null)
+  // The menu scrolls on low screens, so keep the page you are on visible.
+  React.useEffect(() => {
+    navRef.current?.querySelector('[aria-current=page]')?.scrollIntoView({ block: 'nearest' })
+  }, [view, sidebarOpen])
   // The phone menu always shows its words.
   const collapsed = collapsedPref && !sidebarOpen
 
@@ -93,7 +98,7 @@ export function PortalSidebar({
         {!collapsed && <span className="display-xs">ProjectFlow</span>}
       </button>
 
-      <nav aria-label="Main" className="scrollbar-thin min-h-0 flex-1 overflow-y-auto">
+      <nav ref={navRef} aria-label="Main" className="scrollbar-thin min-h-0 flex-1 overflow-y-auto">
         {favourites.length > 0 && !collapsed && (
           <div className="border-b-3 border-foreground px-2 py-3 md:px-3">
             <p className="px-3 pb-1 text-[15px] font-bold">Favourites</p>
@@ -159,7 +164,8 @@ export function PortalTopbar({ searchLabel }: { searchLabel: string }) {
         className="hidden h-12 w-full max-w-[420px] min-w-0 items-center gap-3 border-3 border-foreground bg-background px-4 text-left text-[17px] md:flex"
       >
         <BlockIcon name="search" />
-        <span className="truncate">{searchLabel}</span>
+        <span className="truncate lg:hidden">Search</span>
+        <span className="hidden truncate lg:inline">{searchLabel}</span>
       </button>
 
       <div className="ml-auto flex shrink-0 items-center gap-1 md:gap-4">

@@ -99,7 +99,7 @@ function MessagesPanel({ unansweredOnly }: { unansweredOnly?: boolean }) {
   return (
     <Panel
       title={unansweredOnly ? 'Unanswered messages' : 'Messages'}
-      action={<button className="link" onClick={() => navigate('messages')}>Open all</button>}
+      action={<button className="link min-h-11" onClick={() => navigate('messages')}>Open all</button>}
     >
       {loading && <Loading rows={2} />}
       {!loading && items.length === 0 && (
@@ -125,8 +125,8 @@ function NextDeadline({ item }: { item: Deadline }) {
   const { navigate } = useAppStore()
   const { day, monthLong } = dateParts(item.date)
   return (
-    <section className="flex flex-col border-6 border-foreground bg-card md:flex-row">
-      <div className="flex shrink-0 flex-col items-center justify-center border-b-6 border-foreground bg-accent px-6 py-4 text-accent-foreground md:min-w-[313px] md:border-r-6 md:border-b-0">
+    <section className="flex flex-col border-6 border-foreground bg-card lg:flex-row">
+      <div className="flex shrink-0 flex-col items-center justify-center border-b-6 border-foreground bg-accent px-6 py-4 text-accent-foreground lg:min-w-[240px] lg:border-r-6 lg:border-b-0 xl:min-w-[313px]">
         <span className="number-date">{day}</span>
         <span className="display-s">{monthLong}</span>
       </div>
@@ -236,7 +236,7 @@ function ReportsPanel() {
   const unread = students.reduce((n, s) => n + s.reports.filter((r) => r.status === 'PENDING').length, 0)
   const late = students.filter((s) => s.state.kind === 'open' && s.state.late).length
   return (
-    <Panel title="Progress reports" action={<button className="link" onClick={() => navigate('reports')}>Open all reports</button>}>
+    <Panel title="Progress reports" action={<button className="link min-h-11" onClick={() => navigate('reports')}>Open all reports</button>}>
       {!data ? <Loading rows={1} /> : (
         <p className="body-l">
           {unread === 0 ? 'No reports are waiting for you.' : unread === 1 ? '1 report is waiting for you.' : `${unread} reports are waiting for you.`}
@@ -258,7 +258,7 @@ function SupervisorDashboard() {
     <>
       <PageHeader title="Dashboard" subtitle={today()} />
       <PageBody>
-        <Panel title="Waiting for you" action={<button className="link" onClick={() => navigate('proposals')}>Open all proposals</button>}>
+        <Panel title="Waiting for you" action={<button className="link min-h-11" onClick={() => navigate('proposals')}>Open all proposals</button>}>
           {loading ? <Loading /> : waiting.length === 0 ? (
             <p className="body-l">No proposals are waiting for your decision.</p>
           ) : (

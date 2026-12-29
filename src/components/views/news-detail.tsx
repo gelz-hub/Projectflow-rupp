@@ -122,8 +122,8 @@ export function NewsDetailView() {
           <SmartImage src={item.coverImage} alt="" className="h-[220px] w-full border-6 border-foreground md:h-[380px]" />
           {event && (
             <p className="flex flex-wrap items-stretch border-3 border-foreground text-[17px] font-bold">
-              <span className="bg-accent px-5 py-3 text-accent-foreground">{event.weekday} {event.day} {event.monthLong} {event.year}, {event.time}</span>
-              {item.eventLocation && <span className="px-5 py-3">{item.eventLocation}</span>}
+              <span className="grow bg-accent px-5 py-3 text-accent-foreground sm:grow-0">{event.weekday} {event.day} {event.monthLong} {event.year}, {event.time}</span>
+              {item.eventLocation && <span className="grow px-5 py-3">{item.eventLocation}</span>}
             </p>
           )}
           <p className="body-l font-semibold">{item.excerpt}</p>

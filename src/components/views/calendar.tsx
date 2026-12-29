@@ -135,7 +135,7 @@ function EventDialog({ open, onOpenChange, event, userId, isAdmin, defaultDate, 
       setLocation(event.location || '')
       setVisibility(event.visibility)
       setRecurrence(event.recurrence || 'NONE')
-      setReminder(event.reminder ? String(event.reminder) : '15')
+      setReminder(String(event.reminder ?? 0))
     } else {
       setTitle(''); setDescription(''); setType('PERSONAL')
       setDate(format(defaultDate, 'yyyy-MM-dd'))
@@ -150,9 +150,14 @@ function EventDialog({ open, onOpenChange, event, userId, isAdmin, defaultDate, 
   const isReadOnly = !!event && !canEdit
 
   const handleSave = async () => {
-    if (!title.trim() || !user) return
+    if (!user) return
     const start = new Date(`${date}T${time}`)
     const end = new Date(start.getTime() + parseInt(duration) * 60000)
+    const problem = !title.trim() ? 'Write a title' : isNaN(+start) ? 'Choose a date and a time' : !(+end > +start) ? 'Write how many minutes it takes' : ''
+    if (problem) {
+      toast.error(problem)
+      return
+    }
     const payload: Record<string, unknown> = {
       title, description, type, start: start.toISOString(), end: end.toISOString(),
       location, visibility, recurrence: recurrence !== 'NONE' ? recurrence : null,
@@ -381,10 +386,10 @@ export function CalendarView() {
         }
       />
       <PageBody>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <BlockTabs className="hidden md:flex" label="Calendar layout" value={view} onChange={setView} options={[{ value: 'month', label: 'Month' }, { value: 'list', label: 'List' }]} />
+        <div className="hidden flex-wrap items-center gap-x-6 gap-y-3 md:flex">
+          <BlockTabs label="Calendar layout" value={view} onChange={setView} options={[{ value: 'month', label: 'Month' }, { value: 'list', label: 'List' }]} />
           {view === 'month' && (
-            <div className="hidden flex-wrap items-center gap-5 md:flex">
+            <div className="flex flex-wrap items-center gap-5">
               {KINDS.map((k) => (
                 <span key={k.kind} className="flex items-center gap-2 text-[15px] font-bold">
                   <span className={cn('size-5 border-3 border-foreground', k.box)} /> {k.label}

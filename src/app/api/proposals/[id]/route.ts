@@ -177,6 +177,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (existing.studentId !== identity.userId) {
       return NextResponse.json({ error: 'You can only submit your own proposal' }, { status: 403 })
     }
+    if (!existing.title.trim() || !existing.abstract.trim()) {
+      return NextResponse.json({ error: 'Write a title and what you want to make before you send it' }, { status: 400 })
+    }
     // A proposal can't enter supervisor review with no supervisor to review it.
     if (!existing.supervisorId) {
       return NextResponse.json({ error: 'Assign a supervisor before submitting the proposal' }, { status: 400 })

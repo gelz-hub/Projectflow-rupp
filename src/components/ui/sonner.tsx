@@ -14,6 +14,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           "--normal-border": "var(--border)",
           "--border-radius": "0px",
           "--font-size": "15px",
+          fontFamily: "inherit",
         } as React.CSSProperties
       }
       toastOptions={{

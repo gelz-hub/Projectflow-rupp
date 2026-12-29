@@ -20,7 +20,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
-import { daysUntil, timeRange } from '@/lib/dates'
+import { dayFromNow, daysUntil, timeRange } from '@/lib/dates'
 
 interface Meeting {
   id: string
@@ -74,6 +74,10 @@ function ScheduleDialog({
       toast.error('Invalid date or time')
       return
     }
+    if (+isoDate <= Date.now()) {
+      toast.error('Choose a time in the future')
+      return
+    }
     // Build agenda items array from textarea lines (one topic per line, 10 min default)
     const agendaArr = agenda
       .split('\n')
@@ -96,13 +100,13 @@ function ScheduleDialog({
           agenda: JSON.stringify(agendaArr),
         }),
       })
-      if (!res.ok) throw new Error('Failed to schedule')
+      if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error)
       toast.success('Meeting planned', { description: title.trim() })
       onOpenChange(false)
       resetForm()
       onScheduled?.()
-    } catch {
-      toast.error('Could not plan the meeting. Please try again.')
+    } catch (err) {
+      toast.error('Could not plan the meeting', { description: (err instanceof Error && err.message) || 'Please try again.' })
     } finally {
       setSaving(false)
     }
@@ -130,7 +134,7 @@ function ScheduleDialog({
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label htmlFor="m-date">Date</Label>
-              <Input id="m-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+              <Input id="m-date" type="date" min={dayFromNow(0)} value={date} onChange={(e) => setDate(e.target.value)} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="m-time">Time</Label>

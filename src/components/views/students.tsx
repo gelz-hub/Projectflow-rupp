@@ -31,7 +31,7 @@ function UserCard({ u }: { u: UserItem }) {
       <p className="line-clamp-2 flex-1 text-[17px]">{about || u.title}</p>
       <div className="flex flex-wrap items-center gap-5">
         {u.id !== user?.id && <Button variant="outline" disabled={opening} onClick={() => messagePerson(u)}>Message</Button>}
-        <button className="link" onClick={() => navigate('student-profile', { id: u.id })}>Profile</button>
+        <button className="link min-h-11" onClick={() => navigate('student-profile', { id: u.id })}>Profile</button>
       </div>
     </article>
   )
@@ -72,7 +72,7 @@ export function StudentsView() {
         {loading ? <Loading rows={5} /> : items.length === 0 ? (
           <Empty title="Nobody found" description="Try another name or choose Everyone." action={q && <Button onClick={() => { setQ(''); setCategory('ALL') }}>Show everyone</Button>} />
         ) : (
-          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
             {items.map((u) => <UserCard key={u.id} u={u} />)}
           </div>
         )}
