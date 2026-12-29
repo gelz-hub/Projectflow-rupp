@@ -11,8 +11,8 @@ import { Input } from '@/components/ui/input'
 import { daysUntil, dueLabel } from '@/lib/dates'
 import { parseJson } from '@/lib/utils'
 
-interface Student { id: string; name: string; avatar: string | null; role: string }
-interface Project { id: string; title: string; status: string; deadline: string; teamType: string; teamMembers: string | null }
+interface Student { id: string; name: string; email: string; avatar: string | null; role: string }
+interface Project { id: string; title: string; status: string; deadline: string; supervisorId: string | null; supervisorName: string; teamType: string; teamMembers: string | null; members: { studentId: string }[] }
 
 type Filter = 'all' | 'late' | 'ontime'
 
@@ -23,14 +23,22 @@ export function MyStudentsView() {
   const [q, setQ] = React.useState('')
 
   const { data: students, loading: loadingStudents } = useFetch<{ items: Student[] }>(user ? `/api/users?role=STUDENT&supervisorId=${user.id}&limit=100` : null)
-  const { data: projects, loading: loadingProjects } = useFetch<{ items: Project[] }>('/api/projects?mine=true&limit=100')
+  const { data: projects, loading: loadingProjects } = useFetch<{ items: Project[] }>('/api/projects?myStudents=true&limit=100')
   const loading = loadingStudents || loadingProjects
 
-  const rows = (students?.items ?? []).map((s) => {
-    const project = projects?.items.find((p) => parseJson<{ name?: string }[]>(p.teamMembers, []).some((m) => m.name === s.name))
-    const late = !!project && project.status !== 'COMPLETED' && daysUntil(project.deadline) < 0
-    return { ...s, project, late, size: parseJson<unknown[]>(project?.teamMembers, []).length }
+  // One row for each project of a student, or one row without a project.
+  const rows = (students?.items ?? []).flatMap((s) => {
+    const own = projects?.items.filter((p) => p.members.some((m) => m.studentId === s.id)) ?? []
+    return (own.length > 0 ? own : [undefined]).map((project) => ({
+      ...s,
+      project,
+      late: !!project && project.status !== 'COMPLETED' && daysUntil(project.deadline) < 0,
+      size: parseJson<unknown[]>(project?.teamMembers, []).length,
+    }))
   })
+  // Two students with the same name are told apart by their email address.
+  const sameName = (s: Student) => (students?.items ?? []).some((o) => o.id !== s.id && o.name === s.name)
+  const studentCount = students?.items.length ?? 0
   const late = rows.filter((r) => r.late)
   const onTime = rows.filter((r) => r.project && !r.late)
   const shown = (filter === 'late' ? late : filter === 'ontime' ? onTime : rows).filter((r) => r.name.toLowerCase().includes(q.trim().toLowerCase()))
@@ -40,7 +48,7 @@ export function MyStudentsView() {
     <>
       <PageHeader
         title="Assigned students"
-        subtitle={loading ? undefined : `${rows.length} ${rows.length === 1 ? 'student' : 'students'} in ${projectCount} ${projectCount === 1 ? 'project' : 'projects'}`}
+        subtitle={loading ? undefined : `${studentCount} ${studentCount === 1 ? 'student' : 'students'} in ${projectCount} ${projectCount === 1 ? 'project' : 'projects'}`}
       />
       <PageBody>
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -61,11 +69,16 @@ export function MyStudentsView() {
           <BlockTable
             columns={[{ label: 'Student', width: '1.4fr' }, { label: 'Project', width: '1.8fr' }, { label: 'Works', width: '110px' }, { label: 'Deadline', width: '120px' }, { label: 'Status', width: '150px' }, { label: '', width: '120px' }]}
             rows={shown.map((r) => ({
-              key: r.id,
+              key: `${r.id} ${r.project?.id ?? ''}`,
               cells: [
-                <Person key="n" name={r.name} avatar={r.avatar} onClick={() => navigate('student-profile', { id: r.id })} />,
+                <Person key="n" name={r.name} avatar={r.avatar} detail={sameName(r) ? r.email : undefined} onClick={() => navigate('student-profile', { id: r.id })} />,
                 r.project
-                  ? <button key="p" className="text-left hover:underline" onClick={() => navigate('project-detail', { id: r.project!.id })}>{r.project.title}</button>
+                  ? (
+                    <span key="p">
+                      <button className="text-left hover:underline" onClick={() => navigate('project-detail', { id: r.project!.id })}>{r.project.title}</button>
+                      {r.project.supervisorId !== user?.id && <span className="block text-[15px]">With {r.project.supervisorName}</span>}
+                    </span>
+                  )
                   : 'No project yet',
                 r.project ? (r.project.teamType === 'TEAM' ? `Team of ${r.size}` : 'Solo') : '',
                 r.project ? format(new Date(r.project.deadline), 'EEE d MMM') : '',

@@ -25,6 +25,14 @@ export async function GET(req: NextRequest) {
     if (identity.role === 'STUDENT') where.members = { some: { studentId: identity.userId } }
     else where.supervisorId = identity.userId
   }
+  // ?myStudents=true: every project of the students assigned to this supervisor,
+  // whoever supervises it, with the members' ids to match them by.
+  const myStudents = searchParams.get('myStudents') === 'true'
+  if (myStudents) {
+    const identity = requireRole(req, ['SUPERVISOR'])
+    if (!isServerIdentity(identity)) return identity
+    where.members = { some: { student: { supervisorId: identity.userId } } }
+  }
   where.archived = archived === 'true' ? true : false
   if (q) {
     where.OR = [
@@ -40,7 +48,10 @@ export async function GET(req: NextRequest) {
       take: limit,
       skip: (page - 1) * limit,
       // The people on a project also get its open deadlines, for the dashboard and the calendar.
-      include: { deadlines: mine && { select: { id: true, title: true, dueAt: true, doneAt: true }, orderBy: { dueAt: 'asc' } } },
+      include: {
+        deadlines: mine && { select: { id: true, title: true, dueAt: true, doneAt: true }, orderBy: { dueAt: 'asc' } },
+        members: myStudents && { select: { studentId: true } },
+      },
     }),
     db.project.count({ where }),
   ])

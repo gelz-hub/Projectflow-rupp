@@ -15,7 +15,7 @@ const departments = [
   { name: 'IT Engineering', slug: 'ite', coverImage: cover('1517694712202-14dd9538aa97'), description: 'Department of IT Engineering (ITE) — software engineering, networks, AI, and cybersecurity for Cambodia\'s digital future.', mission: 'To cultivate highly-qualified IT engineers who drive innovation and digital transformation in Cambodia and beyond.', studentCount: 1240, projectCount: 86, publicationCount: 312 },
   { name: 'Institute for International Studies and Public Policy', slug: 'iispp', coverImage: cover('1454165804606-c3d57bc86b40'), description: 'IISPP — international relations, public policy, diplomacy, and global affairs research.', mission: 'To advance knowledge and policy solutions for Cambodia\'s engagement with the international community.', studentCount: 680, projectCount: 42, publicationCount: 156 },
   { name: 'Institute of Foreign Languages', slug: 'ifl', coverImage: cover('1503676260728-1c00da094a0b'), description: 'IFL — language education, linguistics, translation studies, and cross-cultural communication.', mission: 'To foster multilingual competence and intercultural understanding across the region.', studentCount: 1520, projectCount: 38, publicationCount: 124 },
-  { name: 'Faculty of Science', slug: 'fos', coverImage: cover('1532187863486-abf9dbbb1b0f'), description: 'FOS — mathematics, physics, chemistry, biology, and environmental science.', mission: 'To advance scientific knowledge and discovery for the benefit of society.', studentCount: 980, projectCount: 64, publicationCount: 245 },
+  { name: 'Faculty of Science', slug: 'fos', coverImage: cover('1518152006812-edab29b069ac'), description: 'FOS — mathematics, physics, chemistry, biology, and environmental science.', mission: 'To advance scientific knowledge and discovery for the benefit of society.', studentCount: 980, projectCount: 64, publicationCount: 245 },
   { name: 'Faculty of Engineering', slug: 'foe', coverImage: cover('1581092160562-40aa08e78837'), description: 'FOE — civil, mechanical, electrical, and industrial engineering disciplines.', mission: 'To produce engineers who build resilient, sustainable infrastructure for Cambodia.', studentCount: 1120, projectCount: 72, publicationCount: 198 },
   { name: 'Faculty of Development Studies', slug: 'fds', coverImage: cover('1497486751825-1233686d5d80'), description: 'FDS — development economics, rural development, and social policy research.', mission: 'To generate knowledge that supports equitable and sustainable development.', studentCount: 540, projectCount: 36, publicationCount: 112 },
   { name: 'Faculty of Education', slug: 'foed', coverImage: cover('1503676260728-1c00da094a0b'), description: 'Teacher training, educational leadership, curriculum studies, and pedagogy.', mission: 'To shape the next generation of educators and education leaders in Cambodia.', studentCount: 720, projectCount: 28, publicationCount: 89 },
@@ -140,13 +140,13 @@ studentNames.forEach((name, i) => {
 const contentTypes = ['NEWS', 'ANNOUNCEMENT', 'EVENT', 'RESEARCH', 'SCHOLARSHIP', 'SEMINAR', 'WORKSHOP', 'ACADEMIC_CALENDAR', 'COMPETITION']
 const contentCovers = [
   '1523240795612-9a054b0db644',
-  '1523050854058-8df90110c9f1',
+  '1456513080510-7bf3a84b82f8',
   '1540575467063-178a50c2df87',
   '1532094349884-543bc11b234d',
   '1503676260728-1c00da094a0b',
   '1517048676732-d65bc937f952',
   '1561070791-2526d30994b5',
-  '1524178232363-1fbf6f419005',
+  '1434030216411-0b793f4b4173',
   '1551434678-e076c223a692',
 ]
 const contentTitles: [string, string, string][] = [
@@ -228,7 +228,7 @@ projectTitles.forEach((title, i) => {
     id: `p-${i}`,
     title,
     description: 'A research project pushing the boundaries of the field through interdisciplinary collaboration.',
-    coverImage: cover(['1518770660439-4636190af475', '1518709268805-4e9042af2176', '1531297484001-80022131f5a1', '1451187580459-43490279c0fa', '1581091226825-a6a2a5aee158', '1517245386807-bb43f82c33c4', '1485827404703-89b55fcc595e', '1639762681485-074b5f9389e8', '1551288049-bebda4e38f71', '1576091160550-2173dba999ef'][i % 10]),
+    coverImage: cover(['1518770660439-4636190af475', '1555066931-4365d14bab8c', '1531297484001-80022131f5a1', '1451187580459-43490279c0fa', '1581091226825-a6a2a5aee158', '1517245386807-bb43f82c33c4', '1485827404703-89b55fcc595e', '1558494949-ef010cbdcc31', '1551288049-bebda4e38f71', '1576091160550-2173dba999ef'][i % 10]),
     status: projectStatuses[i % 4],
     progress: [25, 45, 60, 78, 90, 100, 35, 55, 70, 88, 42, 65][i % 12],
     deadline: new Date(Date.now() + (i + 1) * 5 * 86400000),
@@ -244,14 +244,14 @@ projectTitles.forEach((title, i) => {
 
 const galleryCats = ['CAMPUS', 'EVENTS', 'GRADUATION', 'LABORATORIES', 'HACKATHONS', 'CLASSROOMS', 'WORKSHOPS', 'RESEARCH_LABS']
 const galleryPhotos: [string, string][] = [
-  ['1523050854058-8df90110c9f1', 'Campus Library Aerial'],
+  ['1456513080510-7bf3a84b82f8', 'Open Books in a Library'],
   ['1562774053-701939374585', 'Spring Graduation Ceremony'],
   ['1540575467063-178a50c2df87', 'TechFest Main Stage'],
   ['1532094349884-543bc11b234d', 'Robotics Laboratory'],
   ['1504384308090-c894fdcc538d', 'Hackathon 2024'],
   ['1581092580497-e0d23cbdf1dc', 'Smart Classroom'],
   ['1518770660439-4636190af475', 'Workshop on AI'],
-  ['1532187863486-abf9dbbb1b0f', 'Bio Research Lab'],
+  ['1518152006812-edab29b069ac', 'Microscopes in a Laboratory'],
   ['1497486751825-1233686d5d80', 'Student Commons'],
   ['1517245386807-bb43f82c33c4', 'Convocation Hall'],
   ['1551434678-e076c223a692', 'Engineering Wing'],
@@ -263,14 +263,16 @@ const galleryPhotos: [string, string][] = [
   ['1606761568499-6d2451b23c66', 'Robotics Competition'],
   ['1556761175-b413da4baf72', 'Team Collaboration'],
 ]
+// These two say that they are stock pictures (docs/DEMO_PICTURES.md).
+const STOCK = new Set([0, 7])
 const gallery: any[] = galleryPhotos.map(([id, title], i) => ({
   id: `g-${i}`,
   title,
   url: img(id, 1200, 900),
   thumbnail: img(id, 600, 450),
   category: galleryCats[i % galleryCats.length],
-  description: `${title} — captured during the 2024 academic year.`,
-  author: facultyNames[i % facultyNames.length],
+  description: STOCK.has(i) ? 'Free stock picture from Unsplash.' : `${title} — captured during the 2024 academic year.`,
+  author: STOCK.has(i) ? 'Unsplash' : facultyNames[i % facultyNames.length],
   width: 1200,
   height: [600, 900, 750, 800][i % 4],
 }))
@@ -327,7 +329,7 @@ meetingTitles.forEach((title, i) => {
     id: `m-${i}`,
     title,
     description: 'A working session to align on next steps and unblock any open items.',
-    coverImage: cover(['1517245386807-bb43f82c33c4', '1497215728101-856f4ea42174', '1524178232363-1fbf6f419005'][i % 3]),
+    coverImage: cover(['1517245386807-bb43f82c33c4', '1497215728101-856f4ea42174', '1434030216411-0b793f4b4173'][i % 3]),
     date: new Date(Date.now() + i * 86400000 + 32400000),
     duration: 60,
     location: ['Engineering Hall B204', 'Student Center A102', 'Innovation Lab 3', 'Main Auditorium'][i % 4],

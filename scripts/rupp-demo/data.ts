@@ -164,7 +164,7 @@ const projectRoster: [string, string, string][] = [
   ['PRJ029', 'Smart Classroom System', 'STU029'],
   ['PRJ030', 'Alumni Management System', 'STU030'],
 ]
-const projectCovers = ['1518770660439-4636190af475', '1518709268805-4e9042af2176', '1531297484001-80022131f5a1', '1451187580459-43490279c0fa', '1581091226825-a6a2a5aee158', '1517245386807-bb43f82c33c4', '1485827404703-89b55fcc595e', '1551288049-bebda4e38f71', '1576091160550-2173dba999ef', '1498050108023-c5249f4df085']
+const projectCovers = ['1518770660439-4636190af475', '1555066931-4365d14bab8c', '1531297484001-80022131f5a1', '1451187580459-43490279c0fa', '1581091226825-a6a2a5aee158', '1517245386807-bb43f82c33c4', '1485827404703-89b55fcc595e', '1551288049-bebda4e38f71', '1576091160550-2173dba999ef', '1498050108023-c5249f4df085']
 
 function describe(title: string): { desc: string; tags: string[] } {
   const t = title.toLowerCase()
@@ -361,7 +361,7 @@ supervisors.forEach((sup, si) => {
       id: `MTG-${sup.id}-${mi + 1}`,
       title: `${title} — ${sup.name}'s Group`,
       description: 'Group check-in to review progress, unblock issues, and align on next steps.',
-      coverImage: cover(['1517245386807-bb43f82c33c4', '1497215728101-856f4ea42174', '1524178232363-1fbf6f419005'][mi % 3]),
+      coverImage: cover(['1517245386807-bb43f82c33c4', '1497215728101-856f4ea42174', '1434030216411-0b793f4b4173'][mi % 3]),
       date, duration: 45,
       location: ['Engineering Hall B204', 'ITE Meeting Room 2', 'Innovation Lab 3'][si % 3],
       participants: JSON.stringify(participants),
