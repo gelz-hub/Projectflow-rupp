@@ -1,5 +1,5 @@
 {
   "buildCommand": "npx prisma generate && npm run build",
-  "ignoreCommand": "[ \"$VERCEL_ENV\" != \"production\" ]",
+  "ignoreCommand": "if [ \"$VERCEL_ENV\" = \"production\" ]; then exit 1; else exit 0; fi",
   "crons": [{ "path": "/api/cron/daily", "schedule": "0 0 * * *" }]
 }
