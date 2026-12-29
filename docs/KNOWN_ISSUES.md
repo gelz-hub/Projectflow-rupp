@@ -26,7 +26,7 @@
 ## Feature Completeness
 
 11. **A project has no discussion.** There is no `Comment`-on-`Project` schema or endpoint. Removing or replacing an uploaded file takes it off the page but keeps it in the storage.
-14. **No real password-reset flow exists.** `POST /api/auth/forgot-password` is a working endpoint but an honest placeholder — it always returns a generic success message without sending anything, since no email/SMTP backend exists. Self-service password *change* (for a user who knows their current password) is fully working via the Settings page and `PUT /api/users/[id]/profile`. A genuinely forgotten password can currently only be fixed by a direct database update.
+14. **A forgotten password needs Telegram or the admin.** Only people who connected Telegram can reset it themselves. There is no email. The admin sets a new password for everybody else (Users, Edit).
 
 ~~12. No dedicated Settings page existed.~~ **Fixed** in the `finish-remaining-features` pass — a `settings` view now exists (`ViewId` union, all three `ROLE_VIEWS`, `src/components/views/settings.tsx`), reachable from the account dropdown for all three login-capable roles, covering appearance, notification preferences, a profile-editor link, and password change.
 

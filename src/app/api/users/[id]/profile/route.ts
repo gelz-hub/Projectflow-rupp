@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { hashPassword, verifyPassword } from '@/lib/password'
+import { forgetActiveRole } from '@/lib/active-user'
 import { requireRole, isServerIdentity } from '@/lib/auth-server'
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -47,6 +48,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       }
     }
     data.password = hashPassword(newPassword)
+    // A new password from an admin ends the person's open sessions.
+    if (identity.userId !== id) data.sessionVersion = { increment: 1 }
   }
 
   if (Object.keys(data).length === 0) {
@@ -58,6 +61,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       where: { id },
       data,
     })
+    if (data.sessionVersion) forgetActiveRole(id)
     return NextResponse.json({ item: updated })
   } catch (err) {
     console.error('[users/profile] PUT failed:', err)

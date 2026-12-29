@@ -15,8 +15,8 @@ if (!process.env.SESSION_SECRET && process.env.NODE_ENV === 'production') {
   )
 }
 
-const SECRET_STRING = process.env.SESSION_SECRET || DEV_FALLBACK_SECRET
-const secretKey = new TextEncoder().encode(SECRET_STRING)
+export const SESSION_SECRET = process.env.SESSION_SECRET || DEV_FALLBACK_SECRET
+const secretKey = new TextEncoder().encode(SESSION_SECRET)
 
 const SHORT_SESSION_SECONDS = 60 * 60 * 24 // 1 day
 const REMEMBER_ME_SECONDS = 60 * 60 * 24 * 30 // 30 days
@@ -24,11 +24,13 @@ const REMEMBER_ME_SECONDS = 60 * 60 * 24 * 30 // 30 days
 export interface SessionPayload {
   sub: string // user id
   role: Role
+  /** User.sessionVersion when they signed in. The sign-in ends when that number goes up. */
+  version: number
 }
 
 export async function createSessionToken(payload: SessionPayload, rememberMe: boolean): Promise<{ token: string; maxAge: number }> {
   const maxAge = rememberMe ? REMEMBER_ME_SECONDS : SHORT_SESSION_SECONDS
-  const token = await new SignJWT({ role: payload.role })
+  const token = await new SignJWT({ role: payload.role, v: payload.version })
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(payload.sub)
     .setIssuedAt()
@@ -41,7 +43,7 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
   try {
     const { payload } = await jwtVerify(token, secretKey)
     if (!payload.sub || !payload.role) return null
-    return { sub: payload.sub, role: payload.role as Role }
+    return { sub: payload.sub, role: payload.role as Role, version: typeof payload.v === 'number' ? payload.v : 0 }
   } catch {
     return null
   }

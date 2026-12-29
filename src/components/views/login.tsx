@@ -7,9 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
-} from '@/components/ui/dialog'
+import { ForgotPassword } from '@/components/forgot-password'
 import { Lettering, Logo } from '@/components/blocks'
 import { toast } from 'sonner'
 
@@ -51,9 +49,8 @@ export function LoginView() {
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [rememberMe, setRememberMe] = React.useState(false)
-  const [forgotOpen, setForgotOpen] = React.useState(false)
-  const [forgotEmail, setForgotEmail] = React.useState('')
-  const [forgotLoading, setForgotLoading] = React.useState(false)
+  const [forgot, setForgot] = React.useState(false)
+  const [changed, setChanged] = React.useState(false)
 
   const fillDemo = (account: DemoAccount) => {
     setEmail(account.email)
@@ -65,6 +62,7 @@ export function LoginView() {
     e.preventDefault()
     setLoading(true)
     setError(null)
+    setChanged(false)
     try {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
@@ -82,30 +80,6 @@ export function LoginView() {
     } catch {
       setError('Network error. Please try again.')
       setLoading(false)
-    }
-  }
-
-  const submitForgotPassword = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setForgotLoading(true)
-    try {
-      const res = await fetch('/api/auth/forgot-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: forgotEmail }),
-      })
-      const data = await res.json()
-      if (!res.ok) {
-        toast.error(data.error || 'Something went wrong')
-        return
-      }
-      toast.success(data.message)
-      setForgotOpen(false)
-      setForgotEmail('')
-    } catch {
-      toast.error('Network error. Please try again.')
-    } finally {
-      setForgotLoading(false)
     }
   }
 
@@ -130,100 +104,86 @@ export function LoginView() {
 
       <main className="flex flex-1 flex-col lg:items-center lg:justify-center lg:p-14">
         <div className="w-full lg:max-w-[480px]">
-          <div className="flex flex-col gap-4 bg-accent px-5 py-6 text-accent-foreground lg:bg-transparent lg:p-0">
-            <h1 className="display-l">Sign in</h1>
-            <p className="body-l">Use your RUPP account.</p>
-          </div>
-
-          <div className="flex flex-col gap-5 px-5 py-6 lg:gap-6 lg:px-0">
-            <form onSubmit={submit} className="flex flex-col gap-5 lg:gap-6">
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
+          {forgot ? (
+            <ForgotPassword
+              startEmail={email}
+              onBack={() => setForgot(false)}
+              onDone={(address) => {
+                setEmail(address)
+                setPassword('')
+                setError(null)
+                setChanged(true)
+                setForgot(false)
+              }}
+            />
+          ) : (
+            <>
+              <div className="flex flex-col gap-4 bg-accent px-5 py-6 text-accent-foreground lg:bg-transparent lg:p-0">
+                <h1 className="display-l">Sign in</h1>
+                {changed
+                  ? <p role="status" className="body-l font-bold">Your password is changed. Sign in with the new one.</p>
+                  : <p className="body-l">Use your RUPP account.</p>}
               </div>
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="password">Password</Label>
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-pressed={showPassword}
-                    className="-my-3 min-h-11 px-1 text-[15px] font-bold underline underline-offset-[3px]"
-                  >
-                    {showPassword ? 'Hide' : 'Show'}
-                  </button>
+
+              <div className="flex flex-col gap-5 px-5 py-6 lg:gap-6 lg:px-0">
+                <form onSubmit={submit} className="flex flex-col gap-5 lg:gap-6">
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="password">Password</Label>
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        aria-pressed={showPassword}
+                        className="-my-3 min-h-11 px-1 text-[15px] font-bold underline underline-offset-[3px]"
+                      >
+                        {showPassword ? 'Hide' : 'Show'}
+                      </button>
+                    </div>
+                    <Input
+                      id="password"
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      autoComplete="current-password"
+                      aria-invalid={!!error}
+                      aria-describedby={error ? 'sign-in-error' : undefined}
+                    />
+                    {error && <p id="sign-in-error" role="alert" className="text-[15px] font-bold">{error}</p>}
+                  </div>
+                  <Label className="min-h-11 w-fit cursor-pointer text-[17px] font-normal">
+                    <Checkbox checked={rememberMe} onCheckedChange={(v) => setRememberMe(v === true)} />
+                    Remember me
+                  </Label>
+                  <Button type="submit" disabled={loading} className="w-full">
+                    {loading ? <><Loader2 className="animate-spin" /> Signing in</> : 'Sign in'}
+                  </Button>
+                </form>
+
+                <div className="flex flex-wrap justify-between gap-x-6">
+                  <button className="link min-h-11" onClick={() => { setChanged(false); setForgot(true) }}>Forgot password</button>
+                  <button className="link min-h-11" onClick={() => navigate('landing')}>Back to home</button>
                 </div>
-                <Input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  autoComplete="current-password"
-                  aria-invalid={!!error}
-                  aria-describedby={error ? 'sign-in-error' : undefined}
-                />
-                {error && <p id="sign-in-error" role="alert" className="text-[15px] font-bold">{error}</p>}
-              </div>
-              <Label className="min-h-11 w-fit cursor-pointer text-[17px] font-normal">
-                <Checkbox checked={rememberMe} onCheckedChange={(v) => setRememberMe(v === true)} />
-                Remember me
-              </Label>
-              <Button type="submit" disabled={loading} className="w-full">
-                {loading ? <><Loader2 className="animate-spin" /> Signing in</> : 'Sign in'}
-              </Button>
-            </form>
 
-            <div className="flex flex-wrap justify-between gap-x-6">
-              <button className="link min-h-11" onClick={() => { setForgotEmail(email); setForgotOpen(true) }}>Forgot password</button>
-              <button className="link min-h-11" onClick={() => navigate('landing')}>Back to home</button>
-            </div>
-
-            {DEMO_ACCOUNTS.length > 0 && (
-              <div className="flex flex-col gap-3 border-t-3 border-foreground pt-5">
-                <p className="text-[15px] font-bold">Demo accounts. Pick one to fill in the form.</p>
-                <div className="flex flex-wrap gap-3">
-                  {DEMO_ACCOUNTS.map((a) => (
-                    <Button key={a.id} type="button" variant="outline" size="sm" onClick={() => fillDemo(a)}>{a.title}</Button>
-                  ))}
-                </div>
+                {DEMO_ACCOUNTS.length > 0 && (
+                  <div className="flex flex-col gap-3 border-t-3 border-foreground pt-5">
+                    <p className="text-[15px] font-bold">Demo accounts. Pick one to fill in the form.</p>
+                    <div className="flex flex-wrap gap-3">
+                      {DEMO_ACCOUNTS.map((a) => (
+                        <Button key={a.id} type="button" variant="outline" size="sm" onClick={() => fillDemo(a)}>{a.title}</Button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            </>
+          )}
         </div>
       </main>
-
-      <Dialog open={forgotOpen} onOpenChange={(v) => !forgotLoading && setForgotOpen(v)}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Reset your password</DialogTitle>
-            <DialogDescription>
-              Enter your RUPP email address. Reset emails are not switched on yet, so please contact the IT office to change your password today.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={submitForgotPassword} className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="forgot-email">Email address</Label>
-              <Input
-                id="forgot-email"
-                type="email"
-                value={forgotEmail}
-                onChange={(e) => setForgotEmail(e.target.value)}
-                placeholder="you@rupp.edu.kh"
-                required
-              />
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setForgotOpen(false)} disabled={forgotLoading}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={forgotLoading}>
-                {forgotLoading ? <><Loader2 className="size-4 animate-spin" /> Sending…</> : 'Send reset instructions'}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }

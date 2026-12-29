@@ -507,7 +507,7 @@ The following are intentionally shown as "coming in a future update" empty state
 - **Project Detail → Discussion tab** — no `Comment`-on-`Project` schema or endpoint exists.
 - **Project Detail → Files tab** — no per-project file-storage schema or endpoint exists.
 - **Audit Logs** (`audit-logs` view, Admin-only nav item) — no audit-log schema or endpoint exists.
-- **Password reset via email** — `POST /api/auth/forgot-password` always returns a generic success message without sending anything (no SMTP backend); only in-session password *change* is real.
+- **Password reset via email**: not built. A forgotten password is reset with a code in Telegram, or by the admin.
 - **Department create/edit** — no such endpoint exists; the directory is read-only from the API's perspective.
 
 ---
@@ -527,7 +527,7 @@ Projectflow/
 └─ src/
    ├─ app/
    │  ├─ api/                    # 34 Route Handler files — the entire backend
-   │  │  ├─ auth/                # login, logout, me, forgot-password
+   │  │  ├─ auth/                # login, logout, me, forgot-password, reset-password
    │  │  ├─ projects/            # projects + projects/[id]
    │  │  ├─ proposals/           # proposals, proposals/[id], proposals/generate
    │  │  ├─ submissions/         # weekly reports / defense requests / final reports
@@ -789,7 +789,7 @@ graph TB
 - **No relational integrity at the database level** for the large majority of cross-model references — correctness depends on each route's own existence checks.
 - **No automated test suite.** All verification has been manual/click-through testing; there is no regression safety net.
 - **No CSRF token**, relying on `sameSite=lax` alone.
-- **No password-reset email flow** — a genuinely forgotten password requires direct database intervention.
+- **No password reset by email**: people without Telegram connected ask the admin.
 - **The Admin Panel's System tab shows illustrative/static platform-health figures**, not a real monitoring backend.
 
 ### 13.2 Known Constraints

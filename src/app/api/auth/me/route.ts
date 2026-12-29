@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
   if (!session) return NextResponse.json({ user: null })
 
   const user = await db.user.findUnique({ where: { id: session.sub } })
-  if (!user || user.removedAt) return NextResponse.json({ user: null })
+  if (!user || user.removedAt || user.sessionVersion !== session.version) return NextResponse.json({ user: null })
 
   return NextResponse.json({
     user: {

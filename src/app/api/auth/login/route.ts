@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Your account role does not have platform access. Contact the IT office.' }, { status: 403 })
   }
 
-  const { token, maxAge } = await createSessionToken({ sub: user.id, role: user.role as Role }, !!rememberMe)
+  const { token, maxAge } = await createSessionToken({ sub: user.id, role: user.role as Role, version: user.sessionVersion }, !!rememberMe)
 
   const res = NextResponse.json({
     user: {

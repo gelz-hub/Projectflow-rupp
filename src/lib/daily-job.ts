@@ -1,6 +1,7 @@
 import { db } from '@/lib/db'
 import type { Role } from '@/lib/store'
 import { createDueReminders } from '@/lib/deadline-reminders'
+import { forgetOldResets } from '@/lib/password-reset'
 import { deliverTelegram, telegramReady } from '@/lib/telegram'
 
 const AT_ONCE = 5
@@ -15,6 +16,7 @@ export async function runDailyJob() {
   if (!telegramReady()) return { people: 0, sent: 0, failed: 0 }
   const accounts = await db.telegramAccount.findMany({ where: { user: { removedAt: null } }, select: { userId: true, user: { select: { role: true } } } })
   await db.telegramCode.deleteMany({ where: { expiresAt: { lt: new Date() } } })
+  await forgetOldResets()
   let sent = 0
   let failed = 0
   for (let i = 0; i < accounts.length; i += AT_ONCE) {

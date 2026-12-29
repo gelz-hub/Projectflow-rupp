@@ -89,7 +89,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     ...(title !== undefined && { title }),
     ...(departmentId !== undefined && { departmentId }),
     ...(supervisorId !== undefined && { supervisorId }),
-    ...(password && { password: hashPassword(password) }),
+    // It also ends their open sessions, which may be somebody else's.
+    ...(password && { password: hashPassword(password), sessionVersion: { increment: 1 } }),
   }
   if (Object.keys(data).length === 0) return bad('Nothing to change')
 

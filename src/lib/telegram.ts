@@ -124,6 +124,22 @@ function messageText(rows: { actorName: string; type: string; message: string }[
   return shown.join('\n\n')
 }
 
+/**
+ * Sends one text to a connected chat. False when Telegram could not take it now.
+ * Somebody who blocked the bot or deleted the chat is disconnected.
+ */
+export async function sendToAccount(account: { userId: string; chatId: string }, text: string): Promise<boolean> {
+  try {
+    await callTelegram('sendMessage', { chat_id: account.chatId, text, link_preview_options: { is_disabled: true } })
+    return true
+  } catch (err) {
+    const gone = err instanceof TelegramError && (err.status === 403 || (err.status === 400 && /chat not found/i.test(err.message)))
+    if (gone) await db.telegramAccount.deleteMany({ where: { userId: account.userId, chatId: account.chatId } })
+    console.error('[telegram]', err instanceof Error ? err.message : err)
+    return false
+  }
+}
+
 /** Sends this person what they have not been sent yet. Returns how many notifications went out. */
 export async function deliverTelegram(userId: string): Promise<number> {
   if (!telegramReady()) return 0
@@ -140,18 +156,10 @@ export async function deliverTelegram(userId: string): Promise<number> {
   if (rows.length === 0) return 0
   rows.sort((a, b) => +a.createdAt - +b.createdAt)
 
-  try {
-    await callTelegram('sendMessage', { chat_id: account.chatId, text: messageText(rows), link_preview_options: { is_disabled: true } })
-    return rows.length
-  } catch (err) {
-    const gone = err instanceof TelegramError && (err.status === 403 || (err.status === 400 && /chat not found/i.test(err.message)))
-    // They blocked the bot or deleted the chat, which means stop.
-    if (gone) await db.telegramAccount.deleteMany({ where: { userId, chatId: account.chatId } })
-    // Otherwise the next delivery tries these again.
-    else await db.notification.updateMany({ where: { id: { in: rows.map((r) => r.id) } }, data: { telegramAt: null } })
-    console.error('[telegram]', err instanceof Error ? err.message : err)
-    return 0
-  }
+  if (await sendToAccount(account, messageText(rows))) return rows.length
+  // The next delivery tries these again, if this person is still connected.
+  await db.notification.updateMany({ where: { id: { in: rows.map((r) => r.id) } }, data: { telegramAt: null } })
+  return 0
 }
 
 /** Delivers after the answer has gone to the browser, so a slow Telegram never slows ProjectFlow. */

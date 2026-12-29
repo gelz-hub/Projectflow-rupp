@@ -62,10 +62,16 @@ Most routes return `{ item: {...} }` (single) or `{ items: [...] }` (collection)
 - **Response**: `200 { ok: true }`.
 
 ### `POST /api/auth/forgot-password`
-- **Purpose**: placeholder password-reset request. **No email/SMTP backend exists** — always returns a generic success message without sending anything, and never reveals whether the email exists.
+- **Purpose**: sends a one-time code to the person's connected Telegram (`src/lib/password-reset.ts`).
 - **Request**: `{ email: string }`.
-- **Response**: `200 { ok: true, message: string }`.
-- **Errors**: `400` missing/empty email.
+- **Response**: `200 { ok: true }`, the same whether or not the account exists, has Telegram, or already got too many codes.
+- **Errors**: `400` missing email; `429` more than 10 requests a minute from one address; `503` no Telegram bot is set up.
+
+### `POST /api/auth/reset-password`
+- **Purpose**: sets a new password with that code, and ends all earlier sign-ins of the person.
+- **Request**: `{ email: string, code: string, password: string }`.
+- **Response**: `200 { ok: true }`. It does not sign the person in.
+- **Errors**: `400 { error, field }` for a password that is too short or a code that is wrong, used or too old (one message for all code problems); `429` as above.
 
 ### `GET /api/auth/me`
 - **Purpose**: re-hydrate the current user from the real session cookie — the client calls this on every app load to reconcile its persisted state against the server.

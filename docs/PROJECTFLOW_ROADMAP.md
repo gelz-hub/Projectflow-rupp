@@ -48,7 +48,7 @@ ProjectFlow supports exactly **three** login-capable roles: Student, Supervisor,
 
 ## Remaining Modules (Not Started)
 
-- A real password-reset email flow — `POST /api/auth/forgot-password` is a working placeholder (returns a generic message) with no email/SMTP backend behind it.
+- A password reset by email. Today it works with Telegram or through the admin.
 - Department CRUD (create/edit/delete a `Department`) — no such endpoint exists; the Admin Panel's Faculties tab is currently read-only + a link into Projects.
 - Admin-driven content moderation workflows (approve/reject news submissions, etc.) — content creation has a real admin UI, but there is no review/moderation queue for it.
 - Automated test suite (unit or integration) — currently zero test coverage; all verification has been manual/agent-driven QA.

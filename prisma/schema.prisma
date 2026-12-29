@@ -29,6 +29,8 @@ model User {
   /// When an admin removed this person. They cannot sign in and are left out of
   /// lists, but their work stays, and the admin can restore them.
   removedAt    DateTime?
+  /// A sign-in carries this number. Raising it ends every sign-in made before.
+  sessionVersion Int    @default(0)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -39,6 +41,7 @@ model User {
   projectFiles       ProjectFile[]
   telegramAccount    TelegramAccount?
   telegramCode       TelegramCode?
+  passwordReset      PasswordReset?
 
   @@index([role])
   @@index([departmentId])
@@ -267,6 +270,20 @@ model TelegramCode {
   codeHash  String   @unique
   expiresAt DateTime
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// The code for a forgotten password, sent to the person's Telegram. Only its
+/// hash is stored. The counters limit the tries and how many codes are sent.
+model PasswordReset {
+  userId      String   @id
+  codeHash    String
+  expiresAt   DateTime
+  attempts    Int      @default(0)
+  sentAt      DateTime
+  /// Codes sent since windowStart.
+  sends       Int      @default(1)
+  windowStart DateTime
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Activity {

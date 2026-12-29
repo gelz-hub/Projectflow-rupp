@@ -26,12 +26,13 @@ export default async function proxy(req: NextRequest) {
   const isPublicRead = isRead && PUBLIC_READS.some((p) => pathname === p || pathname.startsWith(`${p}/`))
 
   // The cookie proves who somebody is. The database says whether they still have
-  // an account and which role it has now, so removing a person works at once.
+  // an account and which role it has now, so removing a person or resetting
+  // their password works at once.
   // Signing in and out, and the calls with their own secret, need neither.
   let role: Awaited<ReturnType<typeof activeRole>> = null
   if (session && !isPublicPrefix) {
     try {
-      role = await activeRole(session.sub)
+      role = await activeRole(session)
     } catch (err) {
       console.error('[proxy] could not check the account:', err)
       if (!isPublicRead) return NextResponse.json({ error: 'Please try again' }, { status: 503 })
