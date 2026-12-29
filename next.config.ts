@@ -21,6 +21,9 @@ const nextConfig: NextConfig = {
   reactStrictMode: false,
   // Otherwise a build copies the files people uploaded on this computer into itself.
   outputFileTracingExcludes: { "/*": ["./storage/**/*"] },
+  // scripts/generate-proposal.js runs as its own program, so the build does not
+  // see that it needs this library.
+  outputFileTracingIncludes: { "/api/proposals/generate": ["./node_modules/docx/package.json", "./node_modules/docx/dist/index.cjs"] },
   // Without online storage a file goes through the app, and src/proxy.ts keeps
   // only the first 10 MB of a request unless told otherwise. A bit over the
   // 50 MB in src/lib/uploads.ts, for the rest of the form.
