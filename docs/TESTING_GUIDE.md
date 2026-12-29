@@ -103,7 +103,7 @@ See `ENVIRONMENT_SETUP.md` for full first-time setup if any of the above fails.
 
 There is **no dedicated "Documents" module** in this app as a standalone nav item. The closest real, testable equivalents are:
 - [ ] **Proposal download** (Dashboard → "Proposal" button) — see §2 above.
-- [ ] **Project Detail → Files tab** — confirm it shows an honest "coming in a future update" empty state, **not** fake file data and **not** a working upload (there is no per-project file storage backing this tab — see `PROJECTFLOW_ROADMAP.md`). If you see fake-looking file rows or a working "upload" affordance here, that would be a regression back toward the mock-data pattern that was deliberately removed.
+- [ ] **Project Detail → Files tab** — as a student, add a link and an uploaded file, open both and remove one. As a teammate, confirm the other student's report files are not listed.
 - [ ] **Chat file attachments** (Messages view) — attach a real file to a message, send it, confirm it uploads (`POST /api/upload`) and is retrievable/downloadable from the conversation.
 
 ## 11. Responsive Testing

@@ -18,7 +18,8 @@ export async function GET(req: NextRequest) {
   if (status) where.AND = [statusWhere(status)]
   if (featured === 'true') where.featured = true
   // ?mine=true — the projects the signed-in person works on or supervises.
-  if (searchParams.get('mine') === 'true') {
+  const mine = searchParams.get('mine') === 'true'
+  if (mine) {
     const identity = getServerIdentity(req)
     if (!identity) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
     if (identity.role === 'STUDENT') where.members = { some: { studentId: identity.userId } }
@@ -38,6 +39,8 @@ export async function GET(req: NextRequest) {
       orderBy: { createdAt: 'desc' },
       take: limit,
       skip: (page - 1) * limit,
+      // The people on a project also get its open deadlines, for the dashboard and the calendar.
+      include: { deadlines: mine && { select: { id: true, title: true, dueAt: true, doneAt: true }, orderBy: { dueAt: 'asc' } } },
     }),
     db.project.count({ where }),
   ])

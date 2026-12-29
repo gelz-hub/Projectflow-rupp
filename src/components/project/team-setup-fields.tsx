@@ -96,7 +96,7 @@ export function TeamSetupFields({
         <legend className="mb-3 text-[17px] font-bold">Who works on it?</legend>
         <div className="grid gap-3 sm:grid-cols-2">
           <ChoiceCard name={name} checked={solo} onSelect={() => onChange({ ...value, teamType: 'SOLO' })} title="Solo" description={owner ? `${owner.name} works alone` : 'One student works alone'} />
-          <ChoiceCard name={name} checked={value.teamType === 'TEAM'} onSelect={() => onChange({ ...value, teamType: 'TEAM' })} title="Team" description="Two or more students" />
+          <ChoiceCard name={name} checked={value.teamType === 'TEAM'} onSelect={() => onChange({ ...value, teamType: 'TEAM' })} title="Team" description={value.members.length > 1 ? value.members.map((m) => m.name).join(', ') : 'Two or more students'} />
         </div>
       </fieldset>
 

@@ -6,6 +6,13 @@ All notable changes to ProjectFlow are recorded here, most recent first. This fi
 
 ## [Unreleased]
 
+### Added: suggested teammates, project deadlines and project files (2026-12-29)
+- A student can suggest teammates in a proposal. The supervisor sees them and finds them already picked when choosing "Team", but still decides who works on the project.
+- A project has a Deadlines tab. Its supervisor adds, moves, removes and ticks off deadlines, and students are told about new and moved ones. They also appear in the overview, the dashboard, the calendar and the reminders.
+- A project has a Files tab. Its students and supervisor add links or files there. It also shows the files sent with the proposal and the reports; a student never sees a teammate's report files.
+- Saving an uploaded file now happens in one place, `src/lib/file-storage.ts`, so that online storage can replace the local disk later.
+- Needs the migration `20261229060000_teammates_deadlines_files`.
+
 ### Added: Telegram notifications (2026-12-29)
 - A person can connect their own Telegram in Settings and gets their ProjectFlow notifications there. They can disconnect in Settings or send /stop to the bot. Nobody else is messaged.
 - A daily job makes and sends deadline reminders, so people who never open ProjectFlow get them too.

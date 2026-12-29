@@ -16,6 +16,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { timeRange } from '@/lib/dates'
 import { toast } from 'sonner'
+import type { DeadlineItem } from '@/lib/project-deadlines'
 import type { ProjectReports } from '@/lib/reports'
 import { cn } from '@/lib/utils'
 
@@ -332,7 +333,7 @@ export function CalendarView() {
     [month, user?.id]
   )
   const meetings = useFetch<{ items: { id: string; title: string; date: string; duration: number; location: string }[] }>('/api/meetings')
-  const projects = useFetch<{ items: { id: string; title: string; deadline: string; status: string }[] }>('/api/projects?mine=true')
+  const projects = useFetch<{ items: { id: string; title: string; deadline: string; status: string; deadlines: DeadlineItem[] }[] }>('/api/projects?mine=true')
   const reports = useFetch<{ projects: ProjectReports[] }>(user && user.role !== 'ADMIN' ? '/api/reports' : null)
 
   const openEvent = (e: CalEvent) => { setSelectedEvent(e); setDialogOpen(true) }
@@ -351,6 +352,10 @@ export function CalendarView() {
       key: p.id, kind: 'deadline' as const, title: p.title, date: new Date(p.deadline), done: p.status === 'COMPLETED',
       detail: 'Project deadline', open: () => navigate('project-detail', { id: p.id }),
     })),
+    ...(projects.data?.items ?? []).flatMap((p) => p.deadlines.map((d) => ({
+      key: d.id, kind: 'deadline' as const, title: d.title, date: new Date(d.dueAt), done: !!d.doneAt || p.status === 'COMPLETED',
+      detail: `Deadline for ${p.title}`, open: () => navigate('project-detail', { id: p.id, tab: 'deadlines' }),
+    }))),
     // The report that is due next, for each project.
     ...(reports.data?.projects ?? []).flatMap((p) => {
       const state = p.students[0]?.state

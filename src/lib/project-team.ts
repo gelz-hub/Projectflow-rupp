@@ -7,6 +7,8 @@ import { teamSetupProblem, type Member, type TeamSetup } from '@/lib/scoring'
 /** Neon is a network hop away, so allow more than Prisma's 5 second default. */
 export const TX_OPTIONS = { maxWait: 10_000, timeout: 20_000 }
 
+const MAX_TEAMMATES = 10
+
 export type ResolvedTeam = { students: Member[]; teamType: TeamSetup['teamType']; scoringMode: TeamSetup['scoringMode'] }
 
 /** Checks a team choice against the database. Returns the team, or an error message. */
@@ -43,6 +45,15 @@ export async function replaceTeam(tx: Prisma.TransactionClient, projectId: strin
   await tx.projectMember.deleteMany({ where: { projectId, studentId: { notIn: ids } } })
   await tx.projectMember.createMany({ data: ids.map((studentId) => ({ projectId, studentId })), skipDuplicates: true })
   return tx.project.update({ where: { id: projectId }, data: teamColumns(team) })
+}
+
+/** Checks the teammates a student suggests. Returns their ids, or an error message. */
+export async function checkTeammates(value: unknown, studentId: string): Promise<string[] | { error: string }> {
+  if (!Array.isArray(value) || value.some((id) => typeof id !== 'string')) return { error: 'Choose the teammates from the list' }
+  const ids = [...new Set(value as string[])].filter((id) => id !== studentId)
+  if (ids.length > MAX_TEAMMATES) return { error: `Suggest at most ${MAX_TEAMMATES} teammates` }
+  const found = await db.user.count({ where: { id: { in: ids }, role: 'STUDENT' } })
+  return found === ids.length ? ids : { error: 'Every teammate must be a student with an account' }
 }
 
 export async function getMembers(projectId: string): Promise<Member[]> {

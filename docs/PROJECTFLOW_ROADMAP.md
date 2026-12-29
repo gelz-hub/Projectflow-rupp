@@ -44,7 +44,6 @@ ProjectFlow supports exactly **three** login-capable roles: Student, Supervisor,
 | Module | Status | What's missing |
 |---|---|---|
 | Project Detail → Discussion tab | 🟡 Honest placeholder | No `Comment`-on-`Project` schema/endpoint exists; shows an empty state rather than fake data by design |
-| Project Detail → Files tab | 🟡 Honest placeholder | No per-project file-storage schema/endpoint exists; same honest-empty-state treatment |
 | Server-side RBAC coverage | 🟡 Partial | Applied to every route this pass's features touched (users, contents, submissions, proposals, supervisor assignment); older routes like `PUT /api/users/[id]/profile` still have no ownership/role check — pre-existing, not yet swept |
 
 ## Remaining Modules (Not Started)

@@ -7,6 +7,7 @@ import { useFetch } from '@/hooks/use-fetch'
 import { useMessagePerson } from '@/hooks/use-message-person'
 import { BlockTable, BlockTabs, Empty, Field, Loading, PageBody, PageHeader, Panel, Person, Steps, dateParts, type StepState } from '@/components/blocks'
 import { AttachmentField, AttachmentRow, splitAttachment, type UploadedFile } from '@/components/attachment'
+import { PeoplePicker, type PickedPerson } from '@/components/people-picker'
 import { TeamSetupFields, teamPayload, type TeamDraft } from '@/components/project/team-setup-fields'
 import { ProposalReminderButton } from '@/components/proposal-reminder-button'
 import { Button } from '@/components/ui/button'
@@ -21,7 +22,7 @@ import { teamSetupProblem, type Member, type ScoringMode, type TeamSetup, type T
 /** The project this proposal belongs to, once there is one. */
 interface LinkedProject { id: string; title: string; teamType: TeamType; scoringMode: ScoringMode; members: Member[] }
 interface ProposalReview { id: string; action: string; reviewerName: string; comment: string | null; createdAt: string }
-interface ProposalData { item: Proposal; project: LinkedProject | null; reviews: ProposalReview[] }
+interface ProposalData { item: Proposal; project: LinkedProject | null; teammates: Member[]; reviews: ProposalReview[] }
 
 const longDate = (value: string) => {
   const d = dateParts(value)
@@ -68,7 +69,7 @@ function FileLink({ proposal }: { proposal: Proposal }) {
 
 /* ---------- Student: write and send ---------- */
 
-function DraftEditor({ proposal, untouched, reload }: { proposal: Proposal; untouched: boolean; reload: () => void }) {
+function DraftEditor({ proposal, teammates, teammatesChanged, untouched, reload }: { proposal: Proposal; teammates: PickedPerson[]; teammatesChanged: boolean; untouched: boolean; reload: () => void }) {
   const again = proposal.stage === 'CHANGES_REQUESTED'
   const { messagePerson, opening } = useMessagePerson()
   const [title, setTitle] = React.useState(proposal.title)
@@ -77,9 +78,9 @@ function DraftEditor({ proposal, untouched, reload }: { proposal: Proposal; unto
   const saved = splitAttachment(proposal.fileUrl, proposal.fileName)
   const [link, setLink] = React.useState(saved.link)
 
-  const edited = title !== proposal.title || abstract !== proposal.abstract || (!saved.file && (parseLink(link) ?? link.trim()) !== saved.link)
+  const edited = teammatesChanged || title !== proposal.title || abstract !== proposal.abstract || (!saved.file && (parseLink(link) ?? link.trim()) !== saved.link)
   const same = untouched && !edited
-  const words = { title, abstract, ...(!saved.file && { fileUrl: link }) }
+  const words = { title, abstract, teammateIds: teammates.map((t) => t.id), ...(!saved.file && { fileUrl: link }) }
 
   async function ask() {
     setBusy('save')
@@ -144,10 +145,10 @@ function DraftEditor({ proposal, untouched, reload }: { proposal: Proposal; unto
 
 /* ---------- Supervisor: decide ---------- */
 
-function DecisionPanel({ proposal, project, reload }: { proposal: Proposal; project: LinkedProject | null; reload: () => void }) {
+function DecisionPanel({ proposal, project, teammates, reload }: { proposal: Proposal; project: LinkedProject | null; teammates: Member[]; reload: () => void }) {
   const owner = { id: proposal.studentId, name: proposal.studentName, avatar: proposal.studentAvatar }
   const [choice, setChoice] = React.useState<'APPROVE' | 'CHANGES' | 'REJECT'>('APPROVE')
-  const [team, setTeam] = React.useState<TeamDraft>({ teamType: null, scoringMode: null, members: [owner] })
+  const [team, setTeam] = React.useState<TeamDraft>({ teamType: null, scoringMode: null, members: [owner, ...teammates] })
   const [deadline, setDeadline] = React.useState('')
   const [changesDue, setChangesDue] = React.useState(() => dayFromNow(7))
   const [comment, setComment] = React.useState('')
@@ -224,6 +225,8 @@ export function ProposalDetailView() {
   const { messagePerson, opening } = useMessagePerson()
   const id = params.id
   const { data, loading, error, refetch } = useFetch<ProposalData>(id ? `/api/proposals/${id}` : null, [id])
+  // The student's choice until it is saved together with the text.
+  const [picked, setPicked] = React.useState<{ proposalId: string; people: PickedPerson[] } | null>(null)
 
   if (!data || data.item.id !== id) {
     return (
@@ -240,7 +243,8 @@ export function ProposalDetailView() {
     )
   }
 
-  const { item: proposal, project, reviews } = data
+  const { item: proposal, project, teammates, reviews } = data
+  const suggested = picked?.proposalId === proposal.id ? picked.people : teammates
   const mine = user?.id === proposal.studentId
   const waiting = proposal.stage === 'SUPERVISOR_REVIEW'
   const writing = mine && canEditProposal(proposal.stage)
@@ -277,6 +281,8 @@ export function ProposalDetailView() {
               <DraftEditor
                 key={proposal.id}
                 proposal={proposal}
+                teammates={suggested}
+                teammatesChanged={suggested.map((t) => t.id).sort().join() !== teammates.map((t) => t.id).sort().join()}
                 // Asking for changes is the last write until the student saves something.
                 untouched={!!request && +new Date(proposal.updatedAt) <= +new Date(request.createdAt)}
                 reload={refetch}
@@ -285,6 +291,13 @@ export function ProposalDetailView() {
               <>
                 <Panel title="The idea"><p className="text-[17px] whitespace-pre-wrap">{proposal.abstract}</p></Panel>
                 <Panel title="File"><FileLink proposal={proposal} /></Panel>
+                {teammates.length > 0 && (
+                  <Panel title="Suggested teammates">
+                    <div className="flex flex-wrap gap-x-6 gap-y-3">
+                      {teammates.map((t) => <Person key={t.id} name={t.name} avatar={t.avatar} onClick={() => navigate('student-profile', { id: t.id })} />)}
+                    </div>
+                  </Panel>
+                )}
               </>
             )}
             {reviews.some((r) => r.action === 'SUPERVISOR_REQUEST_CHANGES') && (
@@ -313,7 +326,13 @@ export function ProposalDetailView() {
             )}
           </div>
           <div className="flex min-w-0 flex-col gap-6">
-            {deciding && <DecisionPanel key={proposal.id} proposal={proposal} project={project} reload={refetch} />}
+            {deciding && <DecisionPanel key={proposal.id} proposal={proposal} project={project} teammates={teammates} reload={refetch} />}
+            {writing && (
+              <Panel title="Team or solo?">
+                <p className="text-[17px]">Your supervisor decides this when they approve the proposal. You can suggest teammates here. They are saved with your proposal.</p>
+                <PeoplePicker label="Suggest teammates (optional)" value={suggested} onChange={(people) => setPicked({ proposalId: proposal.id, people })} />
+              </Panel>
+            )}
             {!mine && (
               <Panel title="Student">
                 <Person name={proposal.studentName} avatar={proposal.studentAvatar} onClick={() => navigate('student-profile', { id: proposal.studentId })} />

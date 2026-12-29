@@ -10,7 +10,7 @@ import { isUploadedFile, linkSite, parseLink } from '@/lib/attachments'
 export interface UploadedFile { url: string; name: string | null }
 
 /** The attachment as other people see it: an uploaded file, or a link with the site it opens. */
-export function AttachmentRow({ url, name, onRemove, disabled }: UploadedFile & { onRemove?: () => void; disabled?: boolean }) {
+export function AttachmentRow({ url, name, title, detail, onRemove, disabled }: UploadedFile & { title?: string; detail?: string; onRemove?: () => void; disabled?: boolean }) {
   const uploaded = isUploadedFile(url)
   const link = uploaded ? null : parseLink(url)
   const Icon = uploaded ? FileText : Link2
@@ -18,8 +18,9 @@ export function AttachmentRow({ url, name, onRemove, disabled }: UploadedFile & 
     <div className="flex items-center gap-3 border-3 border-foreground p-4">
       <Icon aria-hidden className="size-6 shrink-0" />
       <span className="min-w-0 flex-1">
-        <span className="block text-[17px] font-bold break-words">{link ? `Link to ${linkSite(link)}` : name || 'File'}</span>
-        {link && <span className="block text-[15px]">The file can change after it was sent.</span>}
+        <span className="block text-[17px] font-bold break-words">{title ?? (link ? `Link to ${linkSite(link)}` : name || 'File')}</span>
+        {detail && <span className="block text-[15px] break-words">{detail}</span>}
+        {link && !detail && <span className="block text-[15px]">The file can change after it was sent.</span>}
       </span>
       {(uploaded || link) && <a href={link ?? url} target="_blank" rel="noreferrer" className="link shrink-0">Open</a>}
       {onRemove && <button type="button" disabled={disabled} className="link min-h-11 shrink-0" onClick={onRemove}>Remove</button>}
@@ -35,6 +36,8 @@ export function splitAttachment(url: string | null | undefined, name: string | n
 /** Paste a link, or upload a file instead. The link is saved together with the rest of the form. */
 export function AttachmentField({
   id, link, onLink, file, onFile, disabled,
+  label = 'Link to your file (optional)',
+  hint = "In Google Drive, press Share and choose “Anyone with the link”. If you don't, your supervisor can't open it.",
 }: {
   id: string
   link: string
@@ -42,6 +45,8 @@ export function AttachmentField({
   file: UploadedFile | null
   onFile: (file: UploadedFile | null) => void | Promise<void>
   disabled?: boolean
+  label?: string
+  hint?: string
 }) {
   const [uploading, setUploading] = React.useState(false)
   const fileRef = React.useRef<HTMLInputElement>(null)
@@ -72,9 +77,9 @@ export function AttachmentField({
     <div className="flex flex-col gap-3">
       <Field
         id={id}
-        label="Link to your file (optional)"
+        label={label}
         error={link.trim() && !address ? 'That is not a web link. Copy the whole link, starting with https://' : undefined}
-        hint="In Google Drive, press Share and choose “Anyone with the link”. If you don't, your supervisor can't open it."
+        hint={hint}
       >
         <Input id={id} type="url" inputMode="url" placeholder="https://drive.google.com/…" value={link} onChange={(e) => onLink(e.target.value)} aria-invalid={!!link.trim() && !address} />
       </Field>

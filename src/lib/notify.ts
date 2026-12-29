@@ -47,6 +47,26 @@ export async function notify(opts: {
   return item
 }
 
+/** Tells every student on a project about its deadlines. A failure is logged, never thrown. */
+export async function notifyMembers(projectId: string, actorId: string, message: string) {
+  try {
+    const [actor, members] = await Promise.all([
+      db.user.findUnique({ where: { id: actorId }, select: { name: true, avatar: true } }),
+      db.projectMember.findMany({ where: { projectId }, select: { studentId: true } }),
+    ])
+    await Promise.all(
+      members.map((m) =>
+        notify({
+          recipientId: m.studentId, actorId, actorName: actor?.name ?? 'Your supervisor', actorAvatar: actor?.avatar,
+          message, type: 'DEADLINE', priority: 'IMPORTANT', link: '/my-projects',
+        })
+      )
+    )
+  } catch (err) {
+    console.error('[notify] project members failed:', err)
+  }
+}
+
 type ActivityVerb = 'SUBMITTED' | 'UPLOADED' | 'APPROVED' | 'COMMENTED' | 'REJECTED' | 'SCHEDULED' | 'COMPLETED'
 
 export async function logActivity(opts: {

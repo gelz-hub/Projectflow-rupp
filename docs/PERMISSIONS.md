@@ -18,6 +18,7 @@ Dashboard, News & Updates (+ detail), Gallery, Faculties (Departments, + detail)
 - View the personalized Dashboard (weather, quote, activity feed, upcoming events, project progress).
 - Browse and read News, Gallery, Department directory, Student/Faculty directory.
 - View any project's detail page. Students cannot create or edit projects (server-enforced): their project is created when the supervisor approves their proposal.
+- On their own projects (server-enforced): read the deadlines, add files and remove the files they added.
 - See their own published score on their project's Score tab, never a draft or a teammate's score (server-enforced).
 - View Analytics (global, not filtered to "my own" data — the Analytics endpoint returns platform-wide aggregates for every role).
 - View and interact with the Calendar (create/edit/delete PERSONAL events; view GLOBAL and, if applicable, FACULTY events).
@@ -50,6 +51,7 @@ Dashboard, News & Updates (+ detail), Gallery, Faculties, Students (+ profile), 
 - **My Students**: view the roster of students whose `User.supervisorId` points to them; view each student's linked projects; send messages/schedule reviews from that roster.
 - **Proposals**: view/act on any proposal at the `SUPERVISOR_REVIEW` stage where they are the assigned supervisor (server-enforced — `SUPERVISOR_APPROVE`/`SUPERVISOR_REJECT` require the caller's verified id to match `Proposal.supervisorId`). The decision is final; no admin step follows.
 - Create a project, and edit or archive the projects they supervise (server-enforced).
+- **Deadlines and files** (server-enforced, only for projects they supervise): add, change, remove and tick off deadlines; add files and remove any file. Admins can read both.
 - **Team and scoring** (server-enforced, only for projects they supervise): choose solo or team, the students, and one shared score or a score for each student; save a draft score, publish it, and publish changes. No other role can do this.
 
 ### Restricted actions

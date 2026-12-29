@@ -17,7 +17,7 @@ datasource db {
 
 ## 2. Schema Design Philosophy
 
-**Most references are not `@relation` fields.** The exceptions are `ProposalReview`, `ProjectMember`, `ProjectScore` and `ScoreEntry`, which use real foreign keys. Every other cross-model reference (`departmentId`, `supervisorId`, `authorId`, `contentId`, `conversationId`, `projectId`, etc.) is a plain, unconstrained `String`/`String?` column — not a Prisma relation, and not a database-level foreign key. This is a deliberate simplicity tradeoff for a project at this scale, not an oversight to "fix" reflexively:
+**Most references are not `@relation` fields.** The exceptions are `ProposalReview`, `ProposalTeammate`, `ProjectMember`, `ProjectDeadline`, `ProjectFile`, `ProjectScore` and `ScoreEntry`, which use real foreign keys. Every other cross-model reference (`departmentId`, `supervisorId`, `authorId`, `contentId`, `conversationId`, `projectId`, etc.) is a plain, unconstrained `String`/`String?` column — not a Prisma relation, and not a database-level foreign key. This is a deliberate simplicity tradeoff for a project at this scale, not an oversight to "fix" reflexively:
 
 - Referential integrity (does this `supervisorId` actually point to a real user?) is enforced, where it's enforced at all, **in the API layer** by an explicit `findUnique` existence check before use — not by the database. See `API_GUIDE.md` for exactly which routes do this and which don't.
 - One-to-many-shaped data that doesn't need relational querying is stored as a **JSON string in a single column** rather than a child table: `teamMembers`, `tags` (Project), `participants`, `agenda`, `attachments`, `actionItems` (Meeting), `participants` (Conversation), `skills`, `languages` (User), `gallery`, `tags` (Content). These are always read through the shared `parseJson<T>(value, fallback)` helper (`src/lib/utils.ts`) to safely handle malformed/empty data — never a bare `JSON.parse()`.
@@ -43,6 +43,11 @@ erDiagram
 
     Project ||--o{ ProjectMember : "has (by projectId, ENFORCED, cascade delete)"
     User ||--o{ ProjectMember : "works on (by studentId, ENFORCED, cascade delete)"
+    Project ||--o{ ProjectDeadline : "has (by projectId, ENFORCED, cascade delete)"
+    Project ||--o{ ProjectFile : "has (by projectId, ENFORCED, cascade delete)"
+    User ||--o{ ProjectFile : "adds (by addedById, ENFORCED, set null)"
+    Proposal ||--o{ ProposalTeammate : "suggests (by proposalId, ENFORCED, cascade delete)"
+    User ||--o{ ProposalTeammate : "is suggested in (by studentId, ENFORCED, cascade delete)"
     Project ||--o| ProjectScore : "is scored by (by projectId, ENFORCED, unique, cascade delete)"
     User ||--o{ ProjectScore : "gives (by scoredById, ENFORCED, set null)"
     ProjectScore ||--o{ ScoreEntry : "consists of (by scoreId, ENFORCED, cascade delete)"

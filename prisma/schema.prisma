@@ -32,6 +32,8 @@ model User {
   projectMemberships ProjectMember[]
   scoreEntries       ScoreEntry[]
   scoresGiven        ProjectScore[]
+  suggestedFor       ProposalTeammate[]
+  projectFiles       ProjectFile[]
   telegramAccount    TelegramAccount?
   telegramCode       TelegramCode?
 
@@ -117,8 +119,10 @@ model Project {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  members ProjectMember[]
-  score   ProjectScore?
+  members   ProjectMember[]
+  score     ProjectScore?
+  deadlines ProjectDeadline[]
+  files     ProjectFile[]
 
   @@index([supervisorId])
   @@index([departmentId])
@@ -139,6 +143,38 @@ model ProjectMember {
 
   @@unique([projectId, studentId])
   @@index([studentId])
+}
+
+/// A step on the way to Project.deadline, such as "Prototype". Set by the supervisor.
+model ProjectDeadline {
+  id        String    @id @default(cuid())
+  projectId String
+  title     String
+  /// Midnight UTC of its day, like report dates.
+  dueAt     DateTime
+  /// When the supervisor marked it as done.
+  doneAt    DateTime?
+  createdAt DateTime  @default(now())
+  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+/// A file or a link that everybody on the project can see. Files sent with a
+/// proposal or a report stay there and are only shown next to these.
+model ProjectFile {
+  id          String   @id @default(cuid())
+  projectId   String
+  name        String
+  url         String
+  addedById   String?
+  addedByName String
+  createdAt   DateTime @default(now())
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  addedBy     User?    @relation(fields: [addedById], references: [id], onDelete: SetNull)
+
+  @@index([projectId])
+  @@index([addedById])
 }
 
 /// One score sheet per project. Students and admins see it once publishedAt is set.
@@ -391,11 +427,24 @@ model Proposal {
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
   reviews         ProposalReview[]
+  teammates       ProposalTeammate[]
 
   @@index([studentId])
   @@index([supervisorId])
   @@index([adminReviewerId])
   @@index([stage])
+}
+
+/// Somebody the student would like to work with. Only a suggestion: the
+/// supervisor chooses the team when they approve the proposal.
+model ProposalTeammate {
+  proposalId String
+  studentId  String
+  proposal   Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  student    User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@id([proposalId, studentId])
+  @@index([studentId])
 }
 
 model ProposalReview {

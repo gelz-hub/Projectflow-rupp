@@ -3,7 +3,7 @@ import { db } from '@/lib/db'
 import { requireRole, isServerIdentity, getServerIdentity } from '@/lib/auth-server'
 import { checkAttachment } from '@/lib/attachments'
 import { notify } from '@/lib/notify'
-import { replaceTeam, resolveTeam, teamColumns, TX_OPTIONS, type ResolvedTeam } from '@/lib/project-team'
+import { checkTeammates, replaceTeam, resolveTeam, teamColumns, TX_OPTIONS, type ResolvedTeam } from '@/lib/project-team'
 import { defaultCover } from '@/lib/project-cover'
 import type { TeamSetup } from '@/lib/scoring'
 import { PROPOSAL_TRANSITIONS, canEditProposal, normalizeStage, storedStagesFor, type ProposalAction } from '@/lib/proposal-workflow'
@@ -49,8 +49,16 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const supervisor = item.supervisorId
     ? await db.user.findUnique({ where: { id: item.supervisorId }, select: { name: true } })
     : null
-  const project = await findLinkedProject(item)
+  const [project, teammates] = await Promise.all([
+    findLinkedProject(item),
+    db.user.findMany({
+      where: { role: 'STUDENT', suggestedFor: { some: { proposalId: id } } },
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true, avatar: true },
+    }),
+  ])
   return NextResponse.json({
+    teammates,
     project: project && { ...project, members: project.members.map((m) => m.student) },
     item: { ...item, stage: normalizeStage(item.stage), supervisorName: supervisor?.name ?? null },
     reviews,
@@ -72,13 +80,15 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   }
 
   const body = await req.json().catch(() => ({}))
-  const { title, abstract, supervisorId, departmentId, fileUrl, fileName } = body as {
+  const { title, abstract, supervisorId, departmentId, fileUrl, fileName, teammateIds } = body as {
     title?: string
     abstract?: string
     supervisorId?: string
     departmentId?: string
     fileUrl?: string
     fileName?: string
+    /** Students the author would like to work with. Replaces the earlier list. */
+    teammateIds?: string[]
   }
 
   // Asking for changes is part of one supervisor's review, so it stays with them.
@@ -101,6 +111,14 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       if (sup?.role !== 'SUPERVISOR') return NextResponse.json({ error: 'supervisor not found' }, { status: 400 })
     }
     data.supervisorId = supervisorId || null
+  }
+
+  if (teammateIds !== undefined) {
+    const ids = await checkTeammates(teammateIds, identity.userId)
+    if ('error' in ids) return NextResponse.json({ error: ids.error }, { status: 400 })
+    // Prisma does not touch updatedAt when only another table changes.
+    data.updatedAt = new Date()
+    data.teammates = { deleteMany: {}, create: ids.map((studentId) => ({ studentId })) }
   }
 
   const item = await db.proposal.update({ where: { id }, data })

@@ -11,8 +11,8 @@ interface UserItem extends PickedPerson { role: string }
 
 const ROLE_WORD: Record<string, string> = { STUDENT: 'Student', SUPERVISOR: 'Supervisor', ADMIN: 'Admin' }
 
-/** Choose the other people in a meeting. The person who plans it always joins. */
-export function PeoplePicker({ value, onChange }: { value: PickedPerson[]; onChange: (next: PickedPerson[]) => void }) {
+/** Choose other people, for a meeting or a team. You are never in the list yourself. */
+export function PeoplePicker({ value, onChange, label = 'Who joins?' }: { value: PickedPerson[]; onChange: (next: PickedPerson[]) => void; label?: string }) {
   const { user } = useAppStore()
   const [search, setSearch] = React.useState('')
   const [query, setQuery] = React.useState('')
@@ -38,7 +38,7 @@ export function PeoplePicker({ value, onChange }: { value: PickedPerson[]; onCha
 
   return (
     <fieldset className="flex min-w-0 flex-col gap-3">
-      <legend className="mb-2 text-[17px] font-bold">Who joins?</legend>
+      <legend className="mb-2 text-[17px] font-bold">{label}</legend>
       {value.length > 0 && (
         <ul className="flex flex-wrap gap-2">
           {value.map((p) => (

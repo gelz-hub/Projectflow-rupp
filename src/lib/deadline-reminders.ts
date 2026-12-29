@@ -50,7 +50,7 @@ export async function createDueReminders({ userId, role }: ServerIdentity, now =
   const days = student ? STUDENT_DAYS : SUPERVISOR_DAYS
   const soon = new Date(now.getTime() + 9 * DAY_MS)
 
-  const [projects, proposals, events, reporting, undecided] = await Promise.all([
+  const [projects, steps, proposals, events, reporting, undecided] = await Promise.all([
     db.project.findMany({
       where: {
         archived: false,
@@ -59,6 +59,14 @@ export async function createDueReminders({ userId, role }: ServerIdentity, now =
         ...(student ? { members: { some: { studentId: userId } } } : { supervisorId: userId }),
       },
       select: { id: true, title: true, deadline: true },
+    }),
+    db.projectDeadline.findMany({
+      where: {
+        doneAt: null,
+        dueAt: { lte: soon },
+        project: { archived: false, status: { not: 'COMPLETED' }, ...(student ? { members: { some: { studentId: userId } } } : { supervisorId: userId }) },
+      },
+      select: { id: true, title: true, dueAt: true, project: { select: { title: true } } },
     }),
     db.proposal.findMany({
       where: { stage: 'CHANGES_REQUESTED', changesDueAt: { lte: soon }, ...(student ? { studentId: userId } : { supervisorId: userId }) },
@@ -86,6 +94,7 @@ export async function createDueReminders({ userId, role }: ServerIdentity, now =
 
   const sources: DeadlineSource[] = [
     ...projects.map((p) => ({ key: `project:${p.id}`, title: `The project "${p.title}"`, due: p.deadline, link: student ? '/my-projects' : '/projects', days, late: true })),
+    ...steps.map((d) => ({ key: `step:${d.id}`, title: `"${d.title}" for the project "${d.project.title}"`, due: d.dueAt, link: student ? '/my-projects' : '/projects', days, late: true })),
     ...proposals.map((p) => ({
       key: `changes:${p.id}`,
       title: student ? `Your changes to the proposal "${p.title}"` : `The changes to the proposal "${p.title}"`,

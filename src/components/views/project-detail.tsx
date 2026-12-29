@@ -6,6 +6,8 @@ import { useAppStore } from '@/lib/store'
 import { useFetch } from '@/hooks/use-fetch'
 import { useMessagePerson } from '@/hooks/use-message-person'
 import { BlockTabs, DateRow, Empty, Loading, PageBody, PageHeader, Panel, Person, Status } from '@/components/blocks'
+import { ProjectDeadlines } from '@/components/project/deadlines'
+import { ProjectFiles } from '@/components/project/files'
 import { ProjectScore } from '@/components/project/project-score'
 import { TeamDialog } from '@/components/project/team-dialog'
 import { ReportList, scheduleLabel } from '@/components/reports/report-parts'
@@ -133,13 +135,14 @@ function ManagePanel({ project, canDelete, reload }: { project: Project; canDele
 
 /* ---------- Screen ---------- */
 
-type Tab = 'overview' | 'reports' | 'score'
+const TABS = ['overview', 'deadlines', 'reports', 'files', 'score'] as const
+type Tab = (typeof TABS)[number]
 
 export function ProjectScreen({ id, initialTab }: { id: string; initialTab?: string }) {
   const { navigate, user } = useAppStore()
   const { messagePerson, opening } = useMessagePerson()
   const { data, loading, error, refetch } = useFetch<ProjectData>(`/api/projects/${id}`, [id])
-  const [tab, setTab] = React.useState<Tab>(initialTab === 'score' || initialTab === 'reports' ? initialTab : 'overview')
+  const [tab, setTab] = React.useState<Tab>(TABS.find((t) => t === initialTab) ?? 'overview')
   const [teamOpen, setTeamOpen] = React.useState(false)
 
   if (!data || data.item.id !== id) {
@@ -186,11 +189,15 @@ export function ProjectScreen({ id, initialTab }: { id: string; initialTab?: str
             onChange={setTab}
             options={[
               { value: 'overview', label: 'Overview' },
+              { value: 'deadlines', label: 'Deadlines' },
               { value: 'reports', label: 'Reports' },
+              { value: 'files', label: 'Files' },
               { value: 'score', label: isSupervisor ? 'Give score' : 'Score' },
             ]}
           />
         )}
+        {shownTab === 'deadlines' && <ProjectDeadlines project={project} manage={isSupervisor} />}
+        {shownTab === 'files' && <ProjectFiles projectId={project.id} />}
         {shownTab === 'reports' && <Reports project={project} isMember={isMember} isSupervisor={isSupervisor} />}
         {shownTab === 'score' && (
           <ProjectScore key={`${project.teamType}-${project.scoringMode}-${members.map((m) => m.id).join()}`} projectId={project.id} onEditTeam={() => setTeamOpen(true)} />
@@ -199,9 +206,10 @@ export function ProjectScreen({ id, initialTab }: { id: string; initialTab?: str
           <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <div className="flex min-w-0 flex-col gap-6">
               <SmartImage src={project.coverImage} alt="" className="h-[220px] w-full border-6 border-foreground md:h-[340px]" />
+              {inside && <ProjectDeadlines project={project} action={isSupervisor && <button className="link min-h-11" onClick={() => setTab('deadlines')}>Change deadlines</button>} />}
               <Panel title="About"><p className="text-[17px] whitespace-pre-wrap">{project.description}</p></Panel>
               <Panel title="Progress">
-                <DateRow date={project.deadline} title="Project deadline" detail={project.status === 'COMPLETED' ? 'Finished' : dueLabel(project.deadline)} />
+                {!inside && <DateRow date={project.deadline} title="Project deadline" detail={project.status === 'COMPLETED' ? 'Finished' : dueLabel(project.deadline)} />}
                 <div className="flex items-center gap-4">
                   <Progress value={project.progress} aria-label="Project progress" />
                   <span className="shrink-0 text-[17px] font-bold">{project.progress}% done</span>

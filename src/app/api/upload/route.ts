@@ -1,9 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { writeFile, mkdir } from 'fs/promises'
-import { existsSync } from 'fs'
-import path from 'path'
-import { randomUUID } from 'crypto'
 import { requireRole, isServerIdentity } from '@/lib/auth-server'
+import { saveFile } from '@/lib/file-storage'
 import { rateLimit } from '@/lib/rate-limit'
 
 /* ------------------------------------------------------------------ */
@@ -21,8 +18,6 @@ import { rateLimit } from '@/lib/rate-limit'
 /* ------------------------------------------------------------------ */
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024 // 50 MB — matches client-side check
-const UPLOAD_DIR = path.join(process.cwd(), 'public', 'uploads')
-const PUBLIC_URL_PREFIX = '/uploads'
 
 const ALLOWED_EXTENSIONS = new Set([
   'jpg', 'jpeg', 'png', 'webp', 'gif',
@@ -113,26 +108,14 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // ----- Ensure upload directory exists -----
-    if (!existsSync(UPLOAD_DIR)) {
-      await mkdir(UPLOAD_DIR, { recursive: true })
-    }
-
-    // ----- Generate unique filename (UUID + original extension) -----
-    const uniqueName = `${randomUUID()}.${ext}`
-    const filePath = path.join(UPLOAD_DIR, uniqueName)
-
-    // ----- Write file to disk -----
-    const bytes = await file.arrayBuffer()
-    const buffer = Buffer.from(bytes)
-    await writeFile(filePath, buffer)
+    const { url, storedName } = await saveFile(file, ext)
 
     // ----- Build metadata response -----
     const isImage = IMAGE_EXTENSIONS.has(ext)
     const metadata = {
-      url: `${PUBLIC_URL_PREFIX}/${uniqueName}`,
+      url,
       originalName: file.name,
-      fileName: uniqueName,
+      fileName: storedName,
       size: file.size,
       sizeLabel: formatFileSize(file.size),
       mimeType: file.type || 'application/octet-stream',

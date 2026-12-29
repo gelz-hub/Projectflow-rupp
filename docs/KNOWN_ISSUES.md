@@ -25,7 +25,7 @@
 
 ## Feature Completeness
 
-11. **Project Detail's Discussion and Files tabs are honest placeholders**, not working features. There is no `Comment`-on-`Project` schema/endpoint and no per-project file-storage schema/endpoint. They deliberately show a "coming in a future update" empty state rather than fake data or a non-functional-looking upload control — this was a deliberate fix (removing misleading mock data), not an oversight, but it does mean the feature genuinely isn't there yet.
+11. **A project has no discussion.** There is no `Comment`-on-`Project` schema or endpoint. Uploaded files, also those in the Files tab, are saved on the local disk (`src/lib/file-storage.ts`), which does not work on Vercel.
 14. **No real password-reset flow exists.** `POST /api/auth/forgot-password` is a working endpoint but an honest placeholder — it always returns a generic success message without sending anything, since no email/SMTP backend exists. Self-service password *change* (for a user who knows their current password) is fully working via the Settings page and `PUT /api/users/[id]/profile`. A genuinely forgotten password can currently only be fixed by a direct database update.
 
 ~~12. No dedicated Settings page existed.~~ **Fixed** in the `finish-remaining-features` pass — a `settings` view now exists (`ViewId` union, all three `ROLE_VIEWS`, `src/components/views/settings.tsx`), reachable from the account dropdown for all three login-capable roles, covering appearance, notification preferences, a profile-editor link, and password change.

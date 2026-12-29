@@ -11,10 +11,11 @@ import { ProposalReminderButton } from '@/components/proposal-reminder-button'
 import { AdminView } from '@/components/views/admin'
 import { daysUntil, dueLabel, shortWhen, timeRange } from '@/lib/dates'
 import { LATE_DECISION_DAYS, sortWaitingFirst, waitingDays } from '@/lib/proposal-workflow'
+import type { DeadlineItem } from '@/lib/project-deadlines'
 import type { ProjectReports } from '@/lib/reports'
 import { parseJson } from '@/lib/utils'
 
-interface ProjectItem { id: string; title: string; status: string; deadline: string; supervisorName: string; teamType: string }
+interface ProjectItem { id: string; title: string; status: string; deadline: string; supervisorName: string; teamType: string; deadlines: DeadlineItem[] }
 interface ProposalItem {
   id: string; title: string; stage: string; studentName: string; studentAvatar: string | null
   supervisorId: string | null; supervisorName: string | null; submittedAt: string | null; changesDueAt: string | null; createdAt: string; updatedAt: string; reminderAt: string
@@ -28,7 +29,7 @@ const DEADLINE_TYPES = ['PROJECT_DEADLINE', 'SUBMISSION_DEADLINE', 'DEFENSE']
 const today = () => format(new Date(), 'EEEE d MMMM yyyy')
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
-interface Deadline { key: string; title: string; date: string; kind: string; open: () => void }
+interface Deadline { key: string; title: string; date: string; kind: string; action?: string; open: () => void }
 
 /** Unfinished project and calendar deadlines: late ones first, then the nearest. */
 function useDeadlines(proposals: ProposalItem[] = [], reports: ProjectReports[] = []) {
@@ -47,6 +48,12 @@ function useDeadlines(proposals: ProposalItem[] = [], reports: ProjectReports[] 
     ...(projects.data?.items ?? [])
       .filter((p) => p.status !== 'COMPLETED')
       .map((p) => ({ key: p.id, title: p.title, date: p.deadline, kind: 'Project deadline', open: () => navigate('project-detail', { id: p.id }) })),
+    ...(projects.data?.items ?? []).filter((p) => p.status !== 'COMPLETED').flatMap((p) =>
+      p.deadlines.filter((d) => !d.doneAt).map((d) => ({
+        key: d.id, title: d.title, date: d.dueAt, kind: `Deadline for ${p.title}`, action: 'Open project',
+        open: () => navigate('project-detail', { id: p.id, tab: 'deadlines' }),
+      }))
+    ),
     ...reports.flatMap((p) => {
       const state = p.students[0]?.state
       if (state?.kind !== 'open' || !state.dueAt) return []
@@ -127,7 +134,7 @@ function NextDeadline({ item }: { item: Deadline }) {
         <h2 className="display-m break-words">{item.title}</h2>
         <p className="body-l">{item.kind}</p>
         <div className="flex flex-wrap gap-3">
-          <Button onClick={item.open}>{item.kind === 'Project deadline' ? 'Open project' : item.kind === 'Proposal changes' ? 'Make changes' : item.kind === 'Progress report' ? 'Write report' : 'Open calendar'}</Button>
+          <Button onClick={item.open}>{item.action ? item.action : item.kind === 'Project deadline' ? 'Open project' : item.kind === 'Proposal changes' ? 'Make changes' : item.kind === 'Progress report' ? 'Write report' : 'Open calendar'}</Button>
           <Button variant="outline" onClick={() => navigate('calendar')}>See all deadlines</Button>
         </div>
       </div>

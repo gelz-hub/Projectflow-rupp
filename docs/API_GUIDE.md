@@ -357,6 +357,22 @@ Most routes return `{ item: {...} }` (single) or `{ items: [...] }` (collection)
 - **Response**: `200 { ok: true, published }`. Publishing notifies every member.
 - **Errors**: `401`; `403` not this project's supervisor; `400` points missing or out of range, or no students; `404`; `409` saving a draft over a published score.
 
+### `GET /api/projects/[id]/deadlines`
+- **Purpose**: the project's deadlines, nearest first. For its students, its supervisor and admins (403 otherwise). The final deadline is `Project.deadline` and is not in this list.
+- **Response**: `200 { items: { id, title, dueAt, doneAt }[] }`. `GET /api/projects?mine=true` includes the same list for each project.
+
+### `POST /api/projects/[id]/deadlines`, `PATCH` and `DELETE /api/projects/[id]/deadlines/[deadlineId]` — server-enforced (the project's supervisor only)
+- **Request**: `{ title, due }` to add, any of `{ title, due, done }` to change. `due` is `YYYY-MM-DD`, today or later. Adding or moving a deadline notifies the students.
+- **Errors**: `401`; `403` not this project's supervisor; `400` invalid title or day; `404`; `409` the project is finished, or has 50 deadlines.
+
+### `GET /api/projects/[id]/files`
+- **Purpose**: the project's files, for its students, its supervisor and admins (403 otherwise).
+- **Response**: `200 { items, sent, canAdd }`. `items` were added to the project. `sent` are attachments of its approved proposal and its reports, and leaves out the reports of a student's teammates.
+
+### `POST /api/projects/[id]/files`, `DELETE /api/projects/[id]/files/[fileId]` — server-enforced (the project's students and supervisor)
+- **Request**: `{ name, url }`. `url` is a web link, or the address `POST /api/upload` returned.
+- **Rules**: a student removes only files they added; the supervisor removes any. Removing takes the file off the list and keeps the stored upload.
+
 ### `DELETE /api/projects/[id]`
 - **Purpose**: permanently delete a project (with a confirmation dialog in the UI). For a reversible alternative, use `PUT … { archived: true }` instead.
 - **Auth**: requires a valid session (any role).
@@ -385,12 +401,12 @@ This section covers two genuinely distinct features that happen to share a name:
 
 ### `GET /api/proposals/[id]`
 - **Purpose**: full detail + the complete, ordered `ProposalReview` timeline.
-- **Response**: `200 { item: Proposal, project, reviews: ProposalReview[] }`. `project` is the project this proposal belongs to, or `null`.
+- **Response**: `200 { item: Proposal, project, teammates, reviews: ProposalReview[] }`. `project` is the project this proposal belongs to, or `null`. `teammates` are the students the author suggests, `{id,name,avatar}[]`.
 - **Errors**: `404` not found.
 
 ### `PUT /api/proposals/[id]` — server-enforced (STUDENT, owner + DRAFT only)
 - **Purpose**: edit a draft's title/abstract/supervisor/department, or attach a file (`fileUrl`/`fileName`, set after a separate `POST /api/upload` call).
-- **Request**: any subset of `{ title, abstract, supervisorId, departmentId, fileUrl, fileName }`.
+- **Request**: any subset of `{ title, abstract, supervisorId, departmentId, fileUrl, fileName, teammateIds }`. `teammateIds` replaces the suggested teammates: at most 10 students.
 - **Response**: `200 { item: Proposal }`.
 - **Errors**: `401` no session; `403` not the owner; `400` not in `DRAFT` stage, or invalid `supervisorId`; `404` not found.
 
