@@ -64,6 +64,9 @@ The `NEXT_PUBLIC_*` values come from a Firebase project's Web App config (Fireba
 2. Start the app again. On a computer the app asks Telegram for new messages itself and runs the daily job every hour, so no public address is needed.
 3. Sign in, open Settings and press **Connect Telegram**.
 
+### Online file storage (optional on a computer)
+Uploaded files are kept in `storage/` until `BLOB_READ_WRITE_TOKEN` is set in `.env`. The token is in the Vercel project, under Settings, Environment Variables. Start the app again after adding it. It is the same store the live site uses, so test files end up there too. Files uploaded before the change stay in `storage/` and stop opening.
+
 ## 5. Generate the Prisma Client
 
 ```bash

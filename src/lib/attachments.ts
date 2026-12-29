@@ -1,13 +1,16 @@
+import { parseFileAddress } from '@/lib/uploads'
+
 /* ------------------------------------------------------------------ */
 /* A report or a proposal carries one attachment: a link to a file     */
 /* somewhere else (Google Drive, usually), or a file uploaded here.    */
 /* Both are kept in fileUrl. Used by the server and the screens.       */
 /* ------------------------------------------------------------------ */
 
-const UPLOADED_FILE = /^\/uploads\/(?:[\w-]+\/)*[\w-]+\.\w+$/
+/** Files from before /api/files existed. They are in public/uploads. */
+const OLD_UPLOAD = /^\/uploads\/(?:[\w-]+\/)*[\w-]+\.\w+$/
 const MAX_LINK = 2000
 
-export const isUploadedFile = (url: string) => UPLOADED_FILE.test(url)
+export const isUploadedFile = (url: string) => parseFileAddress(url) !== null || OLD_UPLOAD.test(url)
 
 /**
  * Turns what a person pasted into a web address, or null when it is not one.

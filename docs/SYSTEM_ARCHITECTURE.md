@@ -19,7 +19,7 @@ graph TB
 
     subgraph Data["Data"]
         SQLite[("SQLite file<br/>db/custom.db")]
-        Uploads["public/uploads/<br/>(chat attachments)"]
+        Uploads["Private Vercel Blob store<br/>or storage/ (uploaded files)"]
         Download["download/<br/>(generated .docx proposals)"]
     end
 
@@ -179,30 +179,31 @@ This exact pattern (client validation → API validation → Prisma → response
 
 ```mermaid
 sequenceDiagram
-    participant U as User (Messages view)
-    participant C as onFileSelected handler
-    participant API as POST /api/upload
-    participant FS as public/uploads/
+    participant C as Browser (uploadFile)
+    participant API as ProjectFlow
+    participant B as Private Vercel Blob store
 
-    U->>C: Selects a file
-    C->>C: Check extension against 22-item allowlist
-    C->>C: Check size <= 50MB
-    alt invalid
-        C-->>U: toast.error (type or size)
-    else valid
-        C->>API: XMLHttpRequest POST multipart/form-data<br/>(tracks upload progress client-side)
-        API->>API: Re-validate content-type, extension, size, non-zero
-        API->>API: Generate filename = randomUUID() + original extension
-        API->>FS: writeFile(uploads/<uuid>.<ext>)
-        FS-->>API: written
-        API-->>C: 200 { file: {url, originalName, fileName, size, sizeLabel, mimeType, extension, isImage} }
-        C-->>U: Preview attached, ready to send with the message
+    C->>C: Check type and size
+    C->>API: POST /api/upload/start (name, size, kind)
+    API->>API: Check the session, type, size and rate limit, choose the path
+    alt online storage is set
+        API-->>C: token for this path, type and size
+        C->>B: Send the file
+    else no online storage
+        API-->>C: direct: null
+        C->>API: POST /api/upload (the file)
+        API->>API: Save in storage/
     end
+    Note over C,B: Opening it later
+    C->>API: GET /api/files/...
+    API->>API: May this person see what it is attached to?
+    API->>B: Read the file
+    API-->>C: The file
 ```
 
-- Server-side re-validation is deliberate defense-in-depth — the client-side check alone is not trusted.
-- The server never trusts the client's original filename for storage; it always writes under a freshly generated UUID.
-- No virus/content scanning, no per-user storage quota, no auth check on who may upload.
+See `SECURITY.md` §10 for the rules.
+
+---
 
 ## 8. State Management
 
@@ -246,7 +247,7 @@ graph TB
     end
     subgraph FS["Filesystem (must be persistent)"]
         DB[("db/custom.db")]
-        UP["public/uploads/"]
+        UP["storage/"]
         DL["download/"]
     end
 
@@ -258,7 +259,7 @@ graph TB
 
 - `next.config.ts` sets `output: "standalone"` — the app is designed to be deployed as a self-contained Node/Bun process plus its copied static/public assets, not as a serverless-function-per-route deployment.
 - The SQLite database is a **single file on local disk** (`db/custom.db`, referenced via a relative `DATABASE_URL=file:../db/custom.db`). This means: no built-in replication, no separate database server, and the deployment target must provide persistent (not ephemeral) disk storage across restarts, or all data is lost. This rules out naive deployment to a purely stateless/serverless platform without an external volume or a switch to a hosted database.
-- `public/uploads/` and `download/` are also plain local-disk directories with the same persistence requirement.
+- `storage/` (without online storage) and `download/` are also plain local-disk directories with the same persistence requirement.
 - There is no containerization file (no `Dockerfile`) in the repository as inspected.
 
 ## 12. External Services
@@ -392,7 +393,7 @@ graph TD
 graph TB
     subgraph Host["Single host / VM / container"]
         Proc["Node/Bun process<br/>.next/standalone/server.js<br/>listens on :3000"]
-        Disk["Local disk<br/>db/custom.db, public/uploads/, download/"]
+        Disk["Local disk<br/>db/custom.db, storage/, download/"]
     end
     subgraph OptionalHost["Optional separate process (same or different host)"]
         Chat["chat-service (socket.io)<br/>listens on :3001"]

@@ -23,7 +23,7 @@
 | Admin Panel | ⛔ | ⛔ | ✅ | ✅ Full — user list/stats are real and live; tabs for Users / Supervisors / Proposals / Faculties / Content / System. "Add user"/"Create content" dialogs and the Supervisors/Proposals tabs are all server-enforced ADMIN-only. System tab's platform-health metrics remain illustrative/hardcoded (no real monitoring backend) |
 | Team and scoring (approval form + Project Detail → Score tab) | ✅ | ✅ | ✅ | ✅ Full — the project's supervisor chooses solo or team and gives scores; students read their own published score; admins read published scores |
 | Project Detail → Discussion tab | ✅ | ✅ | ✅ | 🔴 Honest placeholder — no schema/endpoint exists; shows "coming in a future update" empty state by design, not a bug |
-| Project Detail → Deadlines and Files tabs | ✅ | ✅ | ✅ (read only) | ✅ Full — the supervisor manages deadlines; students and the supervisor add files or links. Uploads are on the local disk for now |
+| Project Detail → Deadlines and Files tabs | ✅ | ✅ | ✅ (read only) | ✅ Full — the supervisor manages deadlines; students and the supervisor add files or links. Only people on the project can open them |
 | Self profile edit (Edit Profile dialog) | ✅ (own profile only) | ✅ (own profile only) | ✅ (own profile only) | ✅ Works, but the underlying API has no ownership check (see `PERMISSIONS.md`) |
 | Settings page | ✅ | ✅ | ✅ | ✅ Full — appearance (theme), notification preferences, password change (server-verified current-password check), a link out to the profile editor |
 | Audit Logs | ⛔ | ⛔ | ✅ | 🔴 Honest placeholder — no audit-log schema/endpoint exists; Admin Portal nav item exists, page shows "coming in a future update" rather than fabricated log rows |

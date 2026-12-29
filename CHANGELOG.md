@@ -6,11 +6,17 @@ All notable changes to ProjectFlow are recorded here, most recent first. This fi
 
 ## [Unreleased]
 
+### Added: private online storage for uploaded files (2026-12-29)
+- With `BLOB_READ_WRITE_TOKEN` set, uploads go to a private Vercel Blob store. The browser sends the file there itself, so files up to 50 MB work on Vercel, where a request to the app can be 4.5 MB at most.
+- Without the token, files are kept in `storage/` on the computer. They are no longer put in `public/uploads/`, where anybody with the address could open them.
+- Files open through `/api/files/...`, which first checks that the signed-in person may see the proposal, report, project or chat the file is attached to. Everybody who is signed in can see profile photos. Visitors see initials.
+- Fixed: files over 10 MB could not be uploaded, although the limit is 50 MB.
+- Fixed: lists of messages showed the stored data of a file or a voice message. They now show its name.
+
 ### Added: suggested teammates, project deadlines and project files (2026-12-29)
 - A student can suggest teammates in a proposal. The supervisor sees them and finds them already picked when choosing "Team", but still decides who works on the project.
 - A project has a Deadlines tab. Its supervisor adds, moves, removes and ticks off deadlines, and students are told about new and moved ones. They also appear in the overview, the dashboard, the calendar and the reminders.
 - A project has a Files tab. Its students and supervisor add links or files there. It also shows the files sent with the proposal and the reports; a student never sees a teammate's report files.
-- Saving an uploaded file now happens in one place, `src/lib/file-storage.ts`, so that online storage can replace the local disk later.
 - Needs the migration `20261229060000_teammates_deadlines_files`.
 
 ### Added: Telegram notifications (2026-12-29)

@@ -1,46 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireRole, isServerIdentity } from '@/lib/auth-server'
-import { saveFile } from '@/lib/file-storage'
+import { newFilePath, saveFile, storageMissing } from '@/lib/file-storage'
 import { rateLimit } from '@/lib/rate-limit'
+import { MAX_FILE_SIZE, ACCEPTED_FILES, checkUpload, fileMetadata, formatFileSize } from '@/lib/uploads'
 
 /* ------------------------------------------------------------------ */
-/* File upload endpoint — used by the chat composer (paperclip icon)   */
+/* POST /api/upload — multipart form with `file`, and kind=PHOTO for a */
+/* profile photo. Answers { file: FileMetadata }. The screens use it   */
+/* only without online storage: Vercel refuses requests over 4.5 MB.   */
+/* See uploadFile in src/lib/upload-file.ts.                           */
 /* ------------------------------------------------------------------ */
-/* Contract (matches src/components/views/messages.tsx):               */
-/*   POST multipart/form-data:                                         */
-/*     - file:     File (the uploaded file)                            */
-/*     - senderId: string (optional, for logging/audit)               */
-/*   Returns 200: { file: FileMetadata }                               */
-/*   where FileMetadata = {                                            */
-/*     url, originalName, fileName, size, sizeLabel,                   */
-/*     mimeType, extension, isImage                                    */
-/*   }                                                                 */
-/* ------------------------------------------------------------------ */
-
-const MAX_FILE_SIZE = 50 * 1024 * 1024 // 50 MB — matches client-side check
-
-const ALLOWED_EXTENSIONS = new Set([
-  'jpg', 'jpeg', 'png', 'webp', 'gif',
-  'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx',
-  'zip', 'txt', 'csv', 'json',
-])
-const IMAGE_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif'])
-
-function getFileExt(name: string): string {
-  return name.split('.').pop()?.toLowerCase() || ''
-}
-
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
 
 export async function POST(req: NextRequest) {
   const identity = requireRole(req, ['STUDENT', 'SUPERVISOR', 'ADMIN'])
   if (!isServerIdentity(identity)) return identity
+  if (storageMissing()) return NextResponse.json({ error: 'File storage is not connected yet. Add a link instead.' }, { status: 503 })
 
-  // Cap disk-fill abuse: 20 uploads per user per minute.
+  // Cap storage-fill abuse: 20 uploads per user per minute.
   const limit = rateLimit(`upload:${identity.userId}`, 20, 60_000)
   if (!limit.ok) {
     return NextResponse.json(
@@ -49,87 +25,20 @@ export async function POST(req: NextRequest) {
     )
   }
 
+  const form = await req.formData().catch(() => null)
+  const file = form?.get('file')
+  if (!(file instanceof File)) return NextResponse.json({ error: 'No file was sent' }, { status: 400 })
+  const kind = form?.get('kind') === 'PHOTO' ? 'PHOTO' : 'FILE'
+  const checked = checkUpload(file.name, file.size, kind)
+  if ('error' in checked) return NextResponse.json({ error: checked.error }, { status: 400 })
+
   try {
-    const contentType = req.headers.get('content-type') || ''
-    if (!contentType.includes('multipart/form-data') && !contentType.includes('application/x-www-form-urlencoded')) {
-      return NextResponse.json(
-        { error: 'Expected multipart/form-data request.' },
-        { status: 400 }
-      )
-    }
-
-    let formData: FormData
-    try {
-      formData = await req.formData()
-    } catch {
-      return NextResponse.json(
-        { error: 'No file provided. Attach a file to the "file" field.' },
-        { status: 400 }
-      )
-    }
-    const file = formData.get('file')
-    // senderId is optional — kept for future audit/logging
-    // const senderId = formData.get('senderId')
-
-    if (!file || !(file instanceof File)) {
-      return NextResponse.json(
-        { error: 'No file provided. Attach a file to the "file" field.' },
-        { status: 400 }
-      )
-    }
-
-    // ----- Validate extension -----
-    const ext = getFileExt(file.name)
-    if (!ALLOWED_EXTENSIONS.has(ext)) {
-      return NextResponse.json(
-        {
-          error: `File type .${ext} not allowed.`,
-          description: 'Supported: JPG, PNG, WEBP, GIF, PDF, DOC, DOCX, XLSX, PPTX, ZIP, TXT, CSV, JSON',
-        },
-        { status: 400 }
-      )
-    }
-
-    // ----- Validate size -----
-    if (file.size > MAX_FILE_SIZE) {
-      return NextResponse.json(
-        {
-          error: 'File too large',
-          description: `Maximum size is ${formatFileSize(MAX_FILE_SIZE)}. Your file is ${formatFileSize(file.size)}.`,
-        },
-        { status: 413 }
-      )
-    }
-
-    if (file.size === 0) {
-      return NextResponse.json(
-        { error: 'File is empty.' },
-        { status: 400 }
-      )
-    }
-
-    const { url, storedName } = await saveFile(file, ext)
-
-    // ----- Build metadata response -----
-    const isImage = IMAGE_EXTENSIONS.has(ext)
-    const metadata = {
-      url,
-      originalName: file.name,
-      fileName: storedName,
-      size: file.size,
-      sizeLabel: formatFileSize(file.size),
-      mimeType: file.type || 'application/octet-stream',
-      extension: ext,
-      isImage,
-    }
-
-    return NextResponse.json({ file: metadata })
+    const path = newFilePath(identity.userId, checked.extension, kind)
+    await saveFile(path, file)
+    return NextResponse.json({ file: fileMetadata(path, file.name, file.size) })
   } catch (err) {
     console.error('[upload] error:', err)
-    return NextResponse.json(
-      { error: 'Upload failed', description: err instanceof Error ? err.message : 'Unknown error' },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: 'The file could not be saved. Try again in a moment.' }, { status: 500 })
   }
 }
 
@@ -139,6 +48,6 @@ export async function GET() {
     endpoint: '/api/upload',
     method: 'POST',
     maxSize: formatFileSize(MAX_FILE_SIZE),
-    allowedExtensions: Array.from(ALLOWED_EXTENSIONS),
+    allowedExtensions: ACCEPTED_FILES.replaceAll('.', '').split(','),
   })
 }

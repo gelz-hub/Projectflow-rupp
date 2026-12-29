@@ -28,6 +28,8 @@ Reasoning: building a custom login endpoint that hashes and checks a password ag
 
 ## Why Local Disk Storage (not Firebase Storage)
 
+> **Changed 2026-12-29**: uploaded files go to a private Vercel Blob store when `BLOB_READ_WRITE_TOKEN` is set, because Vercel keeps no local files. The text below is the original decision.
+
 The original documentation request assumed Firebase Storage; the actual implementation stores uploaded chat attachments as plain files under `public/uploads/` (`POST /api/upload`, see `SYSTEM_ARCHITECTURE.md` §7) and generated proposal documents under `download/`. No Firebase Storage, S3, or any other object-storage service is used.
 
 Reasoning: consistent with the SQLite/custom-auth choices — local disk storage requires no external account, no billing setup, and no additional SDK, and is sufficient for a single-instance demo deployment. Files are stored with server-generated UUID filenames (never trusting the client's original filename) with an extension allowlist and a 50MB size cap (see `SECURITY.md` §10).

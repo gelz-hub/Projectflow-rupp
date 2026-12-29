@@ -6,6 +6,8 @@ import { toast } from 'sonner'
 import { Field } from '@/components/blocks'
 import { Input } from '@/components/ui/input'
 import { isUploadedFile, linkSite, parseLink } from '@/lib/attachments'
+import { uploadFile } from '@/lib/upload-file'
+import { ACCEPTED_FILES, opensInBrowser } from '@/lib/uploads'
 
 export interface UploadedFile { url: string; name: string | null }
 
@@ -22,7 +24,7 @@ export function AttachmentRow({ url, name, title, detail, onRemove, disabled }: 
         {detail && <span className="block text-[15px] break-words">{detail}</span>}
         {link && !detail && <span className="block text-[15px]">The file can change after it was sent.</span>}
       </span>
-      {(uploaded || link) && <a href={link ?? url} target="_blank" rel="noreferrer" className="link shrink-0">Open</a>}
+      {(uploaded || link) && <a href={link ?? url} target="_blank" rel="noreferrer" download={uploaded && !opensInBrowser(url) ? name ?? true : undefined} className="link shrink-0">Open</a>}
       {onRemove && <button type="button" disabled={disabled} className="link min-h-11 shrink-0" onClick={onRemove}>Remove</button>}
     </div>
   )
@@ -58,12 +60,8 @@ export function AttachmentField({
     if (!chosen) return
     setUploading(true)
     try {
-      const body = new FormData()
-      body.append('file', chosen)
-      const res = await fetch('/api/upload', { method: 'POST', body })
-      const json = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(json?.description ?? json?.error)
-      await onFile({ url: json.file.url, name: json.file.originalName })
+      const { url, originalName } = await uploadFile(chosen)
+      await onFile({ url, name: originalName })
     } catch (err) {
       toast.error('Could not add the file', { description: err instanceof Error ? err.message : undefined })
     } finally {
@@ -85,7 +83,7 @@ export function AttachmentField({
       </Field>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         {address && <a href={address} target="_blank" rel="noreferrer" className="link">Check that it opens</a>}
-        <input ref={fileRef} type="file" className="hidden" onChange={upload} />
+        <input ref={fileRef} type="file" accept={ACCEPTED_FILES} className="hidden" onChange={upload} />
         <button type="button" className="link min-h-11" disabled={disabled || uploading} onClick={() => fileRef.current?.click()}>{uploading ? 'Uploading…' : 'Upload a file instead'}</button>
       </div>
     </div>

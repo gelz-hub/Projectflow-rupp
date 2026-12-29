@@ -495,13 +495,23 @@ This section covers two genuinely distinct features that happen to share a name:
 
 ## Upload
 
+### `POST /api/upload/start`
+- **Purpose**: ask where the browser should send a file. Screens call `uploadFile` in `src/lib/upload-file.ts`, which does all of this.
+- **Auth**: signed in. 20 uploads per person per minute (`429`).
+- **Request**: `{ name, size, kind }`. `kind` is `FILE` or `PHOTO` (a profile photo).
+- **Response**: `{ direct: { path, token }, file }` with online storage. The token works for one hour, for that path, type and size only. `{ direct: null }` without online storage: use `POST /api/upload`.
+- **Errors**: `400` type not allowed, empty, or over 50 MB; `503` on Vercel without `BLOB_READ_WRITE_TOKEN`.
+
 ### `POST /api/upload`
-- **Purpose**: upload a file (chat attachments).
-- **Auth**: None.
-- **Validation**: requires `multipart/form-data` content-type (400 otherwise); requires a `file` field (400 if missing/not a File); extension must be in a 22-item allowlist (jpg, jpeg, png, webp, gif, pdf, doc, docx, xls, xlsx, ppt, pptx, zip, txt, csv, json — 400 with description otherwise); size must be ≤ 50MB (**413** if exceeded) and non-zero (400 if empty).
-- **Request**: `FormData` with a `file` field.
-- **Response**: `200 { file: { url, originalName, fileName, size, sizeLabel, mimeType, extension, isImage } }`. Filename is always server-generated (`randomUUID() + extension`) — the client's original filename is never used for storage.
-- **Errors**: `400` wrong content-type / missing file / disallowed extension / empty file; `413` file too large.
+- **Purpose**: upload a file through the app. On Vercel this works up to 4.5 MB only.
+- **Auth** and **errors**: as above.
+- **Request**: `FormData` with `file`, and `kind` for a photo.
+- **Response**: `{ file: { url, originalName, fileName, size, sizeLabel, mimeType, extension, isImage } }`.
+
+### `GET /api/files/<folder>/<owner>/<name>`
+- **Purpose**: open an uploaded file. This is the `url` above.
+- **Auth**: the person who uploaded it, and the people who can read the proposal, sent report, project or chat it is attached to (`src/lib/file-access.ts`). Profile photos: everybody who is signed in.
+- **Errors**: `401`, `403`, `404`, or `502` when the online storage does not answer.
 
 ### `GET /api/upload`
 - **Purpose**: metadata/health endpoint (returns `maxSize`, `allowedExtensions`) — not a file listing.

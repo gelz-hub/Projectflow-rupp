@@ -51,7 +51,7 @@ Projectflow/
 ├─ prisma/schema.prisma       # database schema (15 models, see docs/DATABASE_GUIDE.md)
 ├─ db/custom.db                # SQLite database file
 ├─ scripts/                    # seed.ts (demo), seed-production.ts (real deploy), generate-proposal.js
-├─ public/uploads/             # user-uploaded chat attachments
+├─ storage/                    # uploaded files, when online storage is not set
 ├─ download/                   # generated proposal .docx output
 ├─ mini-services/chat-service/ # optional real-time chat microservice
 ├─ docs/                       # the full documentation set — start at docs/MASTER_INDEX.md

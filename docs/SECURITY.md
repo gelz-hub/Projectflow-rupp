@@ -66,14 +66,15 @@ A cookie-based session now exists (§4), so this is no longer a moot question. C
 
 ## 10. File Upload Security
 
-`POST /api/upload` (`src/app/api/upload/route.ts`), used for chat attachments:
+Used for proposals, reports, project files, chat and profile photos. The rules are in `src/lib/uploads.ts`.
 
-- **Extension allowlist**: 22 permitted extensions (`jpg, jpeg, png, webp, gif, pdf, doc, docx, xls, xlsx, ppt, pptx, zip, txt, csv, json`) — anything else is rejected with a 400.
-- **Size cap**: 50MB maximum, enforced server-side (413 if exceeded), plus a check that the file isn't empty (400 if zero-length).
-- **Content-type check**: the request itself must be `multipart/form-data` (400 otherwise).
-- **Server-generated filenames**: every uploaded file is stored under a freshly generated `randomUUID()` plus its extension — **the client's original filename is never used for the stored file**, preventing path-traversal or filename-collision attacks via a crafted filename.
-- **What's not covered**: no virus/malware content scanning, no per-user storage quota, no rate limiting on upload frequency, and no authentication/authorization check on who may upload (consistent with the rest of the app's lack of server-side auth).
-- Uploaded files are served from `public/uploads/` — a plain static directory, meaning anyone with the generated UUID URL can retrieve the file; there's no per-conversation access control on the file itself, only on who the UI shows the message/link to.
+- **Who may upload**: signed-in people, 20 files a minute each.
+- **Allowed files**: 16 extensions, 50 MB at most, not empty. The server decides the content type from the extension.
+- **Names**: the server chooses the path `<folder>/<user id>/<random name>`. The original name is never part of it.
+- **Storage**: a private Vercel Blob store, or `storage/` on the computer. Neither can be opened directly.
+- **Direct uploads**: the browser gets a token for one path, type and size, for one hour. The store's own token stays on the server.
+- **Opening a file**: `/api/files` checks access every time (`src/lib/file-access.ts`). Only an attachment made by the person who uploaded the file counts, so attaching somebody else's address gives no access.
+- **Not covered**: no virus scan and no limit on the total a person uploads. Files from before this change are in `public/uploads/`, where anybody with the address can open them.
 
 ## Summary Table
 
@@ -88,6 +89,6 @@ A cookie-based session now exists (§4), so this is no longer a moot question. C
 | XSS | ✅ low risk (React escaping; one safe `dangerouslySetInnerHTML` in shadcn boilerplate) |
 | CSRF | ⚪ not applicable today (no cookies) — must be added if/when sessions are introduced |
 | Env/secrets | ✅ minimal surface, `.env` gitignored |
-| File upload | ✅ allowlist + size cap + safe filenames; ❌ no content scanning/rate limiting |
+| File upload | ✅ allowlist, size cap, safe names, rate limit, access check on opening; ❌ no virus scan |
 
 **Bottom line**: appropriate for a university final-year-project demonstration against trusted demo users. Not appropriate, as-is, for a deployment handling real student data or untrusted public users — the missing session/authorization layer (§1–§2, §4) is the prerequisite for that transition, not an optional hardening step.

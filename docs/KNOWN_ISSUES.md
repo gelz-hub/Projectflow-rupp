@@ -25,7 +25,7 @@
 
 ## Feature Completeness
 
-11. **A project has no discussion.** There is no `Comment`-on-`Project` schema or endpoint. Uploaded files, also those in the Files tab, are saved on the local disk (`src/lib/file-storage.ts`), which does not work on Vercel.
+11. **A project has no discussion.** There is no `Comment`-on-`Project` schema or endpoint. Removing or replacing an uploaded file takes it off the page but keeps it in the storage.
 14. **No real password-reset flow exists.** `POST /api/auth/forgot-password` is a working endpoint but an honest placeholder — it always returns a generic success message without sending anything, since no email/SMTP backend exists. Self-service password *change* (for a user who knows their current password) is fully working via the Settings page and `PUT /api/users/[id]/profile`. A genuinely forgotten password can currently only be fixed by a direct database update.
 
 ~~12. No dedicated Settings page existed.~~ **Fixed** in the `finish-remaining-features` pass — a `settings` view now exists (`ViewId` union, all three `ROLE_VIEWS`, `src/components/views/settings.tsx`), reachable from the account dropdown for all three login-capable roles, covering appearance, notification preferences, a profile-editor link, and password change.
@@ -39,7 +39,7 @@
 17. **No rate limiting exists anywhere**, including on `GET /api/proposals/generate`, which spawns a synchronous child process per request — repeated rapid requests could pile up concurrent document-generation processes.
 18. **No explicit CORS policy or CSRF protection is configured.** The session cookie is `sameSite: 'lax'`, which blocks it from being sent on cross-site POST/PUT/PATCH/DELETE requests (mitigating the most common CSRF vector), but there is no CSRF token and no explicit CORS allowlist. Since this pass introduced the first real cookie-based session, this item's risk profile changed from theoretical to worth a dedicated review — see `SECURITY.md`.
 19. **Cross-browser verification has only used headless Chromium.** Firefox/Safari-specific rendering quirks (backdrop-filter support for the "liquid glass" UI effects, `oklch()` color function support in older browser versions) have not been independently verified.
-20. **SQLite + local-disk file storage (`public/uploads/`, `download/`) requires persistent disk at the deployment target.** Not compatible with a purely ephemeral/serverless hosting platform (e.g. unmodified Vercel) without first migrating to a networked database and external object storage — see `DEPLOYMENT.md` §7.
+20. **SQLite + local-disk file storage (`download/`, and `storage/` when `BLOB_READ_WRITE_TOKEN` is not set) requires persistent disk at the deployment target.** Not compatible with a purely ephemeral/serverless hosting platform (e.g. unmodified Vercel) without first migrating to a networked database and external object storage — see `DEPLOYMENT.md` §7.
 21. **114 unused-import/variable warnings across 31 files**, only discovered in the `comprehensive-quality-audit` pass because `@typescript-eslint/no-unused-vars` had been silently set to `"off"` in `eslint.config.mjs`. Re-enabled as a non-blocking `"warn"` (verified `bun run lint` still exits 0), but the 114 individual findings themselves are not yet cleaned up — mechanical, no functional impact, deferred to avoid a risky mass-edit across 31 files this late in the project. Run `bun run lint` to see the current list.
 
 ## Explicitly Not Bugs (documented here to prevent re-investigation)

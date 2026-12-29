@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { toast } from 'sonner'
+import { uploadFile } from '@/lib/upload-file'
 import { useAppStore } from '@/lib/store'
 import { useFetch } from '@/hooks/use-fetch'
 import { useMessagePerson } from '@/hooks/use-message-person'
@@ -108,12 +109,8 @@ function OwnProfile({ u, onSaved }: { u: Profile; onSaved: () => void }) {
     if (!file) return
     setUploading(true)
     try {
-      const body = new FormData()
-      body.append('file', file)
-      const res = await fetch('/api/upload', { method: 'POST', body })
-      const json = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(json?.error)
-      setForm((f) => ({ ...f, avatar: json.file.url }))
+      const { url } = await uploadFile(file, { kind: 'PHOTO' })
+      setForm((f) => ({ ...f, avatar: url }))
       toast.success('Photo added. Save changes to keep it.')
     } catch (err) {
       toast.error('Could not upload the photo', { description: err instanceof Error ? err.message : undefined })

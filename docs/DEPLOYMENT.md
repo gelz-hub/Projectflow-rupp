@@ -66,11 +66,18 @@ bun run db:seed:production  # REAL DEPLOYMENT: master data + one real admin, no 
 
 To deploy on Vercel, the following would need to change first:
 1. **Database**: migrate from SQLite to a networked database Vercel can reach (e.g. Postgres via Vercel Postgres, Neon, or Supabase) — update `datasource.provider` and `DATABASE_URL` in `prisma/schema.prisma`/`.env` accordingly (see `DATABASE_GUIDE.md` §6 for the migration path).
-2. **File storage**: move `public/uploads/` (chat attachments) to a real object storage service (e.g. Vercel Blob, S3, or — if pursued — Firebase Storage) rather than local disk.
+2. **File storage**: done. See "Uploaded files on Vercel" below.
 3. **Document generation**: `GET /api/proposals/generate` writes to a local `download/` directory before streaming the file back — this would need to generate the document in memory or to a temp directory compatible with serverless execution, and its `execFileSync` child-process approach (up to a 45s `maxDuration`) should be checked against Vercel's function execution time limits for the chosen plan.
 4. **`next.config.ts`'s `output: "standalone"`** is meant for a self-hosted Node process (see §8) — Vercel has its own build output format and does not require (and may not want) `output: "standalone"`; this would need to be reconsidered for a Vercel-specific build.
 
 None of the above is implemented today. Treat "deploy to Vercel" as a real, scoped migration project, not a one-command deploy, until these are addressed.
+
+### Uploaded files on Vercel
+1. Create a **private** Vercel Blob store in the project and tick **Add a read-write token env var to this connection**. Vercel then sets `BLOB_READ_WRITE_TOKEN` for Production and Preview.
+2. The project needs Node.js 22 or newer (Settings, Build and Deployment).
+3. Deploy. Without the token, uploading answers that file storage is not connected.
+
+A copy on a laptop with the same token uses the same store as the live site.
 
 ### Telegram on Vercel
 1. Run `npx prisma migrate deploy` against the production database.
@@ -96,7 +103,7 @@ bun run start
 
 Requirements for this to work correctly:
 - `output: "standalone"` in `next.config.ts` (already set) — produces a self-contained server bundle under `.next/standalone/`.
-- **Persistent disk** at the deployment target for `db/custom.db`, `public/uploads/`, and `download/` — these must survive restarts/redeploys, or all seeded/created data and uploaded files are lost. A plain VM, a container with a mounted persistent volume, or any host that guarantees disk persistence across the process lifetime all work; a purely ephemeral/ serverless target does not (see §7).
+- **Persistent disk** at the deployment target for `db/custom.db`, `storage/` (uploaded files, unless `BLOB_READ_WRITE_TOKEN` is set), and `download/` — these must survive restarts/redeploys, or all seeded/created data and uploaded files are lost. A plain VM, a container with a mounted persistent volume, or any host that guarantees disk persistence across the process lifetime all work; a purely ephemeral/ serverless target does not (see §7).
 - The `DATABASE_URL` env var must be set and correct for wherever `db/custom.db` actually lives relative to the running process.
 - Port `3000` is the default (`next dev -p 3000` / the standalone server's default) — adjust via reverse proxy or the relevant Next.js env var if a different port is needed.
 

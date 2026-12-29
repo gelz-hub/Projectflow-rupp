@@ -13,31 +13,10 @@ import { useAudioRecorder, blobToBase64, formatDuration } from '@/hooks/use-audi
 import { cn, parseJson } from '@/lib/utils'
 import { format } from 'date-fns'
 import { shortWhen } from '@/lib/dates'
+import { messagePreview } from '@/lib/message-preview'
+import { uploadFile } from '@/lib/upload-file'
+import { ACCEPTED_FILES, type FileMetadata } from '@/lib/uploads'
 import { toast } from 'sonner'
-
-const MAX_FILE_SIZE = 50 * 1024 * 1024 // 50 MB
-const ALLOWED_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'zip', 'txt', 'csv', 'json'])
-
-function getFileExt(name: string): string {
-  return name.split('.').pop()?.toLowerCase() || ''
-}
-
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
-
-interface FileMetadata {
-  url: string
-  originalName: string
-  fileName: string
-  size: number
-  sizeLabel: string
-  mimeType: string
-  extension: string
-  isImage: boolean
-}
 
 interface Participant { id: string; name: string; avatar: string; role: string }
 interface Conversation {
@@ -301,52 +280,9 @@ export function MessagesView() {
     // Reset input so the same file can be selected again
     e.target.value = ''
 
-    // Validate extension
-    const ext = getFileExt(file.name)
-    if (!ALLOWED_EXTENSIONS.has(ext)) {
-      toast.error(`File type .${ext} not allowed`, {
-        description: 'Supported: JPG, PNG, WEBP, GIF, PDF, DOC, DOCX, XLSX, PPTX, ZIP, TXT, CSV, JSON',
-      })
-      return
-    }
-
-    // Validate size
-    if (file.size > MAX_FILE_SIZE) {
-      toast.error('File too large', {
-        description: `Maximum size is ${formatFileSize(MAX_FILE_SIZE)}. Your file is ${formatFileSize(file.size)}.`,
-      })
-      return
-    }
-
-    // Upload with progress
     setUploadProgress({ name: file.name, progress: 0 })
-
     try {
-      const formData = new FormData()
-      formData.append('file', file)
-      formData.append('senderId', user.id)
-
-      // Use XMLHttpRequest for progress tracking
-      const result = await new Promise<FileMetadata>((resolve, reject) => {
-        const xhr = new XMLHttpRequest()
-        xhr.open('POST', '/api/upload')
-        xhr.upload.onprogress = (ev) => {
-          if (ev.lengthComputable) {
-            setUploadProgress({ name: file.name, progress: Math.round((ev.loaded / ev.total) * 100) })
-          }
-        }
-        xhr.onload = () => {
-          if (xhr.status >= 200 && xhr.status < 300) {
-            const data = JSON.parse(xhr.responseText)
-            resolve(data.file)
-          } else {
-            const data = JSON.parse(xhr.responseText || '{}')
-            reject(new Error(data.error || 'Upload failed'))
-          }
-        }
-        xhr.onerror = () => reject(new Error('Network error'))
-        xhr.send(formData)
-      })
+      const result = await uploadFile(file, { onProgress: (progress) => setUploadProgress({ name: file.name, progress }) })
 
       // Create preview URL for images
       const previewUrl = result.isImage ? result.url : ''
@@ -470,7 +406,7 @@ export function MessagesView() {
                       </span>
                       <span className="truncate text-[15px]">
                         {conv.lastSenderId === user?.id && 'You: '}
-                        {conv.lastMessage || 'No messages yet'}
+                        {conv.lastMessage ? messagePreview(conv.lastMessage) : 'No messages yet'}
                       </span>
                     </span>
                   </button>
@@ -523,7 +459,7 @@ export function MessagesView() {
                   type="file"
                   className="hidden"
                   onChange={onFileSelected}
-                  accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.txt,.csv,.json,image/*"
+                  accept={ACCEPTED_FILES}
                 />
                 {uploadProgress ? (
                   <div className="flex flex-col gap-2">

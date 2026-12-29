@@ -69,3 +69,6 @@ server.log
 # Local file uploads (user-generated content, not source)
 /public/uploads/*
 !/public/uploads/.gitkeep
+
+# Uploaded files when online storage is not set (src/lib/file-storage.ts)
+/storage/

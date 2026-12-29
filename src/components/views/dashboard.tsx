@@ -4,6 +4,7 @@ import * as React from 'react'
 import { format } from 'date-fns'
 import { useAppStore } from '@/lib/store'
 import { useFetch } from '@/hooks/use-fetch'
+import { messagePreview } from '@/lib/message-preview'
 import { useMessagePerson } from '@/hooks/use-message-person'
 import { BlockTable, Bubble, DateRow, Loading, PageBody, PageHeader, Panel, Person, Status, Steps, dateParts, type StatusTone, type StepState } from '@/components/blocks'
 import { Button } from '@/components/ui/button'
@@ -110,7 +111,7 @@ function MessagesPanel({ unansweredOnly }: { unansweredOnly?: boolean }) {
         const other = c.title || people.find((p) => (mine ? p.id !== user?.id : p.id === c.lastSenderId))?.name || 'Message'
         return (
           <Bubble key={c.id} mine={mine} meta={`${mine ? `You to ${other}` : other}, ${shortWhen(c.lastMessageAt)}`} onClick={() => openConversation(c.id)}>
-            {c.lastMessage}
+            {messagePreview(c.lastMessage!)}
           </Bubble>
         )
       })}

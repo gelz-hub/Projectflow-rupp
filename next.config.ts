@@ -19,6 +19,12 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   output: "standalone",
   reactStrictMode: false,
+  // Otherwise a build copies the files people uploaded on this computer into itself.
+  outputFileTracingExcludes: { "/*": ["./storage/**/*"] },
+  // Without online storage a file goes through the app, and src/proxy.ts keeps
+  // only the first 10 MB of a request unless told otherwise. A bit over the
+  // 50 MB in src/lib/uploads.ts, for the rest of the form.
+  experimental: { proxyClientMaxBodySize: "55mb" },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
